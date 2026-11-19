@@ -1,0 +1,39 @@
+"""App settings, loaded from the .env file at the repository root."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# config.py -> core -> app -> backend -> Vaultify (repo root, where .env lives)
+ROOT_DIR = Path(__file__).resolve().parents[3]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=ROOT_DIR / ".env", env_file_encoding="utf-8", extra="ignore"
+    )
+
+    app_env: str = "development"
+    app_version: str = "0.1.0"
+    frontend_origin: str = "http://localhost:5173"
+
+    database_url: str = "postgresql+psycopg://vaultify:vaultify@localhost:5432/vaultify"
+
+    jwt_secret: str = "change-me"
+    jwt_expire_minutes: int = 120
+    agent_api_key: str = "change-me"
+
+    azure_openai_endpoint: str = ""
+    azure_openai_api_key: str = ""
+    azure_openai_api_version: str = "2024-10-21"
+    azure_openai_chat_deployment: str = "gpt-4o"
+    azure_openai_embedding_deployment: str = "text-embedding-3-small"
+
+    upload_dir: str = "data/uploads"
+    max_upload_mb: int = 50
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
