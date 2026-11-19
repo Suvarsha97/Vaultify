@@ -1,0 +1,30 @@
+/* Vaultify design tokens — taken from the approved mockups */
+:root {
+  --violet-700: #4c2fd1;
+  --violet-600: #5b3fe4;
+  --violet-500: #7357f0;
+  --violet-100: #ece8ff;
+  --violet-50: #f6f4ff;
+
+  --ink-900: #18163a;
+  --ink-600: #4a4868;
+  --ink-400: #8a88a6;
+  --line: #e4e0f5;
+  --surface: #ffffff;
+  --page: #f7f6fd;
+
+  --success: #1f9d55;
+  --success-bg: #e5f6ec;
+  --warning: #c26a00;
+  --warning-bg: #fff2df;
+  --danger: #d93a45;
+  --danger-bg: #fde8ea;
+
+  --font: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --shadow-card: 0 1px 2px rgba(24, 22, 58, 0.04), 0 8px 24px rgba(76, 47, 209, 0.07);
+  --shadow-float: 0 10px 30px rgba(76, 47, 209, 0.25);
+}

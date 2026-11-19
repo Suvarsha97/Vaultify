@@ -1,0 +1,79 @@
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  font-family: var(--font);
+  color: var(--ink-900);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; cursor: pointer; }
+
+/* Visible outline for keyboard users */
+:focus-visible { outline: 3px solid var(--violet-500); outline-offset: 2px; border-radius: 6px; }
+
+.app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.app-main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 40px 24px 120px; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  border-radius: var(--radius-sm); padding: 10px 18px;
+  font-weight: 600; font-size: 0.95rem; border: 1px solid transparent;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.btn-primary { background: var(--violet-600); color: #fff; }
+.btn-primary:hover { background: var(--violet-700); }
+.btn-outline { background: var(--surface); color: var(--violet-600); border-color: var(--violet-500); }
+.btn-outline:hover { background: var(--violet-50); }
+
+/* ---------- Navbar ---------- */
+.navbar { background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+.navbar-inner { max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 32px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.35rem; }
+.nav-links { display: flex; gap: 8px; }
+.nav-link { padding: 8px 12px; border-radius: var(--radius-sm); color: var(--ink-600); font-weight: 500; }
+.nav-link:hover { color: var(--violet-600); background: var(--violet-50); }
+.nav-link.active { color: var(--violet-600); background: var(--violet-100); }
+.nav-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+
+/* ---------- Cards and status pills ---------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 28px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+.pill-success { background: var(--success-bg); color: var(--success); }
+.pill-danger { background: var(--danger-bg); color: var(--danger); }
+.pill-waiting { background: var(--violet-100); color: var(--violet-600); }
+
+/* ---------- Penny (bottom-right chat) ---------- */
+.penny-launcher { position: fixed; right: 24px; bottom: 24px; z-index: 30; display: flex; align-items: center; gap: 12px; }
+.penny-bubble { background: var(--violet-600); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; box-shadow: var(--shadow-float); }
+.penny-button {
+  width: 68px; height: 68px; border-radius: 50%; border: 3px solid #fff; padding: 0;
+  background: #fff; box-shadow: var(--shadow-float); overflow: hidden; transition: transform 0.15s ease;
+}
+.penny-button:hover { transform: scale(1.06); }
+.penny-button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.penny-panel {
+  position: fixed; right: 24px; bottom: 108px; width: min(380px, calc(100vw - 48px));
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float); overflow: hidden; z-index: 30;
+}
+.penny-header { display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--violet-50); border-bottom: 1px solid var(--line); }
+.penny-header img { width: 44px; height: 44px; border-radius: 12px; }
+.penny-name { font-weight: 700; }
+.penny-tagline { font-style: italic; color: var(--ink-600); font-size: 0.9rem; }
+.penny-body { padding: 20px 16px; color: var(--ink-600); }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 720px) {
+  .nav-links { display: none; }
+  .penny-bubble { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
