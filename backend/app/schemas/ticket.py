@@ -1,0 +1,63 @@
+"""Request shapes for tickets, agent actions and feedback.
+
+(Response shapes for the ticket screens are added on Day 2 with the endpoints.)
+"""
+
+from enum import StrEnum
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.db.enums import EditLevel, Priority, Product
+
+
+class TicketCreate(BaseModel):
+    """What the customer submits on the Raise Ticket form.
+
+    Name and email are not in the form data: they come from the logged-in account.
+    """
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    product: Product
+    subject: str = Field(min_length=3, max_length=150)
+    description: str = Field(min_length=10, max_length=500)
+
+
+class AgentActionType(StrEnum):
+    APPROVE = "approve"
+    REJECT = "reject"
+    ESCALATE = "escalate"
+    REQUEST_INFO = "request_info"
+    CLOSE = "close"
+
+
+class AgentAction(BaseModel):
+    """An agent's decision on a ticket (the buttons on the review screen)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    action: AgentActionType
+    final_reply: str | None = Field(default=None, max_length=3000)  # edited draft
+    info_request_message: str | None = Field(default=None, max_length=1000)
+    reason: str | None = Field(default=None, max_length=500)
+    new_priority: Priority | None = None  # agent may change the priority
+
+    @model_validator(mode="after")
+    def check_required_fields(self) -> "AgentAction":
+        if self.action == AgentActionType.APPROVE and not self.final_reply:
+            raise ValueError("Approving needs the final reply text")
+        if self.action == AgentActionType.REQUEST_INFO and not self.info_request_message:
+            raise ValueError("Requesting information needs a message for the customer")
+        if self.action in (AgentActionType.REJECT, AgentActionType.ESCALATE) and not self.reason:
+            raise ValueError("Rejecting or escalating needs a reason")
+        return self
+
+
+class FeedbackCreate(BaseModel):
+    """An agent's rating of one AI run."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    helpful: bool
+    edit_level: EditLevel
+    comment: str | None = Field(default=None, max_length=500)

@@ -1,0 +1,31 @@
+"""Request and response shapes for Penny, the customer chat assistant."""
+
+from enum import StrEnum
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ChatKind(StrEnum):
+    """What kind of message Penny received, which decides how she answers."""
+
+    SMALL_TALK = "small_talk"  # "hi", "I like you", "thanks"
+    OFF_TOPIC = "off_topic"  # weather, cricket, homework
+    ABUSIVE = "abusive"  # rude messages: calm, non-defensive reply
+    ANSWERED = "answered"  # banking how-to answered from the knowledge base
+    FALLBACK = "fallback"  # banking question Penny cannot answer confidently
+    COMPLAINT = "complaint"  # a problem: suggest raising a ticket
+    SENSITIVE = "sensitive"  # OTP, PIN or card number shared: warn the customer
+
+
+class ChatRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    message: str = Field(min_length=1, max_length=500)
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    kind: ChatKind
+    suggest_ticket: bool = False  # show the "Raise a Ticket" button under the reply
+    run_id: str | None = None
+    trace_id: str | None = None
