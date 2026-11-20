@@ -1,7 +1,7 @@
 ---
 id: KB-POL-CARD-01
 title: Card Blocking and Reactivation
-intents: [card_not_working, lost_or_stolen_card, card_swallowed]
+intents: [card_not_working, card_enquiry, lost_or_stolen_card, card_swallowed]
 version: 1.0
 effective_date: 2026-01-01
 ---

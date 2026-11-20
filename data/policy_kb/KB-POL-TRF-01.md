@@ -1,7 +1,7 @@
 ---
 id: KB-POL-TRF-01
 title: Transfers and UPI
-intents: [transfer_failed, wrong_account_transfer]
+intents: [transfer_failed, transfer_enquiry, wrong_account_transfer]
 version: 1.0
 effective_date: 2026-01-01
 ---
