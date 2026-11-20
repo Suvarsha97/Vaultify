@@ -24,10 +24,12 @@ INTENT_RULES: dict[str, tuple[Priority, str]] = {
     "card_swallowed": (Priority.P2, "Cards"),
     # P3: general enquiries
     "card_not_working": (Priority.P3, "Cards"),
+    "card_enquiry": (Priority.P3, "Cards"),  # activation, limits, international use
     "account_statement": (Priority.P3, "Accounts"),
     "account_enquiry": (Priority.P3, "Accounts"),
     "fee_enquiry": (Priority.P3, "Accounts"),
     "transfer_failed": (Priority.P3, "Payments / Transfers"),
+    "transfer_enquiry": (Priority.P3, "Payments / Transfers"),  # how to send money
     "loan_application_status": (Priority.P3, "Loans"),
     "loan_enquiry": (Priority.P3, "Loans"),
     "mortgage_enquiry": (Priority.P3, "Mortgages"),
