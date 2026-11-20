@@ -27,3 +27,8 @@ en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_
 
 # ---------- Knowledge base ----------
 pyyaml>=6.0
+
+# ---------- Data preparation ----------
+pandas>=2.2
+pyarrow>=17
+huggingface_hub>=0.24
