@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     frontend_origin: str = "http://localhost:5173"
 
-    database_url: str = "postgresql+psycopg://vaultify:vaultify@localhost:5432/vaultify"
+    database_url: str = "postgresql+psycopg://vaultify:vaultify@localhost:5433/vaultify"
 
     jwt_secret: str = "change-me"
     jwt_expire_minutes: int = 120

@@ -1,0 +1,21 @@
+# Day 1: only PostgreSQL. The backend and frontend services are added on Day 4.
+services:
+  db:
+    image: postgres:16
+    container_name: vaultify-db
+    environment:
+      POSTGRES_USER: vaultify
+      POSTGRES_PASSWORD: vaultify
+      POSTGRES_DB: vaultify
+    ports:
+      - "5433:5432"
+    volumes:
+      - vaultify_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vaultify -d vaultify"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  vaultify_pgdata:
