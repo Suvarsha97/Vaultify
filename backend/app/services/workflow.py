@@ -1,0 +1,44 @@
+"""Which ticket status may follow which. Any other change is refused."""
+
+from app.db.enums import TicketStatus
+from app.schemas.ticket import AgentActionType
+
+S = TicketStatus
+
+ALLOWED_TRANSITIONS: dict[TicketStatus, frozenset[TicketStatus]] = {
+    S.MANUAL_TRIAGE: frozenset(
+        {S.DRAFT_READY, S.APPROVED, S.REJECTED, S.ESCALATED, S.INFO_REQUESTED}
+    ),
+    S.DRAFT_READY: frozenset({S.APPROVED, S.REJECTED, S.ESCALATED, S.INFO_REQUESTED}),
+    S.INFO_REQUESTED: frozenset({S.INFO_RECEIVED}),  # only the customer's reply moves it on
+    S.INFO_RECEIVED: frozenset({S.DRAFT_READY, S.MANUAL_TRIAGE}),  # AI re-analyses
+    S.ESCALATED: frozenset({S.APPROVED, S.REJECTED, S.INFO_REQUESTED}),
+    S.REJECTED: frozenset({S.DRAFT_READY, S.CLOSED}),  # redraft or close
+    S.APPROVED: frozenset({S.CLOSED}),
+    S.CLOSED: frozenset(),  # final
+}
+
+# The status each agent button leads to.
+ACTION_TO_STATUS: dict[AgentActionType, TicketStatus] = {
+    AgentActionType.APPROVE: S.APPROVED,
+    AgentActionType.REJECT: S.REJECTED,
+    AgentActionType.ESCALATE: S.ESCALATED,
+    AgentActionType.REQUEST_INFO: S.INFO_REQUESTED,
+    AgentActionType.CLOSE: S.CLOSED,
+}
+
+
+class InvalidTransitionError(ValueError):
+    """Raised when a status change is not allowed."""
+
+
+def can_transition(current: TicketStatus, new: TicketStatus) -> bool:
+    return new in ALLOWED_TRANSITIONS[current]
+
+
+def ensure_transition(current: TicketStatus, new: TicketStatus) -> None:
+    if not can_transition(current, new):
+        allowed = ", ".join(sorted(ALLOWED_TRANSITIONS[current])) or "none (final status)"
+        raise InvalidTransitionError(
+            f"Cannot move a ticket from '{current}' to '{new}'. Allowed: {allowed}"
+        )
