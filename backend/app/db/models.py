@@ -1,0 +1,289 @@
+"""Vaultify database tables (SQLAlchemy 2.0 style).
+
+Each class below becomes one PostgreSQL table.
+"""
+
+import uuid
+from datetime import datetime
+from enum import StrEnum
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    Enum,
+    Float,
+    ForeignKey,
+    Integer,
+    Sequence,
+    String,
+    Text,
+    Uuid,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base
+from app.db.enums import (
+    ActorType,
+    AgentRole,
+    AuditAction,
+    ConfidenceLevel,
+    DraftType,
+    EditLevel,
+    ErrorCategory,
+    KbIndex,
+    KbSuggestionStatus,
+    Priority,
+    Product,
+    RunStatus,
+    RunType,
+    Sentiment,
+    SpanStatus,
+    TicketStatus,
+)
+
+
+def db_enum(enum_class: type[StrEnum]) -> Enum:
+    """Store an enum as text, with a CHECK constraint listing the allowed values."""
+    return Enum(
+        enum_class,
+        name=None,  # let the naming convention name the CHECK, e.g. ck_tickets_status
+        native_enum=False,
+        create_constraint=True,
+        length=40,
+        values_callable=lambda members: [member.value for member in members],
+        validate_strings=True,
+    )
+
+
+def utc_now_column(**kwargs) -> Mapped[datetime]:
+    """A timestamp column filled by PostgreSQL with the current UTC time."""
+    return mapped_column(DateTime(timezone=True), server_default=func.now(), **kwargs)
+
+
+# Numbers used in ticket IDs: VLT-2026-4001, VLT-2026-4002, ...
+ticket_number_seq = Sequence("ticket_number_seq", start=4001, metadata=Base.metadata)
+
+
+# ---------------------------------------------------------------------------
+# People
+# ---------------------------------------------------------------------------
+class Customer(Base):
+    __tablename__ = "customers"
+
+    customer_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    full_name: Mapped[str] = mapped_column(String(120))
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = utc_now_column()
+
+    tickets: Mapped[list["Ticket"]] = relationship(back_populates="customer")
+
+
+class Agent(Base):
+    __tablename__ = "agents"
+
+    agent_code: Mapped[str] = mapped_column(String(20), primary_key=True)  # e.g. AG-001
+    display_name: Mapped[str] = mapped_column(String(120))
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[AgentRole] = mapped_column(db_enum(AgentRole), default=AgentRole.AGENT)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = utc_now_column()
+
+
+# ---------------------------------------------------------------------------
+# Tickets
+# ---------------------------------------------------------------------------
+class Ticket(Base):
+    __tablename__ = "tickets"
+
+    # Identity
+    ticket_id: Mapped[str] = mapped_column(String(20), primary_key=True)  # VLT-2026-4587
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.customer_id"), index=True)
+
+    # Customer input (raw description is stored once and never shown or logged)
+    customer_name: Mapped[str] = mapped_column(String(120))
+    email: Mapped[str] = mapped_column(String(254))
+    product: Mapped[Product] = mapped_column(db_enum(Product))
+    subject: Mapped[str] = mapped_column(String(150))
+    description: Mapped[str] = mapped_column(Text)
+    redacted_description: Mapped[str] = mapped_column(Text)
+
+    # AI analysis
+    intent: Mapped[str | None] = mapped_column(String(60))
+    alternative_intents: Mapped[list] = mapped_column(JSONB, default=list)
+    category: Mapped[str | None] = mapped_column(String(60))
+    sentiment: Mapped[Sentiment | None] = mapped_column(db_enum(Sentiment))
+    summary: Mapped[str | None] = mapped_column(Text)
+    recommended_action: Mapped[str | None] = mapped_column(Text)
+    confidence_level: Mapped[ConfidenceLevel | None] = mapped_column(db_enum(ConfidenceLevel))
+    confidence_score: Mapped[float | None] = mapped_column(Float)
+    confidence_reasons: Mapped[list] = mapped_column(JSONB, default=list)
+
+    # Priority (AI suggests, business rules decide)
+    ai_suggested_priority: Mapped[Priority | None] = mapped_column(db_enum(Priority))
+    priority: Mapped[Priority] = mapped_column(db_enum(Priority), index=True)
+    priority_reason: Mapped[str] = mapped_column(Text)
+    priority_overridden: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    # Reply and review
+    draft_type: Mapped[DraftType | None] = mapped_column(db_enum(DraftType))
+    draft_reply: Mapped[str | None] = mapped_column(Text)
+    final_reply: Mapped[str | None] = mapped_column(Text)
+    reviewer_code: Mapped[str | None] = mapped_column(ForeignKey("agents.agent_code"))
+    info_request_message: Mapped[str | None] = mapped_column(Text)
+    customer_note: Mapped[str | None] = mapped_column(Text)  # stored redacted
+
+    # Status and time (UTC)
+    status: Mapped[TicketStatus] = mapped_column(db_enum(TicketStatus), index=True)
+    created_at: Mapped[datetime] = utc_now_column(index=True)
+    updated_at: Mapped[datetime] = utc_now_column(onupdate=func.now())
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    customer: Mapped[Customer] = relationship(back_populates="tickets")
+    sources: Mapped[list["TicketSource"]] = relationship(back_populates="ticket")
+    attachments: Mapped[list["TicketAttachment"]] = relationship(back_populates="ticket")
+    audit_events: Mapped[list["AuditEvent"]] = relationship(
+        back_populates="ticket", order_by="AuditEvent.created_at"
+    )
+    ai_runs: Mapped[list["AiRun"]] = relationship(
+        back_populates="ticket", order_by="AiRun.created_at"
+    )
+
+
+class TicketSource(Base):
+    """A knowledge-base passage used for a ticket's draft (shown in the review panel)."""
+
+    __tablename__ = "ticket_sources"
+
+    source_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ticket_id: Mapped[str] = mapped_column(
+        ForeignKey("tickets.ticket_id", ondelete="CASCADE"), index=True
+    )
+    run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("ai_runs.run_id"))
+    kb_index: Mapped[KbIndex] = mapped_column(db_enum(KbIndex))
+    kb_doc_id: Mapped[str] = mapped_column(String(80))  # e.g. KB-POL-CARD-02
+    title: Mapped[str] = mapped_column(String(200))  # e.g. Card Blocking Policy
+    score: Mapped[float] = mapped_column(Float)
+    excerpt: Mapped[str] = mapped_column(Text)
+
+    ticket: Mapped[Ticket] = relationship(back_populates="sources")
+
+
+class TicketAttachment(Base):
+    """A file the customer uploaded. The file lives on disk; only its details are stored here."""
+
+    __tablename__ = "ticket_attachments"
+
+    attachment_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ticket_id: Mapped[str] = mapped_column(
+        ForeignKey("tickets.ticket_id", ondelete="CASCADE"), index=True
+    )
+    file_name: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(100))  # image/png, application/pdf, video/mp4
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    storage_path: Mapped[str] = mapped_column(String(500))
+    uploaded_at: Mapped[datetime] = utc_now_column()
+
+    ticket: Mapped[Ticket] = relationship(back_populates="attachments")
+
+
+# ---------------------------------------------------------------------------
+# AI runs and observability
+# ---------------------------------------------------------------------------
+class AiRun(Base):
+    """One AI execution (triage, draft or chat), including failures."""
+
+    __tablename__ = "ai_runs"
+
+    run_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    ticket_id: Mapped[str | None] = mapped_column(ForeignKey("tickets.ticket_id"), index=True)
+    trace_id: Mapped[str] = mapped_column(String(32), index=True)
+    run_type: Mapped[RunType] = mapped_column(db_enum(RunType))
+    model_id: Mapped[str] = mapped_column(String(60))
+    prompt_version: Mapped[str] = mapped_column(String(20))
+    status: Mapped[RunStatus] = mapped_column(db_enum(RunStatus), index=True)
+    latency_ms: Mapped[int] = mapped_column(Integer)
+    tokens_in: Mapped[int | None] = mapped_column(Integer)
+    tokens_out: Mapped[int | None] = mapped_column(Integer)
+    error_type: Mapped[ErrorCategory | None] = mapped_column(db_enum(ErrorCategory))
+    created_at: Mapped[datetime] = utc_now_column(index=True)
+
+    ticket: Mapped[Ticket | None] = relationship(back_populates="ai_runs")
+    trace_events: Mapped[list["TraceEvent"]] = relationship(
+        back_populates="run", order_by="TraceEvent.started_at"
+    )
+
+
+class TraceEvent(Base):
+    """One timed stage (span) inside an AI run, e.g. pii_redaction or retrieval."""
+
+    __tablename__ = "trace_events"
+
+    event_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("ai_runs.run_id", ondelete="CASCADE"), index=True
+    )
+    trace_id: Mapped[str] = mapped_column(String(32), index=True)
+    span_name: Mapped[str] = mapped_column(String(60))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    duration_ms: Mapped[int] = mapped_column(Integer)
+    status: Mapped[SpanStatus] = mapped_column(db_enum(SpanStatus))
+    error_category: Mapped[ErrorCategory | None] = mapped_column(db_enum(ErrorCategory))
+
+    run: Mapped[AiRun] = relationship(back_populates="trace_events")
+
+
+class AiFeedback(Base):
+    """An agent's rating of one AI run."""
+
+    __tablename__ = "ai_feedback"
+
+    feedback_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ai_runs.run_id"), index=True)
+    ticket_id: Mapped[str] = mapped_column(ForeignKey("tickets.ticket_id"), index=True)
+    reviewer_code: Mapped[str] = mapped_column(ForeignKey("agents.agent_code"))
+    helpful: Mapped[bool] = mapped_column(Boolean)
+    edit_level: Mapped[EditLevel] = mapped_column(db_enum(EditLevel))
+    reviewer_comment: Mapped[str | None] = mapped_column(Text)
+    reviewed_at: Mapped[datetime] = utc_now_column()
+
+
+# ---------------------------------------------------------------------------
+# Audit trail and knowledge loop
+# ---------------------------------------------------------------------------
+class AuditEvent(Base):
+    """Append-only history of everything that happened to a ticket."""
+
+    __tablename__ = "audit_events"
+
+    audit_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    ticket_id: Mapped[str] = mapped_column(ForeignKey("tickets.ticket_id"), index=True)
+    actor_type: Mapped[ActorType] = mapped_column(db_enum(ActorType))
+    actor_code: Mapped[str | None] = mapped_column(String(40))  # agent code or customer id
+    action: Mapped[AuditAction] = mapped_column(db_enum(AuditAction))
+    details: Mapped[dict] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = utc_now_column()
+
+    ticket: Mapped[Ticket] = relationship(back_populates="audit_events")
+
+
+class KbSuggestion(Base):
+    """A reply an agent suggested for the knowledge base, awaiting admin review."""
+
+    __tablename__ = "kb_suggestions"
+
+    suggestion_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ticket_id: Mapped[str] = mapped_column(ForeignKey("tickets.ticket_id"), index=True)
+    proposed_text: Mapped[str] = mapped_column(Text)
+    status: Mapped[KbSuggestionStatus] = mapped_column(
+        db_enum(KbSuggestionStatus), default=KbSuggestionStatus.PENDING, index=True
+    )
+    created_by: Mapped[str] = mapped_column(ForeignKey("agents.agent_code"))
+    reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("agents.agent_code"))
+    created_at: Mapped[datetime] = utc_now_column()
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

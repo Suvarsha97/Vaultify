@@ -1,0 +1,146 @@
+"""Controlled values used by the database tables.
+
+Each class is stored as text in PostgreSQL, and the database rejects any value
+that is not listed here (a CHECK constraint).
+"""
+
+from enum import StrEnum
+
+
+class TicketStatus(StrEnum):
+    MANUAL_TRIAGE = "manual_triage"  # AI failed or confidence was low
+    DRAFT_READY = "draft_ready"  # AI draft waiting for agent review
+    INFO_REQUESTED = "info_requested"  # agent asked the customer for more details
+    INFO_RECEIVED = "info_received"  # customer replied with a note / attachments
+    ESCALATED = "escalated"
+    REJECTED = "rejected"  # AI draft rejected; needs a redraft
+    APPROVED = "approved"  # reply sent to the customer
+    CLOSED = "closed"  # final
+
+
+# What the customer sees in My Tickets for each internal status.
+CUSTOMER_STATUS_LABEL = {
+    TicketStatus.MANUAL_TRIAGE: "In Progress",
+    TicketStatus.DRAFT_READY: "In Progress",
+    TicketStatus.INFO_REQUESTED: "Action Required",
+    TicketStatus.INFO_RECEIVED: "In Progress",
+    TicketStatus.ESCALATED: "In Progress",
+    TicketStatus.REJECTED: "In Progress",
+    TicketStatus.APPROVED: "Resolved",
+    TicketStatus.CLOSED: "Closed",
+}
+
+
+class Priority(StrEnum):
+    P1 = "P1"
+    P2 = "P2"
+    P3 = "P3"
+    P4 = "P4"
+
+
+class Product(StrEnum):
+    CARDS = "cards"  # Debit / Credit Card
+    ACCOUNTS = "accounts"
+    LOANS = "loans"
+    MORTGAGES = "mortgages"
+    PAYMENTS = "payments"  # Payments & Transfers
+    INVESTMENTS = "investments"
+    OTHER = "other"
+
+
+class Sentiment(StrEnum):
+    POSITIVE = "positive"
+    NEUTRAL = "neutral"
+    NEGATIVE = "negative"
+
+
+class ConfidenceLevel(StrEnum):
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
+class DraftType(StrEnum):
+    GROUNDED = "grounded"  # normal policy-grounded draft
+    SAFE_ACK = "safe_ack"  # safe acknowledgement only (low confidence)
+
+
+class AgentRole(StrEnum):
+    AGENT = "agent"
+    LEAD = "lead"
+    ADMIN = "admin"
+
+
+class KbIndex(StrEnum):
+    POLICY_KB = "policy_kb"  # authority for facts
+    BITEXT_QA = "bitext_qa"  # wording and steps only
+
+
+class RunType(StrEnum):
+    TRIAGE = "triage"
+    DRAFT = "draft"
+    CHAT = "chat"
+
+
+class RunStatus(StrEnum):
+    SUCCESS = "success"
+    FAILED = "failed"
+
+
+class SpanStatus(StrEnum):
+    OK = "ok"
+    ERROR = "error"
+
+
+class ErrorCategory(StrEnum):
+    TIMEOUT = "timeout"
+    QUOTA = "quota"
+    INVALID_OUTPUT = "invalid_output"
+    CONTENT_FILTER = "content_filter"
+    DATABASE = "database"
+    UNKNOWN = "unknown"
+
+
+class EditLevel(StrEnum):
+    NONE = "none"
+    MINOR = "minor"
+    MAJOR = "major"
+
+
+class KbSuggestionStatus(StrEnum):
+    PENDING = "pending"
+    PROMOTED = "promoted"
+    DISCARDED = "discarded"
+
+
+class ActorType(StrEnum):
+    CUSTOMER = "customer"
+    SYSTEM = "system"
+    AI = "ai"
+    RULES = "rules"
+    AGENT = "agent"
+    ADMIN = "admin"
+
+
+class AuditAction(StrEnum):
+    TICKET_CREATED = "TICKET_CREATED"
+    PII_REDACTED = "PII_REDACTED"
+    AI_ANALYSIS_COMPLETED = "AI_ANALYSIS_COMPLETED"
+    AI_RUN_FAILED = "AI_RUN_FAILED"
+    PRIORITY_SET = "PRIORITY_SET"
+    PRIORITY_OVERRIDDEN = "PRIORITY_OVERRIDDEN"
+    DRAFT_GENERATED = "DRAFT_GENERATED"
+    SAFE_ACK_GENERATED = "SAFE_ACK_GENERATED"
+    CONFIDENCE_ASSESSED = "CONFIDENCE_ASSESSED"
+    AGENT_EDITED = "AGENT_EDITED"
+    PRIORITY_CHANGED_BY_AGENT = "PRIORITY_CHANGED_BY_AGENT"
+    INFO_REQUESTED = "INFO_REQUESTED"
+    INFO_RECEIVED = "INFO_RECEIVED"
+    ATTACHMENT_UPLOADED = "ATTACHMENT_UPLOADED"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    ESCALATED = "ESCALATED"
+    CLOSED = "CLOSED"
+    KB_SUGGESTION_CREATED = "KB_SUGGESTION_CREATED"
+    KB_SUGGESTION_PROMOTED = "KB_SUGGESTION_PROMOTED"
+    KB_SUGGESTION_DISCARDED = "KB_SUGGESTION_DISCARDED"
