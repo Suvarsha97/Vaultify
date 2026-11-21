@@ -52,6 +52,16 @@ class DraftRequest:
     examples: list[str] = field(default_factory=list)  # Bitext answers: wording only
 
 
+@dataclass(frozen=True)
+class ChatTurn:
+    """One message to Penny, already classified and redacted."""
+
+    message: str  # redacted customer text
+    kind: str  # a ChatKind value: small_talk, off_topic, answered, complaint, fallback
+    first_name: str | None
+    policy: list[PolicyPassage] = field(default_factory=list)  # facts Penny may use
+
+
 class AIProvider(Protocol):
     model_id: str
 
@@ -61,4 +71,8 @@ class AIProvider(Protocol):
 
     def draft_reply(self, request: DraftRequest) -> ProviderResponse:
         """Return a reply that starts with CUSTOMER_PLACEHOLDER and cites [KB-POL-...] IDs."""
+        ...
+
+    def chat_reply(self, turn: ChatTurn) -> ProviderResponse:
+        """Reply as Penny: short, warm, and only using facts from turn.policy."""
         ...

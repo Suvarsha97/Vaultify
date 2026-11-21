@@ -1,0 +1,16 @@
+"""Penny's chat endpoint. Open to visitors too: Penny appears on the public pages."""
+
+from fastapi import APIRouter
+
+from app.api.deps import DbSession, OptionalUser
+from app.schemas.chat import ChatRequest, ChatResponse
+from app.services import penny
+
+router = APIRouter(prefix="/chat", tags=["chat"])
+
+
+@router.post("", response_model=ChatResponse)
+def chat(body: ChatRequest, user: OptionalUser, db: DbSession) -> ChatResponse:
+    """Send one message to Penny and get her reply (plus whether to show Raise a Ticket)."""
+    first_name = user.display_name.split()[0] if user and user.kind == "customer" else None
+    return penny.reply(db, body.message, first_name)

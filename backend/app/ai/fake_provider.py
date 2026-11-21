@@ -6,12 +6,14 @@ without waiting for, or paying for, a real model.
 """
 
 import json
+import random
 import re
 import time
 
 from app.ai.provider import (
     CUSTOMER_PLACEHOLDER,
     AIError,
+    ChatTurn,
     DraftRequest,
     ProviderResponse,
 )
@@ -147,3 +149,98 @@ class FakeProvider:
         return ProviderResponse(
             draft, _estimate_tokens(request.redacted_text) + 600, _estimate_tokens(draft)
         )
+
+    # ---- Penny ----
+    def chat_reply(self, turn: ChatTurn) -> ProviderResponse:
+        self._maybe_fail()
+        name = f", {turn.first_name}" if turn.first_name else ""
+        facts = _policy_facts(turn)
+
+        if turn.kind == "small_talk":
+            reply = random.choice(_small_talk_replies(turn.message.lower(), name))
+        elif turn.kind == "off_topic":
+            reply = random.choice(OFF_TOPIC_REPLIES).format(name=name)
+        elif turn.kind == "answered" and facts:
+            opener = random.choice(["Here's what I can tell you", "Good question", "Sure"])
+            reply = f"{opener}{name}! {' '.join(facts[:2])} Is there anything else I can help with?"
+        elif turn.kind == "complaint":
+            opener = random.choice(COMPLAINT_OPENERS).format(name=name)
+            fact = f" {facts[0]}" if facts else ""
+            reply = (
+                f"{opener}{fact} So that our team can look into your account, please raise a "
+                "support ticket. It only takes a minute."
+            )
+        else:  # fallback
+            reply = random.choice(FALLBACK_REPLIES).format(name=name)
+        return ProviderResponse(
+            reply, _estimate_tokens(turn.message) + 200, _estimate_tokens(reply)
+        )
+
+
+def _policy_facts(turn: ChatTurn) -> list[str]:
+    if not turn.policy:
+        return []
+    text = turn.policy[0].text
+    return [line[2:].strip() for line in text.splitlines() if line.startswith("- ")]
+
+
+def _small_talk_replies(text: str, name: str) -> list[str]:
+    if _mentions(text, ("thank", "thanks", "thx", "ty")):
+        return [
+            f"You're very welcome{name}! 😊 Anything else I can help with?",
+            f"Happy to help{name}! Have a lovely day.",
+            f"Anytime{name}! I'm here whenever you need me.",
+        ]
+    if _mentions(text, ("bye", "see you", "good night", "goodnight")):
+        return [
+            f"Goodbye{name}! Take care. 👋",
+            f"Bye{name}! Come back anytime you have a banking question.",
+        ]
+    if _mentions(text, ("like you", "love you", "cute", "sweet", "the best", "awesome", "great")):
+        return [
+            f"Aw, thank you{name}! 😊 I'm Penny, and I'm best at banking questions: cards, "
+            "accounts, loans and payments. What can I help with?",
+            f"That's so kind{name}! 💛 Now, is there anything about your cards, accounts or "
+            "payments I can help you with?",
+            f"You've made my day{name}! I'm here for anything banking-related. "
+            "What's on your mind?",
+        ]
+    if _mentions(
+        text, ("who are you", "your name", "are you a bot", "are you human", "are you real")
+    ):
+        return [
+            "I'm Penny, Vaultify's virtual assistant. I'm not a person, but I can answer everyday "
+            "banking questions and help you raise a ticket when our team needs to step in.",
+        ]
+    if _mentions(text, ("how are you", "how r u", "how's it going", "what's up", "wassup")):
+        return [
+            f"I'm doing great, thanks for asking{name}! 😊 How can I help with your banking today?",
+            f"All good here{name}! What can I help you with today?",
+        ]
+    return [
+        f"Hi{name}! 👋 I'm Penny. I can help with cards, accounts, loans and payments. What would "
+        "you like to know?",
+        f"Hello{name}! How can I help with your banking today?",
+        f"Hey{name}! 😊 Ask me anything about your cards, accounts, loans or payments.",
+    ]
+
+
+OFF_TOPIC_REPLIES = [
+    "That's a fun one{name}, but I'm only trained for banking! 😊 I can help with cards, "
+    "accounts, loans and payments.",
+    "I'd love to help{name}, but that's outside what I know. Try me with a banking question: "
+    "cards, transfers, statements or loans.",
+    "Hmm, that's not something I can help with{name}. I'm Vaultify's banking assistant. "
+    "Is there anything about your account I can help with?",
+]
+COMPLAINT_OPENERS = [
+    "I'm sorry to hear that{name}.",
+    "That sounds frustrating{name}, and I want to help.",
+    "Thanks for letting me know{name}. I understand this is worrying.",
+]
+FALLBACK_REPLIES = [
+    "I'm not completely sure about that one{name}, and I don't want to give you wrong "
+    "information. Please raise a support ticket and our team will help you directly.",
+    "That's a little outside what I can answer confidently{name}. Our support team can help: "
+    "please raise a ticket.",
+]

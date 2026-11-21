@@ -97,3 +97,16 @@ def require_admin(user: AgentUser) -> CurrentUser:
 
 
 AdminUser = Annotated[CurrentUser, Depends(require_admin)]
+
+
+def get_optional_user(credentials: BearerCredentials, db: DbSession) -> CurrentUser | None:
+    """The signed-in user if there is one; None for visitors (used by Penny on public pages)."""
+    if credentials is None:
+        return None
+    try:
+        return get_current_user(credentials, db)
+    except HTTPException:
+        return None
+
+
+OptionalUser = Annotated[CurrentUser | None, Depends(get_optional_user)]
