@@ -80,3 +80,14 @@ jobs:
 
       - name: Build
         run: npm run build
+        
+  docker:
+    name: Docker images (build)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Build the backend and frontend images
+        run: docker compose build

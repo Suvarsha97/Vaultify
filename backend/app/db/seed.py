@@ -7,11 +7,12 @@ WARNING: this drops every table first, so all existing data is replaced.
 All people, emails and phone numbers below are fictional.
 """
 
+import argparse
 import random
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 
 from app.core.security import hash_password
 from app.db import models  # noqa: F401  (registers the tables)
@@ -1061,5 +1062,22 @@ def seed() -> None:
     print(f"Demo password for every account: {DEMO_PASSWORD}")
 
 
+def database_has_data() -> bool:
+    """True if the tables exist and already hold customers (so a restart keeps the data)."""
+    if not inspect(engine).has_table("customers"):
+        return False
+    with engine.connect() as connection:
+        return bool(connection.execute(text("SELECT EXISTS (SELECT 1 FROM customers)")).scalar())
+
+
 if __name__ == "__main__":
-    seed()
+    parser = argparse.ArgumentParser(description="Reset the database and load the demo data.")
+    parser.add_argument(
+        "--if-empty",
+        action="store_true",
+        help="only seed when the database has no data yet (used when Docker starts)",
+    )
+    if parser.parse_args().if_empty and database_has_data():
+        print("Database already has data: skipping the seed.")
+    else:
+        seed()
