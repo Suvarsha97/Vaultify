@@ -68,11 +68,11 @@ CUSTOMERS = {
     "ananya": ("Ananya Rao", "ananya.rao@example.com"),
 }
 
+# The real team running Vaultify.
+# Suvarsha: support agent. Shruti: admin (covers the lead and admin duties).
 AGENTS = [
-    ("AG-001", "Arjun Sharma", "arjun.sharma@vaultify.example", AgentRole.AGENT),
-    ("AG-002", "Meera Pillai", "meera.pillai@vaultify.example", AgentRole.AGENT),
-    ("AG-003", "Vikram Singh", "vikram.singh@vaultify.example", AgentRole.LEAD),
-    ("AG-004", "Sana Khan", "sana.khan@vaultify.example", AgentRole.ADMIN),
+    ("AG-001", "Suvarsha", "suvarsha@vaultify.example", AgentRole.AGENT),
+    ("AG-002", "Shruti", "shruti@vaultify.example", AgentRole.ADMIN),
 ]
 
 # ---------------------------------------------------------------------------
@@ -626,14 +626,14 @@ def seed() -> None:
             ticket_id="VLT-2026-4579",
             proposed_text="If an ATM retains your card, it is blocked automatically and a "
             "replacement is dispatched within 7 working days.",
-            status=KbSuggestionStatus.PENDING, created_by="AG-002",
+            status=KbSuggestionStatus.PENDING, created_by="AG-001",
             created_at=NOW - timedelta(hours=46),
         ))
         db.add(KbSuggestion(
             ticket_id="VLT-2026-4581",
             proposed_text="Lost cards can be blocked instantly from the mobile app under "
             "Cards > Block card.",
-            status=KbSuggestionStatus.PROMOTED, created_by="AG-001", reviewed_by="AG-004",
+            status=KbSuggestionStatus.PROMOTED, created_by="AG-001", reviewed_by="AG-002",
             created_at=NOW - timedelta(hours=90), reviewed_at=NOW - timedelta(hours=80),
         ))
 
