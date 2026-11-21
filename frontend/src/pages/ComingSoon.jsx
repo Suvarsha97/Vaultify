@@ -1,11 +1,12 @@
-import { Link } from "react-router-dom";
+import { Construction } from "lucide-react";
+import { EmptyState } from "../components/ui.jsx";
 
-export default function ComingSoon({ title }) {
+export default function ComingSoon({ title, part }) {
   return (
-    <section className="card" style={{ maxWidth: 560 }}>
-      <h1 style={{ marginTop: 0, fontSize: "1.6rem" }}>{title}</h1>
-      <p style={{ color: "var(--ink-600)" }}>This screen is built later in the plan.</p>
-      <Link to="/" className="btn btn-outline">Back to home</Link>
-    </section>
+    <div className="card">
+      <EmptyState icon={Construction} title={title}>
+        This screen is built in {part || "a later part"}.
+      </EmptyState>
+    </div>
   );
 }

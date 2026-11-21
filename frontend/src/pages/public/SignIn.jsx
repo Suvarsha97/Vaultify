@@ -1,0 +1,81 @@
+import { Lock, Mail } from "lucide-react";
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import Logo from "../../components/Logo.jsx";
+import { ErrorBanner, TextField } from "../../components/ui.jsx";
+import { useAuth } from "../../auth/AuthContext.jsx";
+
+/** Customer sign-in ("Welcome Back!"). */
+export default function SignIn() {
+  const { signIn } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [form, setForm] = useState({ email: "", password: "", remember: false });
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await signIn("customer", form.email, form.password, form.remember);
+      navigate(location.state?.from || "/home", { replace: true });
+    } catch (err) {
+      setError(err);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="auth-page">
+      <div className="auth-heading">
+        <div className="brand brand-lg">
+          <Logo size={40} /> Vaultify
+        </div>
+        <h1>Welcome Back!</h1>
+        <p>Sign in to continue to your Vaultify account.</p>
+      </div>
+      <form className="card auth-card" onSubmit={handleSubmit}>
+        <ErrorBanner error={error} />
+        <TextField
+          label="Email Address"
+          icon={Mail}
+          type="email"
+          autoComplete="email"
+          required
+          value={form.email}
+          onChange={(e) => setForm({ ...form, email: e.target.value })}
+        />
+        <TextField
+          label="Password"
+          icon={Lock}
+          type="password"
+          autoComplete="current-password"
+          required
+          value={form.password}
+          onChange={(e) => setForm({ ...form, password: e.target.value })}
+        />
+        <div className="auth-row">
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={form.remember}
+              onChange={(e) => setForm({ ...form, remember: e.target.checked })}
+            />
+            Remember me
+          </label>
+          <span className="muted small" title="Call 1800-000-1000 to reset your password">
+            Forgot Password? Call 1800-000-1000
+          </span>
+        </div>
+        <button className="btn btn-primary btn-block" disabled={busy}>
+          {busy ? "Signing in…" : "Sign In"}
+        </button>
+      </form>
+      <p className="auth-switch">
+        Don&apos;t have an account? <Link to="/signup">Create Account</Link>
+      </p>
+    </div>
+  );
+}

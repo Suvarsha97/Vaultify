@@ -1,0 +1,90 @@
+import {
+  Activity,
+  Bell,
+  LayoutDashboard,
+  Lightbulb,
+  ListChecks,
+  Search,
+  Waypoints,
+} from "lucide-react";
+import { useState } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import Logo from "../components/Logo.jsx";
+import UserMenu from "../components/UserMenu.jsx";
+import { Avatar } from "../components/ui.jsx";
+import { useAuth } from "../auth/AuthContext.jsx";
+
+const sections = [
+  { to: "/agent", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/agent/queue", label: "Ticket Queue", icon: ListChecks },
+  { to: "/agent/observability", label: "Observability", icon: Activity },
+  { to: "/agent/traces", label: "Trace Explorer", icon: Waypoints },
+  { to: "/agent/kb", label: "KB Suggestions", icon: Lightbulb },
+];
+
+/** The Support Agent Portal: dark sidebar on the left, search bar on top. */
+export default function AgentLayout() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [search, setSearch] = useState("");
+
+  function submitSearch(event) {
+    event.preventDefault();
+    navigate(`/agent/queue?search=${encodeURIComponent(search.trim())}`);
+  }
+
+  return (
+    <div className="agent-shell">
+      <aside className="agent-sidebar">
+        <div className="agent-brand">
+          <Logo size={34} />
+          <div>
+            <div className="agent-brand-name">Vaultify</div>
+            <div className="agent-brand-sub">Support Agent Portal</div>
+          </div>
+        </div>
+        <nav className="agent-nav" aria-label="Agent">
+          {sections.map(({ to, label, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) => `agent-nav-link${isActive ? " active" : ""}`}
+            >
+              <Icon size={18} aria-hidden="true" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="agent-me">
+          <Avatar name={user?.display_name} size={38} />
+          <div>
+            <div className="agent-me-name">{user?.display_name}</div>
+            <div className="agent-me-role">Support {user?.role}</div>
+          </div>
+        </div>
+      </aside>
+
+      <div className="agent-main">
+        <header className="agent-topbar">
+          <form className="agent-search" onSubmit={submitSearch} role="search">
+            <Search size={18} aria-hidden="true" />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search by Ticket ID, customer, or subject…"
+              aria-label="Search tickets"
+            />
+          </form>
+          <button className="icon-button" aria-label="Notifications">
+            <Bell size={20} />
+          </button>
+          <UserMenu />
+        </header>
+        <div className="agent-content">
+          <Outlet />
+        </div>
+      </div>
+    </div>
+  );
+}
