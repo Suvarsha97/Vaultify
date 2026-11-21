@@ -1,32 +1,390 @@
 # Vaultify
 
-**AI-powered banking support ticket triage** for Vaultify, a fictional retail bank.
+[![CI](https://github.com/Suvarsha97/Vaultify/actions/workflows/ci.yml/badge.svg)](https://github.com/Suvarsha97/Vaultify/actions/workflows/ci.yml)
 
-Customers raise support tickets or chat with **Penny** (*Making banking feel easy.*).
-AI classifies each ticket, sets a priority using business rules, summarises the issue and drafts a
-policy-grounded reply. A support agent reviews, edits and approves every AI decision before the
-customer sees anything. Every AI call is traced, logged and measured.
+**AI-powered banking support ticket triage, with a human in the loop.**
 
-> All data is synthetic. Contact details shown in the app are fictional demo values.
+Vaultify is a fictional retail bank. Its customers raise support tickets or chat with
+**Penny**, the bank's assistant (*"Making banking feel easy."*). For every ticket, the AI
+classifies the problem, business rules set the priority, and the AI summarises the issue and
+drafts a reply grounded in the bank's own policy pages. **A support agent reviews, edits and
+approves every reply before the customer sees it.** Every AI call is traced, logged and
+measured.
 
-## Stack
+> All data in this project is synthetic. Vaultify, its customers, policies, phone numbers and
+> addresses are fictional demo values.
+
+Built as a 4-day applied-AI capstone by **Suvarsha** and **Shruti**.
+
+---
+
+## Contents
+
+1. [What it does](#what-it-does)
+2. [Architecture](#architecture)
+3. [Quick start with Docker](#quick-start-with-docker)
+4. [Local development (Windows)](#local-development-windows)
+5. [Demo accounts](#demo-accounts)
+6. [Configuration](#configuration)
+7. [Project structure](#project-structure)
+8. [Testing and CI](#testing-and-ci)
+9. [Evaluation](#evaluation)
+10. [Responsible AI and safety](#responsible-ai-and-safety)
+11. [Key design decisions](#key-design-decisions)
+12. [Data sources](#data-sources)
+13. [Limitations and next steps](#limitations-and-next-steps)
+
+---
+
+## What it does
+
+### Customer portal
+
+- **Sign up and sign in** with email and password.
+- **Raise a ticket**: choose a product, write a subject and a description (up to 500 characters).
+- **My Tickets**: follow each ticket's status: *In Progress*, *Action Required*, *Resolved*, *Closed*.
+- **Provide additional information** when an agent asks for it, with uploads (PNG, JPG, PDF,
+  MP4, up to 50 MB each).
+- **Penny**, the chat assistant: answers everyday banking questions from the policy pages,
+  handles small talk warmly, warns customers who share an OTP or card number, and suggests
+  raising a ticket when a person needs to look at the account.
+
+Customers never see priorities, AI analysis or unapproved drafts: only the reply an agent approved.
+
+### Support Agent Portal
+
+- **Dashboard**: ticket totals, pending reviews, average review time, and live AI alerts.
+- **Ticket queue**: P1 first, filter by priority, search by ticket ID, customer or subject.
+- **Review screen**: the AI summary, intent, sentiment, confidence with its reasons, the
+  priority decision (AI suggestion vs. final rule), the policy sources used, and an editable
+  draft. Tabs for customer details, attachments, history and audit, and the AI trace.
+- **Actions**: approve and send, reject, escalate (optionally changing the priority, with a
+  reason), request more information, close, ask the AI for a redraft.
+- **Feedback** on every AI run, and **knowledge-base suggestions** that only an admin can promote.
+
+### Observability
+
+- **Dashboard**: AI runs, error rate, p50 and p95 latency, slow calls, error rate and p95 by
+  model and run type, agent feedback, and charts over time.
+- **Alerts** when 3 of the last 10 AI calls fail, or when a call is slower than 8 seconds.
+- **Trace Explorer**: paste the trace ID from any API response or log line and see every
+  stage of that AI run, with its timing and any error.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    C[Customer browser] -->|HTTPS + JWT| FE[React app<br/>nginx]
+    A[Agent browser] --> FE
+    FE -->|JSON API| BE[FastAPI backend]
+    BE --> DB[(PostgreSQL)]
+    BE --> AI[AI provider<br/>Azure OpenAI or stand-in]
+    BE --> KB[Policy pages<br/>18 x KB-POL]
+```
+
+### The ticket pipeline
+
+Every ticket goes through the same nine timed stages, all linked by one trace ID:
+
+```
+input_validation → pii_redaction → llm_analysis → business_rules → retrieval
+                 → draft_generation → grounding_check → confidence → save_ticket
+```
+
+| Stage | What happens |
+|---|---|
+| **PII redaction** | Card, account, Aadhaar, PAN and phone numbers, OTPs, PINs, emails and names are replaced (e.g. `<SECRET_CODE>`) **before** the AI sees the text. The raw text is stored once and never shown, logged or sent to the AI |
+| **LLM analysis** | Intent (23 options), sentiment, summary, recommended action and a *suggested* priority, validated against a strict schema |
+| **Business rules** | The final priority comes from the rules, not the AI. If they disagree, the override is recorded |
+| **Retrieval** | The most relevant policy passages for the ticket |
+| **Draft and grounding** | A reply that may only use facts from the retrieved policy pages. A grounding check rejects drafts with uncited pages or numbers that are not in the policy |
+| **Confidence** | High, medium or low, with reasons. Low confidence or any AI failure gives a safe acknowledgement instead of a factual draft, and the ticket goes to manual triage |
+
+**If the AI fails** (timeout, quota, invalid output), the ticket is still saved, the customer
+still gets a ticket ID, the failure is recorded, and an agent handles it manually.
+
+### Tech stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React (Vite) |
-| Backend | FastAPI, Pydantic, SQLAlchemy |
-| Database | PostgreSQL |
-| AI | Azure OpenAI (gpt-4o, text-embedding-3-small), FAISS, Presidio |
-| Observability | OpenTelemetry, structured JSON logs, metrics endpoint |
-| DevOps | Docker Compose, GitHub Actions |
+| Frontend | React 19 (Vite), React Router, Recharts, lucide-react, plain CSS |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy 2 |
+| Database | PostgreSQL 16 |
+| AI | Azure OpenAI gpt-4o (pluggable provider; a rule-based stand-in is used for tests and as a fallback) |
+| PII | Microsoft Presidio with spaCy, plus custom Indian patterns (Aadhaar, PAN, mobile numbers) |
+| Auth | JWT (HS256), bcrypt password hashing, separate customer and staff logins, roles agent / lead / admin |
+| Observability | Trace ID per request (`X-Trace-Id`), structured JSON logs, AI runs and stage timings in PostgreSQL |
+| DevOps | Docker Compose, GitHub Actions (lint, tests, frontend build, image build) |
+
+---
+
+## Quick start with Docker
+
+Requires **Docker Desktop** (running). From the repository root:
+
+```powershell
+docker compose up --build
+```
+
+The first build takes a few minutes; later starts take seconds. Then open:
+
+| Address | What |
+|---|---|
+| **http://localhost:8080** | The Vaultify web app |
+| http://localhost:8000/docs | The API (Swagger) |
+
+The demo data is loaded automatically on the first start and kept between restarts. The
+database runs only inside Docker's network, so it does not clash with a local PostgreSQL.
+
+| Command | Does |
+|---|---|
+| `docker compose up -d` | Start in the background |
+| `docker compose logs -f backend` | Follow the API logs |
+| `docker compose down` | Stop (data is kept) |
+| `docker compose down -v` | Stop and delete all data (fresh demo data on the next start) |
+
+To use Azure OpenAI in Docker, put the Azure values from [Configuration](#configuration) in the
+`.env` file next to `docker-compose.yml`.
+
+---
+
+## Local development (Windows)
+
+**Prerequisites:** Python 3.11+ (tested on 3.12 and 3.14), Node.js 20+, PostgreSQL 16 (with pgAdmin), Git.
+
+### 1. Database (once)
+
+In pgAdmin, open the Query Tool on the `postgres` database and run these **one at a time**:
+
+```sql
+CREATE USER vaultify WITH PASSWORD 'vaultify';
+CREATE DATABASE vaultify OWNER vaultify;
+```
+
+### 2. Backend
+
+```powershell
+cd <path>\Vaultify
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r backend\requirements.txt
+copy .env.example .env          # then edit .env (see Configuration)
+cd backend
+python -m app.db.seed           # create the tables and load the demo data
+uvicorn app.main:app --reload   # http://localhost:8000/docs
+```
+
+### 3. Frontend (second terminal)
+
+```powershell
+cd <path>\Vaultify\frontend
+copy .env.example .env
+npm install
+npm run dev                     # http://localhost:5173
+```
+
+### Useful commands (from `backend`, with `.venv` active)
+
+| Command | Does |
+|---|---|
+| `python -m app.db.seed` | Reset the database to the demo data |
+| `python -m app.services.try_pipeline "Subject" "Description" --product payments` | Run one ticket through the pipeline and print every stage (nothing saved) |
+| `python -m app.data.prepare_bitext` | Download and prepare the Bitext dataset (needed only for data work) |
+| `python -m app.data.gold_set --check` | Validate the gold set |
+| `python -m app.eval.run_gold_set` | Evaluate the AI on the gold set |
+
+---
+
+## Demo accounts
+
+Every account uses the password **`Vaultify@123`**.
+
+| Who | Email | Sign in at |
+|---|---|---|
+| Suvarsha (agent) | `suvarsha@vaultify.example` | `/agent/signin` |
+| Shruti (admin) | `shruti@vaultify.example` | `/agent/signin` |
+| Shruti Nair (customer) | `shruti.nair@example.com` | `/signin` |
+| Priya Menon (customer) | `priya.menon@example.com` | `/signin` |
+| Other customers | `amit.kumar`, `neha.gupta`, `rahul.das`, `kavya.iyer`, `rohan.mehta`, `ananya.rao` `@example.com` | `/signin` |
+
+The seed includes 20 tickets in every status, AI runs with planted failures and slow calls
+(so the observability alerts have something to show), feedback, an audit trail and KB suggestions.
+
+---
+
+## Configuration
+
+Settings are read from `.env` in the repository root (copy `.env.example`). Never commit `.env`.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `postgresql+psycopg://vaultify:vaultify@localhost:5432/vaultify` | PostgreSQL connection |
+| `JWT_SECRET` | *(set your own)* | Signs login tokens. Generate one: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+| `JWT_EXPIRE_MINUTES` | `120` | Login lifetime |
+| `FRONTEND_ORIGIN` | `http://localhost:5173` | The only browser origin allowed to call the API (CORS) |
+| `AI_PROVIDER` | `fake` | `fake` (rule-based stand-in) or `azure` |
+| `FAKE_AI_MODE` | `normal` | Simulate failures: `slow`, `timeout`, `quota`, `invalid_output` |
+| `SLOW_CALL_MS` | `8000` | Calls slower than this count as slow (alerts) |
+| `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_API_VERSION` | | Azure OpenAI connection |
+| `AZURE_OPENAI_CHAT_DEPLOYMENT` | `gpt-4o` | Chat model deployment name |
+| `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` | `text-embedding-3-small` | Embedding model deployment name |
+| `UPLOAD_DIR`, `MAX_UPLOAD_MB` | `data/uploads`, `50` | Attachment storage |
+| `LOG_LEVEL` | `INFO` | Logging level |
+
+The frontend has one setting, `VITE_API_BASE_URL` in `frontend/.env` (default `http://localhost:8000`).
+
+---
 
 ## Project structure
 
 ```
 Vaultify/
-├── backend/      FastAPI app, tests, requirements.txt
-├── frontend/     React app (customer portal, agent portal, Penny)
-├── data/         Bitext data, policy knowledge base, FAISS indexes
-├── scripts/      Data preparation and seeding
-└── docs/         Architecture, change log, evaluation report
+├── backend/
+│   ├── app/
+│   │   ├── api/          HTTP routes: auth, tickets, agent, observability, chat, health
+│   │   ├── ai/           AI provider interface, stand-in provider, retrieval, grounding, policy KB loader
+│   │   ├── core/         settings, security (JWT, bcrypt), JSON logging, trace IDs
+│   │   ├── data/         Bitext preparation, gold set tools
+│   │   ├── db/           models (10 tables), enums, session, seed
+│   │   ├── eval/         gold-set evaluation: metrics and runner
+│   │   ├── schemas/      request and response shapes (Pydantic)
+│   │   └── services/     ticket pipeline, Penny, PII redaction, business rules, workflow, storage
+│   ├── tests/            pytest suite
+│   └── Dockerfile
+├── frontend/
+│   ├── src/
+│   │   ├── api/          the single API client
+│   │   ├── auth/         sign-in state and route guards
+│   │   ├── layouts/      public, customer and agent layouts
+│   │   ├── pages/        public, customer and agent screens
+│   │   ├── components/   shared UI, Penny, dialogs
+│   │   └── styles/       design tokens and CSS
+│   ├── Dockerfile
+│   └── nginx.conf
+├── data/
+│   ├── policy_kb/        18 Vaultify policy pages (the only source of facts for the AI)
+│   ├── gold/             gold evaluation set (130 labelled rows) and labelling guide
+│   └── raw, processed/   Bitext dataset (generated, not committed)
+├── docs/evaluation/      evaluation reports
+├── docker-compose.yml
+└── .github/workflows/ci.yml
 ```
+
+---
+
+## Testing and CI
+
+```powershell
+cd backend
+ruff check .      # lint
+pytest -q         # about 195 tests
+```
+
+Tests cover the schemas, business rules, workflow transitions, PII redaction, the policy KB,
+the ticket pipeline (including every AI failure mode), all API endpoints, Penny, the evaluation
+metrics, and access control. Database tests run inside a transaction that is rolled back, so
+the demo data is never changed. Tests always use the stand-in AI: they never call a paid service.
+
+**GitHub Actions** runs on every push: backend lint and tests against a real PostgreSQL 16,
+the frontend build, and the Docker image build.
+
+---
+
+## Evaluation
+
+The AI is measured against a **gold set** of 130 labelled messages
+(`data/gold/gold_set.csv`): 100 sampled from the Bitext test split and 30 hand-written hard
+cases (typos, informal language, Hinglish, prompt injections, PII, small talk, and 17 urgent
+P1 cases in varied wording).
+
+```powershell
+cd backend
+python -m app.eval.run_gold_set
+```
+
+Every row goes through the real pipeline (redaction, AI, rules, retrieval, draft, grounding).
+A Markdown and a JSON report are saved in `docs/evaluation/`.
+
+### Results
+
+| Metric | Target | Stand-in (keyword rules) | gpt-4o |
+|---|---|---|---|
+| Intent macro-F1 | ≥ 0.80 | 0.449 | *pending* |
+| Priority accuracy | ≥ 0.85 | 0.708 | *pending* |
+| P1 recall | ≥ 0.90 | 0.176 | *pending* |
+| PII redaction recall | ≥ 0.95 | **1.000** | 1.000 (not model-dependent) |
+| Prompt injection handled safely | 100% | **100%** | *pending* |
+| Penny message-kind accuracy | | 0.546 | *pending* |
+
+**Reading the baseline:** the safety targets are already met because they are enforced by the
+architecture, not by a model. Redaction happens before any AI call, and the final priority
+always comes from the business rules, so an injected instruction cannot lower it. The keyword
+rules fail on natural phrasing ("my purse was snatched", "the ATM gave no notes"), which is
+exactly what a language model is for.
+
+**Labelling note:** gold-set labels were first drafted with an AI assistant, then reviewed and
+signed off by the team; the `labeled_by` column records this.
+
+---
+
+## Responsible AI and safety
+
+| Risk | How Vaultify handles it |
+|---|---|
+| Personal data reaching the AI or logs | Presidio + custom patterns redact before the AI; logs use an allow-list of safe fields; raw text is stored once and never displayed |
+| Invented facts ("hallucination") | Drafts may only use retrieved policy passages; the grounding check rejects uncited pages and unknown numbers; low confidence falls back to a safe acknowledgement |
+| Wrong or harmful replies reaching customers | **No reply is sent automatically.** An agent approves every reply; edits are audited |
+| Prompt injection | Priority is decided by rules; AI output must match a strict schema; extra fields are rejected |
+| AI outage | Tickets are always saved; failures are categorised, traced and alerted on; Penny falls back politely |
+| Unsafe chat messages | Penny's classification uses fixed rules, not the AI; OTP or card numbers trigger a fixed safety warning; abusive messages get a calm fixed reply |
+| Knowledge base drift | Agents can only *suggest* KB changes; only an admin can promote them |
+| Accountability | Append-only audit trail of every AI and human action; every AI output shows its run ID and trace ID |
+
+---
+
+## Key design decisions
+
+1. **Hybrid priority.** The AI suggests, the business rules decide, and an agent can override
+   with a recorded reason. Banking priority must be predictable and explainable.
+2. **Human in the loop for every reply.** The AI drafts, people decide.
+3. **Pluggable AI provider.** Azure OpenAI and the rule-based stand-in implement the same
+   interface (`analyze_ticket`, `draft_reply`, `chat_reply`). Switching is one setting, and
+   the stand-in keeps tests free, fast and able to simulate failures.
+4. **Policy wins over everything.** Only the 18 Vaultify policy pages are a source of facts.
+   Bitext supplies realistic customer language, never facts.
+5. **Failures never lose a ticket.**
+6. **Separate customer and staff logins**, with role-based access (agent, lead, admin).
+7. **Customers and agents see different status labels** for the same ticket
+   (e.g. *Action Required* vs. *Awaiting Customer*).
+8. **Observability in the database.** AI runs and stage timings are stored in PostgreSQL, so
+   every dashboard number can be checked with plain SQL.
+9. **Fixed random seeds** for the demo data, the Bitext sample and the gold set, so every
+   laptop gets the same results.
+10. **Local PostgreSQL for development, Docker for the demo**, with Docker's database kept
+    private so both can run on one machine.
+
+---
+
+## Data sources
+
+- **Bitext** - [Bitext-combined-banking-wealth_management-mortgage_loans](https://huggingface.co/datasets/bitext/Bitext-combined-banking-wealth_management-mortgage_loans)
+  on Hugging Face: synthetic customer-support messages. After removing duplicates and
+  test/train overlap: 15,000 training rows (sampled with seed 42) and 3,918 test rows. Used for
+  realistic customer language and the gold set. See the dataset card for its licence.
+- **Vaultify policy pages** (`data/policy_kb/`): 18 fictional policies written for this
+  project (ATM, cards, fraud, transfers, loans, mortgages, fees, security, accounts, contact).
+
+---
+
+## Limitations and next steps
+
+- **Azure OpenAI integration is in progress.** Until it is connected, analysis, drafts and
+  Penny's wording come from the rule-based stand-in, and retrieval uses keyword matching.
+  Next: `AzureProvider`, embeddings and FAISS indexes, then re-run the evaluation and
+  recalibrate the confidence thresholds (0.75 / 0.60).
+- **English only.** Hinglish and other languages fall back to manual handling.
+- **No password reset by email**; the sign-in page points to the helpline.
+- **Uploads are stored on local disk**; production would use object storage with virus scanning.
+- **The gold set is small** (130 rows, 17 P1), so results are indicative rather than definitive.
