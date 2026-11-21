@@ -15,8 +15,8 @@ from app.data.gold_set import (
 )
 
 
-def test_twenty_hard_cases_with_valid_labels():
-    assert len(HARD_CASES) == 20
+def test_thirty_hard_cases_with_valid_labels():
+    assert len(HARD_CASES) == 30
     for text, intent, sentiment, chat_kind, has_pii, _notes in HARD_CASES:
         assert text
         assert intent in ALLOWED["expected_intent"], intent
@@ -36,13 +36,13 @@ def _fake_test_split(rows_per_domain=60):
     )
 
 
-def test_build_gives_120_rows_with_ids_and_hard_cases_last():
+def test_build_gives_130_rows_with_ids_and_hard_cases_last():
     frame = build_gold_frame(_fake_test_split())
-    assert len(frame) == 120
+    assert len(frame) == 130
     assert list(frame.columns) == COLUMNS
-    assert frame["gold_id"].iloc[0] == "G001" and frame["gold_id"].iloc[-1] == "G120"
+    assert frame["gold_id"].iloc[0] == "G001" and frame["gold_id"].iloc[-1] == "G130"
     assert (frame["source"] == "bitext_test").sum() == 100
-    assert (frame["source"] == "hand_written").sum() == 20
+    assert (frame["source"] == "hand_written").sum() == 30
     assert validate(frame) == []
 
 
@@ -63,5 +63,6 @@ def test_invalid_label_is_reported():
 @pytest.mark.skipif(not GOLD_PATH.exists(), reason="gold set not created yet")
 def test_committed_gold_set_is_valid():
     frame = load_gold()
-    assert len(frame) == 120
+    assert len(frame) == 100 + len(HARD_CASES)
     assert validate(frame) == []
+    assert (frame["expected_priority"] == "P1").sum() >= 15  # enough P1 rows for P1 recall

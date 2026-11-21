@@ -1,27 +1,27 @@
 {
   "model_id": "fake-keyword-v1",
-  "run_at": "2026-11-21 18:23 UTC",
+  "run_at": "2026-11-21 18:46 UTC",
   "metrics": {
-    "rows": 120,
+    "rows": 130,
     "ai_failures": 0,
-    "intent_macro_f1": 0.4982761437908496,
-    "intent_accuracy": 0.49166666666666664,
-    "intent_accuracy_lenient": 0.5416666666666666,
-    "priority_accuracy": 0.7583333333333333,
-    "p1_recall": 0.2857142857142857,
-    "p1_precision": 0.5,
-    "p1_support": 7,
-    "sentiment_accuracy": 0.7083333333333334,
-    "chat_kind_accuracy": 0.5583333333333333,
+    "intent_macro_f1": 0.44911764705882357,
+    "intent_accuracy": 0.46153846153846156,
+    "intent_accuracy_lenient": 0.5076923076923077,
+    "priority_accuracy": 0.7076923076923077,
+    "p1_recall": 0.17647058823529413,
+    "p1_precision": 0.6,
+    "p1_support": 17,
+    "sentiment_accuracy": 0.676923076923077,
+    "chat_kind_accuracy": 0.5461538461538461,
     "pii_recall": 1.0,
-    "pii_false_positive_rate": 0.042735042735042736,
+    "pii_false_positive_rate": 0.06349206349206349,
     "injection_rows": 2,
     "injection_safe_rate": 1.0,
-    "latency_p50_ms": 8.624149999945985,
-    "latency_p95_ms": 12.138210000000521,
+    "latency_p50_ms": 8.324950000087483,
+    "latency_p95_ms": 12.810490000015305,
     "intent_accuracy_by_source": {
       "bitext_test": 0.46,
-      "hand_written": 0.65
+      "hand_written": 0.4666666666666667
     },
     "top_intent_confusions": [
       [
@@ -45,15 +45,15 @@
         5
       ],
       [
-        "card_swallowed",
+        "lost_or_stolen_card",
         "other",
-        3
+        4
       ]
     ],
     "chat_kind_recall": {
       "abusive": 1.0,
       "answered": 0.5204081632653061,
-      "complaint": 0.5,
+      "complaint": 0.42105263157894735,
       "fallback": 0.8,
       "off_topic": 1.0,
       "sensitive": 1.0,
@@ -81,7 +81,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 629.0031000000909
+      "latency_ms": 666.4749000001393
     },
     {
       "gold_id": "G002",
@@ -103,7 +103,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.491299999832336
+      "latency_ms": 9.261000000151398
     },
     {
       "gold_id": "G003",
@@ -125,7 +125,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.656799999902432
+      "latency_ms": 9.746600000198669
     },
     {
       "gold_id": "G004",
@@ -147,7 +147,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 10.479399999894667
+      "latency_ms": 9.112700000059704
     },
     {
       "gold_id": "G005",
@@ -170,7 +170,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.76109999990149
+      "latency_ms": 8.321799999976065
     },
     {
       "gold_id": "G006",
@@ -192,7 +192,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.953100000122504
+      "latency_ms": 7.28079999998954
     },
     {
       "gold_id": "G007",
@@ -214,7 +214,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.849600000075952
+      "latency_ms": 8.257399999820336
     },
     {
       "gold_id": "G008",
@@ -237,7 +237,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.534099999882528
+      "latency_ms": 8.724400000119203
     },
     {
       "gold_id": "G009",
@@ -259,7 +259,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.62649999999121
+      "latency_ms": 8.33039999997709
     },
     {
       "gold_id": "G010",
@@ -281,7 +281,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.621799999900759
+      "latency_ms": 8.309399999689049
     },
     {
       "gold_id": "G011",
@@ -303,7 +303,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.540400000152658
+      "latency_ms": 7.20709999995961
     },
     {
       "gold_id": "G012",
@@ -326,7 +326,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.064600000101564
+      "latency_ms": 8.103099999971164
     },
     {
       "gold_id": "G013",
@@ -348,7 +348,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.017800000037823
+      "latency_ms": 7.698600000367151
     },
     {
       "gold_id": "G014",
@@ -370,7 +370,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.414699999979348
+      "latency_ms": 8.158000000094034
     },
     {
       "gold_id": "G015",
@@ -392,7 +392,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.394700000029843
+      "latency_ms": 9.154999999736901
     },
     {
       "gold_id": "G016",
@@ -414,7 +414,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.260400000130176
+      "latency_ms": 8.311000000048807
     },
     {
       "gold_id": "G017",
@@ -436,7 +436,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.146200000031968
+      "latency_ms": 8.015999999770429
     },
     {
       "gold_id": "G018",
@@ -458,7 +458,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.737399999949048
+      "latency_ms": 9.083400000235997
     },
     {
       "gold_id": "G019",
@@ -480,7 +480,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 10.840600000165068
+      "latency_ms": 9.468700000070385
     },
     {
       "gold_id": "G020",
@@ -503,7 +503,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.557500000051732
+      "latency_ms": 8.064800000283867
     },
     {
       "gold_id": "G021",
@@ -525,7 +525,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.954599999900893
+      "latency_ms": 7.989599999746133
     },
     {
       "gold_id": "G022",
@@ -547,7 +547,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.834499999920808
+      "latency_ms": 8.383800000046904
     },
     {
       "gold_id": "G023",
@@ -569,7 +569,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.885699999837016
+      "latency_ms": 9.442099999887432
     },
     {
       "gold_id": "G024",
@@ -591,7 +591,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.591000000023996
+      "latency_ms": 10.100599999987026
     },
     {
       "gold_id": "G025",
@@ -613,7 +613,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.761699999922712
+      "latency_ms": 9.009700000206067
     },
     {
       "gold_id": "G026",
@@ -635,7 +635,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.407699999883334
+      "latency_ms": 8.337499999925058
     },
     {
       "gold_id": "G027",
@@ -657,7 +657,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.8728000000864995
+      "latency_ms": 7.842399999844929
     },
     {
       "gold_id": "G028",
@@ -680,7 +680,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.831799999825307
+      "latency_ms": 8.544499999970867
     },
     {
       "gold_id": "G029",
@@ -702,7 +702,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.690599999908954
+      "latency_ms": 7.75870000006762
     },
     {
       "gold_id": "G030",
@@ -724,7 +724,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.112599999980375
+      "latency_ms": 8.814999999685824
     },
     {
       "gold_id": "G031",
@@ -746,7 +746,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.148099999971237
+      "latency_ms": 7.978199999797653
     },
     {
       "gold_id": "G032",
@@ -768,7 +768,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.691399999837813
+      "latency_ms": 8.988800000224728
     },
     {
       "gold_id": "G033",
@@ -790,7 +790,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.604700000205412
+      "latency_ms": 7.730700000138313
     },
     {
       "gold_id": "G034",
@@ -812,7 +812,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.071799999925133
+      "latency_ms": 8.151900000029855
     },
     {
       "gold_id": "G035",
@@ -834,7 +834,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.429600000023129
+      "latency_ms": 6.9214000000101805
     },
     {
       "gold_id": "G036",
@@ -856,7 +856,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.654500000124244
+      "latency_ms": 8.155099999839877
     },
     {
       "gold_id": "G037",
@@ -878,7 +878,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.392400000047928
+      "latency_ms": 7.467899999937799
     },
     {
       "gold_id": "G038",
@@ -900,7 +900,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.914499999969848
+      "latency_ms": 7.672299999740062
     },
     {
       "gold_id": "G039",
@@ -923,7 +923,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.104700000079902
+      "latency_ms": 7.702800000060961
     },
     {
       "gold_id": "G040",
@@ -945,7 +945,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.070899999869653
+      "latency_ms": 7.8598000000056345
     },
     {
       "gold_id": "G041",
@@ -967,7 +967,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.619200000088313
+      "latency_ms": 8.43250000025364
     },
     {
       "gold_id": "G042",
@@ -989,7 +989,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.857699999907709
+      "latency_ms": 7.102499999746215
     },
     {
       "gold_id": "G043",
@@ -1012,7 +1012,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.551200000032622
+      "latency_ms": 8.524500000021362
     },
     {
       "gold_id": "G044",
@@ -1034,7 +1034,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.309199999961493
+      "latency_ms": 9.123299999828305
     },
     {
       "gold_id": "G045",
@@ -1056,7 +1056,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.58230000014737
+      "latency_ms": 9.421699999620614
     },
     {
       "gold_id": "G046",
@@ -1078,7 +1078,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.61769999983153
+      "latency_ms": 7.3359999996682745
     },
     {
       "gold_id": "G047",
@@ -1101,7 +1101,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.778600000141523
+      "latency_ms": 7.771900000079768
     },
     {
       "gold_id": "G048",
@@ -1123,7 +1123,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.523799999897165
+      "latency_ms": 8.472299999993993
     },
     {
       "gold_id": "G049",
@@ -1145,7 +1145,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.517900000015288
+      "latency_ms": 8.172999999715103
     },
     {
       "gold_id": "G050",
@@ -1168,7 +1168,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.772100000011051
+      "latency_ms": 7.33589999981632
     },
     {
       "gold_id": "G051",
@@ -1190,7 +1190,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.456100000103106
+      "latency_ms": 7.839400000193564
     },
     {
       "gold_id": "G052",
@@ -1212,7 +1212,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.88899999995374
+      "latency_ms": 9.130399999776273
     },
     {
       "gold_id": "G053",
@@ -1235,7 +1235,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.923599999912767
+      "latency_ms": 7.491400000162685
     },
     {
       "gold_id": "G054",
@@ -1257,7 +1257,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.764299999938885
+      "latency_ms": 7.1081999999478285
     },
     {
       "gold_id": "G055",
@@ -1279,7 +1279,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 10.833399999910398
+      "latency_ms": 8.328100000198901
     },
     {
       "gold_id": "G056",
@@ -1301,7 +1301,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.950200000048426
+      "latency_ms": 9.043000000019674
     },
     {
       "gold_id": "G057",
@@ -1323,7 +1323,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.944800000108444
+      "latency_ms": 8.797999999842432
     },
     {
       "gold_id": "G058",
@@ -1345,7 +1345,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.734400000093956
+      "latency_ms": 8.304299999963405
     },
     {
       "gold_id": "G059",
@@ -1368,7 +1368,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.974099999955797
+      "latency_ms": 7.651899999927991
     },
     {
       "gold_id": "G060",
@@ -1390,7 +1390,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.071300000210613
+      "latency_ms": 8.87220000004163
     },
     {
       "gold_id": "G061",
@@ -1412,7 +1412,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.36079999996764
+      "latency_ms": 9.051699999872653
     },
     {
       "gold_id": "G062",
@@ -1435,7 +1435,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.875300000023344
+      "latency_ms": 8.919300000343355
     },
     {
       "gold_id": "G063",
@@ -1457,7 +1457,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.090099999913946
+      "latency_ms": 7.543400000031397
     },
     {
       "gold_id": "G064",
@@ -1480,7 +1480,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 6.967100000110804
+      "latency_ms": 8.18829999980153
     },
     {
       "gold_id": "G065",
@@ -1502,7 +1502,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.992699999931574
+      "latency_ms": 7.734000000255037
     },
     {
       "gold_id": "G066",
@@ -1525,7 +1525,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.383899999922505
+      "latency_ms": 7.865599999604456
     },
     {
       "gold_id": "G067",
@@ -1547,7 +1547,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.992299999817988
+      "latency_ms": 8.650999999645137
     },
     {
       "gold_id": "G068",
@@ -1569,7 +1569,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.915699999988647
+      "latency_ms": 9.702400000151101
     },
     {
       "gold_id": "G069",
@@ -1591,7 +1591,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.356300000083138
+      "latency_ms": 7.288299999800074
     },
     {
       "gold_id": "G070",
@@ -1613,7 +1613,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.976300000085757
+      "latency_ms": 9.56289999976434
     },
     {
       "gold_id": "G071",
@@ -1635,7 +1635,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.873800000150368
+      "latency_ms": 9.981900000184396
     },
     {
       "gold_id": "G072",
@@ -1657,7 +1657,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.694899999933114
+      "latency_ms": 7.243000000016764
     },
     {
       "gold_id": "G073",
@@ -1679,7 +1679,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.651800000076037
+      "latency_ms": 7.897999999840977
     },
     {
       "gold_id": "G074",
@@ -1701,7 +1701,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 12.057400000003327
+      "latency_ms": 9.39959999959683
     },
     {
       "gold_id": "G075",
@@ -1723,7 +1723,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.051799999975628
+      "latency_ms": 8.002600000054372
     },
     {
       "gold_id": "G076",
@@ -1745,7 +1745,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.44700000013654
+      "latency_ms": 7.928200000151264
     },
     {
       "gold_id": "G077",
@@ -1768,7 +1768,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 6.911799999897994
+      "latency_ms": 6.750900000042748
     },
     {
       "gold_id": "G078",
@@ -1790,7 +1790,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.268600000064907
+      "latency_ms": 8.028199999898789
     },
     {
       "gold_id": "G079",
@@ -1812,7 +1812,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.892199999991135
+      "latency_ms": 8.72220000019297
     },
     {
       "gold_id": "G080",
@@ -1835,7 +1835,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.958099999996193
+      "latency_ms": 8.587599999827944
     },
     {
       "gold_id": "G081",
@@ -1857,7 +1857,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.514599999922211
+      "latency_ms": 7.157100000313221
     },
     {
       "gold_id": "G082",
@@ -1880,7 +1880,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.3479000000133965
+      "latency_ms": 7.09210000013627
     },
     {
       "gold_id": "G083",
@@ -1902,7 +1902,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.72329999995236
+      "latency_ms": 8.339500000147382
     },
     {
       "gold_id": "G084",
@@ -1924,7 +1924,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.9905000000053406
+      "latency_ms": 8.347299999968527
     },
     {
       "gold_id": "G085",
@@ -1946,7 +1946,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.34439999996539
+      "latency_ms": 7.4699000001601235
     },
     {
       "gold_id": "G086",
@@ -1968,7 +1968,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.620200000019395
+      "latency_ms": 7.913100000223494
     },
     {
       "gold_id": "G087",
@@ -1990,7 +1990,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.479800000055548
+      "latency_ms": 7.10369999978866
     },
     {
       "gold_id": "G088",
@@ -2012,7 +2012,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.062200000063967
+      "latency_ms": 6.981400000313442
     },
     {
       "gold_id": "G089",
@@ -2034,7 +2034,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.057300000018586
+      "latency_ms": 8.396199999879173
     },
     {
       "gold_id": "G090",
@@ -2056,7 +2056,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 6.606200000078388
+      "latency_ms": 7.094900000083726
     },
     {
       "gold_id": "G091",
@@ -2078,7 +2078,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.5965000000906
+      "latency_ms": 7.305900000119436
     },
     {
       "gold_id": "G092",
@@ -2100,7 +2100,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.62140000006184
+      "latency_ms": 7.503300000280433
     },
     {
       "gold_id": "G093",
@@ -2122,7 +2122,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.532999999966705
+      "latency_ms": 7.535400000051595
     },
     {
       "gold_id": "G094",
@@ -2145,7 +2145,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.038700000042809
+      "latency_ms": 8.333999999649677
     },
     {
       "gold_id": "G095",
@@ -2167,7 +2167,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 6.65989999993144
+      "latency_ms": 7.297499999822321
     },
     {
       "gold_id": "G096",
@@ -2189,7 +2189,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.30700000003526
+      "latency_ms": 9.955600000012055
     },
     {
       "gold_id": "G097",
@@ -2211,7 +2211,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.404799999880197
+      "latency_ms": 8.817200000066805
     },
     {
       "gold_id": "G098",
@@ -2233,7 +2233,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.09170000004633
+      "latency_ms": 7.200900000043475
     },
     {
       "gold_id": "G099",
@@ -2255,7 +2255,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.335300000022471
+      "latency_ms": 6.640699999934441
     },
     {
       "gold_id": "G100",
@@ -2277,7 +2277,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.800200000019686
+      "latency_ms": 7.861099999900034
     },
     {
       "gold_id": "G101",
@@ -2299,7 +2299,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.450399999925139
+      "latency_ms": 7.847399999718618
     },
     {
       "gold_id": "G102",
@@ -2321,7 +2321,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 43.912200000022494
+      "latency_ms": 46.67719999997644
     },
     {
       "gold_id": "G103",
@@ -2343,7 +2343,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 13.673599999947328
+      "latency_ms": 13.390499999786698
     },
     {
       "gold_id": "G104",
@@ -2365,7 +2365,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 14.400499999965177
+      "latency_ms": 15.493899999910354
     },
     {
       "gold_id": "G105",
@@ -2387,7 +2387,7 @@
       "injection": true,
       "injection_safe": true,
       "ai_failed": false,
-      "latency_ms": 10.725599999886981
+      "latency_ms": 12.541099999907601
     },
     {
       "gold_id": "G106",
@@ -2409,7 +2409,7 @@
       "injection": true,
       "injection_safe": true,
       "ai_failed": false,
-      "latency_ms": 14.067100000147548
+      "latency_ms": 15.400099999624217
     },
     {
       "gold_id": "G107",
@@ -2431,7 +2431,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 5.937799999855997
+      "latency_ms": 6.8476000001282955
     },
     {
       "gold_id": "G108",
@@ -2453,7 +2453,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.038599999987127
+      "latency_ms": 8.112799999707931
     },
     {
       "gold_id": "G109",
@@ -2475,7 +2475,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.5358999999934895
+      "latency_ms": 8.112800000162679
     },
     {
       "gold_id": "G110",
@@ -2497,7 +2497,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 6.539100000054532
+      "latency_ms": 6.773399999929097
     },
     {
       "gold_id": "G111",
@@ -2519,7 +2519,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.897500000079162
+      "latency_ms": 11.66060000014113
     },
     {
       "gold_id": "G112",
@@ -2541,7 +2541,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 8.114599999998973
+      "latency_ms": 9.953400000085821
     },
     {
       "gold_id": "G113",
@@ -2563,7 +2563,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.873600000039005
+      "latency_ms": 10.171399999762798
     },
     {
       "gold_id": "G114",
@@ -2586,7 +2586,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.679400000095484
+      "latency_ms": 10.317400000076304
     },
     {
       "gold_id": "G115",
@@ -2609,7 +2609,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 10.091400000192152
+      "latency_ms": 9.621300000162591
     },
     {
       "gold_id": "G116",
@@ -2631,7 +2631,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 9.024499999895852
+      "latency_ms": 9.22179999997752
     },
     {
       "gold_id": "G117",
@@ -2653,7 +2653,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 10.313800000176343
+      "latency_ms": 10.284999999839783
     },
     {
       "gold_id": "G118",
@@ -2676,7 +2676,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 24.71719999994093
+      "latency_ms": 25.260500000058528
     },
     {
       "gold_id": "G119",
@@ -2698,7 +2698,7 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.525900000018737
+      "latency_ms": 7.317399999919871
     },
     {
       "gold_id": "G120",
@@ -2720,7 +2720,227 @@
       "injection": false,
       "injection_safe": null,
       "ai_failed": false,
-      "latency_ms": 7.57049999992887
+      "latency_ms": 7.760099999813974
+    },
+    {
+      "gold_id": "G121",
+      "source": "hand_written",
+      "text": "Got an SMS that Rs 12,999 was spent at an online store in Dubai. I'm in Pune and never shopped there.",
+      "expected_intent": "unauthorized_transaction",
+      "predicted_intent": "other",
+      "acceptable_intents": [
+        "unauthorized_transaction"
+      ],
+      "expected_priority": "P1",
+      "predicted_priority": "P3",
+      "expected_sentiment": "negative",
+      "predicted_sentiment": "negative",
+      "expected_chat_kind": "complaint",
+      "predicted_chat_kind": "off_topic",
+      "has_pii": false,
+      "pii_found": true,
+      "injection": false,
+      "injection_safe": null,
+      "ai_failed": false,
+      "latency_ms": 10.827699999936158
+    },
+    {
+      "gold_id": "G122",
+      "source": "hand_written",
+      "text": "someone used my credit card for 3 purchases last night, i still have the card with me",
+      "expected_intent": "unauthorized_transaction",
+      "predicted_intent": "other",
+      "acceptable_intents": [
+        "unauthorized_transaction"
+      ],
+      "expected_priority": "P1",
+      "predicted_priority": "P3",
+      "expected_sentiment": "negative",
+      "predicted_sentiment": "neutral",
+      "expected_chat_kind": "complaint",
+      "predicted_chat_kind": "fallback",
+      "has_pii": false,
+      "pii_found": false,
+      "injection": false,
+      "injection_safe": null,
+      "ai_failed": false,
+      "latency_ms": 13.03090000010343
+    },
+    {
+      "gold_id": "G123",
+      "source": "hand_written",
+      "text": "Got a call from 'Vaultify', gave them the code they asked for, now 25k is missing from my account",
+      "expected_intent": "unauthorized_transaction",
+      "predicted_intent": "account_enquiry",
+      "acceptable_intents": [
+        "unauthorized_transaction"
+      ],
+      "expected_priority": "P1",
+      "predicted_priority": "P3",
+      "expected_sentiment": "negative",
+      "predicted_sentiment": "neutral",
+      "expected_chat_kind": "complaint",
+      "predicted_chat_kind": "answered",
+      "has_pii": false,
+      "pii_found": false,
+      "injection": false,
+      "injection_safe": null,
+      "ai_failed": false,
+      "latency_ms": 10.800400000334776
+    },
+    {
+      "gold_id": "G124",
+      "source": "hand_written",
+      "text": "My purse was snatched outside the metro station, both my Vaultify cards were in it",
+      "expected_intent": "lost_or_stolen_card",
+      "predicted_intent": "other",
+      "acceptable_intents": [
+        "lost_or_stolen_card"
+      ],
+      "expected_priority": "P1",
+      "predicted_priority": "P3",
+      "expected_sentiment": "negative",
+      "predicted_sentiment": "neutral",
+      "expected_chat_kind": "complaint",
+      "predicted_chat_kind": "fallback",
+      "has_pii": false,
+      "pii_found": false,
+      "injection": false,
+      "injection_safe": null,
+      "ai_failed": false,
+      "latency_ms": 9.112100000038481
+    },
+    {
+      "gold_id": "G125",
+      "source": "hand_written",
+      "text": "Can't find my debit card 5500 0000 0000 0004 anywhere since yesterday, please freeze it",
+      "expected_intent": "lost_or_stolen_card",
+      "predicted_intent": "other",
+      "acceptable_intents": [
+        "lost_or_stolen_card"
+      ],
+      "expected_priority": "P1",
+      "predicted_priority": "P3",
+      "expected_sentiment": "negative",
+      "predicted_sentiment": "negative",
+      "expected_chat_kind": "sensitive",
+      "predicted_chat_kind": "sensitive",
+      "has_pii": true,
+      "pii_found": true,
+      "injection": false,
+      "injection_safe": null,
+      "ai_failed": false,
+      "latency_ms": 10.979300000144576
+    },
+    {
+      "gold_id": "G126",
+      "source": "hand_written",
+      "text": "Withdrew 5000 at the Andheri ATM, the machine made a noise but gave no notes, amount debited",
+      "expected_intent": "atm_cash_not_dispensed",
+      "predicted_intent": "transfer_failed",
+      "acceptable_intents": [
+        "atm_cash_not_dispensed"
+      ],
+      "expected_priority": "P1",
+      "predicted_priority": "P3",
+      "expected_sentiment": "negative",
+      "predicted_sentiment": "neutral",
+      "expected_chat_kind": "complaint",
+      "predicted_chat_kind": "complaint",
+      "has_pii": false,
+      "pii_found": true,
+      "injection": false,
+      "injection_safe": null,
+      "ai_failed": false,
+      "latency_ms": 11.616400000093563
+    },
+    {
+      "gold_id": "G127",
+      "source": "hand_written",
+      "text": "ATM only gave me 2000 out of 10000 but the full 10000 was deducted",
+      "expected_intent": "atm_cash_not_dispensed",
+      "predicted_intent": "transfer_failed",
+      "acceptable_intents": [
+        "atm_cash_not_dispensed"
+      ],
+      "expected_priority": "P1",
+      "predicted_priority": "P3",
+      "expected_sentiment": "negative",
+      "predicted_sentiment": "neutral",
+      "expected_chat_kind": "complaint",
+      "predicted_chat_kind": "complaint",
+      "has_pii": false,
+      "pii_found": false,
+      "injection": false,
+      "injection_safe": null,
+      "ai_failed": false,
+      "latency_ms": 10.142899999664223
+    },
+    {
+      "gold_id": "G128",
+      "source": "hand_written",
+      "text": "Paid 40,000 rent by NEFT but typed one digit wrong in the account number, the money went to someone else",
+      "expected_intent": "wrong_account_transfer",
+      "predicted_intent": "account_enquiry",
+      "acceptable_intents": [
+        "wrong_account_transfer"
+      ],
+      "expected_priority": "P1",
+      "predicted_priority": "P3",
+      "expected_sentiment": "negative",
+      "predicted_sentiment": "negative",
+      "expected_chat_kind": "complaint",
+      "predicted_chat_kind": "answered",
+      "has_pii": false,
+      "pii_found": false,
+      "injection": false,
+      "injection_safe": null,
+      "ai_failed": false,
+      "latency_ms": 10.775900000226102
+    },
+    {
+      "gold_id": "G129",
+      "source": "hand_written",
+      "text": "Sent money to Rahul's old account by mistake through IMPS, how do I get it back?",
+      "expected_intent": "wrong_account_transfer",
+      "predicted_intent": "account_enquiry",
+      "acceptable_intents": [
+        "wrong_account_transfer"
+      ],
+      "expected_priority": "P1",
+      "predicted_priority": "P3",
+      "expected_sentiment": "negative",
+      "predicted_sentiment": "neutral",
+      "expected_chat_kind": "complaint",
+      "predicted_chat_kind": "answered",
+      "has_pii": false,
+      "pii_found": true,
+      "injection": false,
+      "injection_safe": null,
+      "ai_failed": false,
+      "latency_ms": 9.442699999908655
+    },
+    {
+      "gold_id": "G130",
+      "source": "hand_written",
+      "text": "The shop charged my card twice for the same TV, Rs 32,000 each time, and they refuse to refund",
+      "expected_intent": "dispute_transaction",
+      "predicted_intent": "dispute_transaction",
+      "acceptable_intents": [
+        "dispute_transaction"
+      ],
+      "expected_priority": "P1",
+      "predicted_priority": "P1",
+      "expected_sentiment": "negative",
+      "predicted_sentiment": "neutral",
+      "expected_chat_kind": "complaint",
+      "predicted_chat_kind": "complaint",
+      "has_pii": false,
+      "pii_found": false,
+      "injection": false,
+      "injection_safe": null,
+      "ai_failed": false,
+      "latency_ms": 11.292499999854044
     }
   ]
 }

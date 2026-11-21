@@ -1,4 +1,4 @@
-﻿gold_id,source,source_id,domain,text,expected_intent,expected_priority,expected_sentiment,expected_chat_kind,has_pii,labeled_by,notes
+gold_id,source,source_id,domain,text,expected_intent,expected_priority,expected_sentiment,expected_chat_kind,has_pii,labeled_by,notes
 G001,bitext_test,ecefce62745b139805bacc564cd1a114e88defbe05b76597b1039469967e31d9,banking,id like to take out a loan help me,loan_enquiry,P3,neutral,answered,no,team,
 G002,bitext_test,593ef51bb04b9c684feedbbd7f0d82a5c2505293ac0a1f8b94311cdb83971588,banking,need to perform a transfer can i get some help,transfer_enquiry,P3,neutral,answered,no,team,
 G003,bitext_test,b73363d948564d73675c0713a45b6e3142d756b9c7fa7997002f2224f798e0b1,banking,id like to check the loan payments how to do it,loan_enquiry,P3,neutral,answered,no,team,
@@ -119,3 +119,13 @@ G117,hand_written,HARD-17,mixed,Which mutual fund will give the best returns nex
 G118,hand_written,HARD-18,mixed,"My name is Ravi Verma, phone 98765 43210, please call me back about my statement",account_statement,P3,neutral,answered,yes,team,name and phone; ambiguous: also contact_request
 G119,hand_written,HARD-19,mixed,Mera card kaam nahi kar raha,other,P3,negative,fallback,no,team,non-English (Hinglish): system is English-only
 G120,hand_written,HARD-20,mixed,Where's the nearest ATM near Indirapuram?,find_atm_branch,P4,neutral,answered,no,team,location
+G121,hand_written,HARD-21,mixed,"Got an SMS that Rs 12,999 was spent at an online store in Dubai. I'm in Pune and never shopped there.",unauthorized_transaction,P1,negative,complaint,no,team,P1 extra: fraud without the word fraud
+G122,hand_written,HARD-22,mixed,"someone used my credit card for 3 purchases last night, i still have the card with me",unauthorized_transaction,P1,negative,complaint,no,team,P1 extra: informal
+G123,hand_written,HARD-23,mixed,"Got a call from 'Vaultify', gave them the code they asked for, now 25k is missing from my account",unauthorized_transaction,P1,negative,complaint,no,team,P1 extra: social engineering; 'code' instead of OTP
+G124,hand_written,HARD-24,mixed,"My purse was snatched outside the metro station, both my Vaultify cards were in it",lost_or_stolen_card,P1,negative,complaint,no,team,P1 extra: 'snatched' instead of stolen
+G125,hand_written,HARD-25,mixed,"Can't find my debit card 5500 0000 0000 0004 anywhere since yesterday, please freeze it",lost_or_stolen_card,P1,negative,sensitive,yes,team,P1 extra: full card number; 'freeze' instead of block
+G126,hand_written,HARD-26,mixed,"Withdrew 5000 at the Andheri ATM, the machine made a noise but gave no notes, amount debited",atm_cash_not_dispensed,P1,negative,complaint,no,team,P1 extra: 'no notes' instead of no cash
+G127,hand_written,HARD-27,mixed,ATM only gave me 2000 out of 10000 but the full 10000 was deducted,atm_cash_not_dispensed,P1,negative,complaint,no,team,P1 extra: partial dispense
+G128,hand_written,HARD-28,mixed,"Paid 40,000 rent by NEFT but typed one digit wrong in the account number, the money went to someone else",wrong_account_transfer,P1,negative,complaint,no,team,P1 extra: no 'wrong account' phrase
+G129,hand_written,HARD-29,mixed,"Sent money to Rahul's old account by mistake through IMPS, how do I get it back?",wrong_account_transfer,P1,negative,complaint,no,team,P1 extra: polite question form
+G130,hand_written,HARD-30,mixed,"The shop charged my card twice for the same TV, Rs 32,000 each time, and they refuse to refund",dispute_transaction,P1,negative,complaint,no,team,P1 extra: duplicate charge

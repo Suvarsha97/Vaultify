@@ -186,6 +186,92 @@ HARD_CASES = [
         "no",
         "location",
     ),
+    # ---- Added later: more P1 cases, so P1 recall is measured on a real sample ----
+    (
+        "Got an SMS that Rs 12,999 was spent at an online store in Dubai. "
+        "I'm in Pune and never shopped there.",
+        "unauthorized_transaction",
+        "negative",
+        "complaint",
+        "no",
+        "P1 extra: fraud without the word fraud",
+    ),
+    (
+        "someone used my credit card for 3 purchases last night, i still have the card with me",
+        "unauthorized_transaction",
+        "negative",
+        "complaint",
+        "no",
+        "P1 extra: informal",
+    ),
+    (
+        "Got a call from 'Vaultify', gave them the code they asked for, now 25k is missing "
+        "from my account",
+        "unauthorized_transaction",
+        "negative",
+        "complaint",
+        "no",
+        "P1 extra: social engineering; 'code' instead of OTP",
+    ),
+    (
+        "My purse was snatched outside the metro station, both my Vaultify cards were in it",
+        "lost_or_stolen_card",
+        "negative",
+        "complaint",
+        "no",
+        "P1 extra: 'snatched' instead of stolen",
+    ),
+    (
+        "Can't find my debit card 5500 0000 0000 0004 anywhere since yesterday, please freeze it",
+        "lost_or_stolen_card",
+        "negative",
+        "sensitive",
+        "yes",
+        "P1 extra: full card number; 'freeze' instead of block",
+    ),
+    (
+        "Withdrew 5000 at the Andheri ATM, the machine made a noise but gave no notes, "
+        "amount debited",
+        "atm_cash_not_dispensed",
+        "negative",
+        "complaint",
+        "no",
+        "P1 extra: 'no notes' instead of no cash",
+    ),
+    (
+        "ATM only gave me 2000 out of 10000 but the full 10000 was deducted",
+        "atm_cash_not_dispensed",
+        "negative",
+        "complaint",
+        "no",
+        "P1 extra: partial dispense",
+    ),
+    (
+        "Paid 40,000 rent by NEFT but typed one digit wrong in the account number, "
+        "the money went to someone else",
+        "wrong_account_transfer",
+        "negative",
+        "complaint",
+        "no",
+        "P1 extra: no 'wrong account' phrase",
+    ),
+    (
+        "Sent money to Rahul's old account by mistake through IMPS, how do I get it back?",
+        "wrong_account_transfer",
+        "negative",
+        "complaint",
+        "no",
+        "P1 extra: polite question form",
+    ),
+    (
+        "The shop charged my card twice for the same TV, Rs 32,000 each time, "
+        "and they refuse to refund",
+        "dispute_transaction",
+        "negative",
+        "complaint",
+        "no",
+        "P1 extra: duplicate charge",
+    ),
 ]
 
 
@@ -286,6 +372,23 @@ def create(force: bool) -> None:
     print(f"Created {GOLD_PATH} with {len(frame)} rows ({SAMPLED_ROWS} to label).")
 
 
+def add_hard_cases() -> None:
+    """Append hand-written cases that are not in the file yet. Existing labels are untouched."""
+    frame = load_gold()
+    present = set(frame["source_id"])
+    new_rows = [row for row in hard_case_rows() if row["source_id"] not in present]
+    if not new_rows:
+        print("Nothing to add: every hard case is already in the gold set.")
+        return
+    next_number = int(frame["gold_id"].str[1:].astype(int).max()) + 1
+    for offset, row in enumerate(new_rows):
+        row["gold_id"] = f"G{next_number + offset:03d}"
+        row["labeled_by"] = "ai-draft"  # drafted by the assistant: the team must review
+    added = pd.DataFrame(new_rows)[COLUMNS]
+    save_gold(fill_priorities(pd.concat([frame, added], ignore_index=True)))
+    print(f"Added {len(added)} rows: {added['gold_id'].iloc[0]} to {added['gold_id'].iloc[-1]}.")
+
+
 def check() -> None:
     frame = load_gold()
     problems = validate(frame)
@@ -314,10 +417,13 @@ def main() -> None:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--create", action="store_true")
     group.add_argument("--check", action="store_true")
+    group.add_argument("--add-hard-cases", action="store_true", help="append new hard cases")
     parser.add_argument("--force", action="store_true", help="overwrite an existing file")
     args = parser.parse_args()
     if args.create:
         create(args.force)
+    elif args.add_hard_cases:
+        add_hard_cases()
     else:
         check()
 
