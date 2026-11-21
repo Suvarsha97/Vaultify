@@ -33,7 +33,7 @@
 .priority-p2 { background: var(--warning-bg); color: var(--warning); }
 .priority-p3 { background: var(--violet-100); color: var(--violet-600); }
 .priority-p4 { background: #eef0f4; color: var(--ink-600); }
-.confidence { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: 0.8rem; }
+.confidence { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: 0.8rem; white-space: nowrap; }
 .confidence-high { background: var(--success-bg); color: var(--success); }
 .confidence-medium { background: var(--warning-bg); color: var(--warning); }
 .confidence-low { background: var(--danger-bg); color: var(--danger); }

@@ -7,6 +7,8 @@ import "./styles/global.css";
 import "./styles/components.css";
 import "./styles/pages.css";
 import "./styles/customer.css";
+import "./styles/customer.css";
+import "./styles/agent.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

@@ -1,4 +1,3 @@
-
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext.jsx";
 import RequireAuth from "./auth/RequireAuth.jsx";
@@ -7,6 +6,10 @@ import CustomerLayout from "./layouts/CustomerLayout.jsx";
 import PublicLayout from "./layouts/PublicLayout.jsx";
 import ComingSoon from "./pages/ComingSoon.jsx";
 import NotFound from "./pages/NotFound.jsx";
+import AgentDashboard from "./pages/agent/AgentDashboard.jsx";
+import KbSuggestions from "./pages/agent/KbSuggestions.jsx";
+import TicketQueue from "./pages/agent/TicketQueue.jsx";
+import TicketReview from "./pages/agent/TicketReview.jsx";
 import CustomerHome from "./pages/customer/CustomerHome.jsx";
 import MyTickets from "./pages/customer/MyTickets.jsx";
 import RaiseTicket from "./pages/customer/RaiseTicket.jsx";
@@ -53,10 +56,10 @@ export default function App() {
             </RequireAuth>
           }
         >
-          <Route index element={<ComingSoon title="Dashboard" part="Part 6C" />} />
-          <Route path="queue" element={<ComingSoon title="Ticket Queue" part="Part 6C" />} />
-          <Route path="tickets/:ticketId" element={<ComingSoon title="Review" part="Part 6C" />} />
-          <Route path="kb" element={<ComingSoon title="KB Suggestions" part="Part 6C" />} />
+          <Route index element={<AgentDashboard />} />
+          <Route path="queue" element={<TicketQueue />} />
+          <Route path="tickets/:ticketId" element={<TicketReview />} />
+          <Route path="kb" element={<KbSuggestions />} />
           <Route path="observability" element={<ComingSoon title="Observability" part="Part 6D" />} />
           <Route path="traces" element={<ComingSoon title="Trace Explorer" part="Part 6D" />} />
         </Route>

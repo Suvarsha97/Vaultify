@@ -22,3 +22,33 @@ export function sizeLabel(bytes) {
     ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
     : `${Math.max(1, Math.ceil(bytes / 1024))} KB`;
 }
+
+// Audit trail actions in plain words (History & Audit tab).
+export const AUDIT_LABEL = {
+  TICKET_CREATED: "Ticket created",
+  PII_REDACTED: "Personal data redacted",
+  AI_ANALYSIS_COMPLETED: "AI analysis completed",
+  AI_RUN_FAILED: "AI run failed",
+  PRIORITY_SET: "Priority set by rules",
+  PRIORITY_OVERRIDDEN: "Rules overrode the AI's priority",
+  DRAFT_GENERATED: "AI draft generated",
+  SAFE_ACK_GENERATED: "Safe acknowledgement prepared",
+  CONFIDENCE_ASSESSED: "Confidence assessed",
+  AGENT_EDITED: "Agent edited the reply",
+  PRIORITY_CHANGED_BY_AGENT: "Priority changed by agent",
+  INFO_REQUESTED: "More information requested",
+  INFO_RECEIVED: "Customer sent more information",
+  ATTACHMENT_UPLOADED: "Attachment uploaded",
+  APPROVED: "Reply approved and sent",
+  REJECTED: "Draft rejected",
+  ESCALATED: "Escalated",
+  CLOSED: "Ticket closed",
+  KB_SUGGESTION_CREATED: "Suggested for the knowledge base",
+  KB_SUGGESTION_PROMOTED: "KB suggestion promoted",
+  KB_SUGGESTION_DISCARDED: "KB suggestion discarded",
+};
+
+export const PRIORITIES = ["P1", "P2", "P3", "P4"];
+
+export const humanize = (value) =>
+  value ? value.replaceAll("_", " ").replace(/^\w/, (c) => c.toUpperCase()) : "—";CDATASection.apply
