@@ -121,3 +121,28 @@
   .span-bars li { grid-template-columns: 110px 1fr; }
   .span-ms { display: none; }
 }
+
+/* Observability and Trace Explorer (Part 6D) */
+.stat-grid-6 { grid-template-columns: repeat(6, 1fr); }
+.chart-card { margin-bottom: 18px; }
+.obs-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; }
+.static-table tbody tr { cursor: default; }
+.error-types { list-style: none; margin: 0; padding: 0; display: flex; gap: 14px; flex-wrap: wrap; }
+.alert-link { margin-left: auto; color: inherit; text-decoration: underline; }
+.trace-search { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.trace-search .queue-search { flex: 1; }
+.trace-filters select {
+  font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--ink-900);
+}
+.selected-row { background: var(--violet-100) !important; }
+.trace-detail .section-title { margin-top: 24px; }
+
+@media (max-width: 1100px) {
+  .stat-grid-6 { grid-template-columns: repeat(3, 1fr); }
+  .obs-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .stat-grid-6 { grid-template-columns: 1fr 1fr; }
+}
+.stat-grid-6 .stat-value { font-size: 1.4rem; }

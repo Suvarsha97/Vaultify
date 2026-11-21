@@ -114,6 +114,7 @@ def test_trace_explorer_finds_a_run_by_trace_id(client, agent_headers, db_sessio
         "/observability/runs", params={"trace_id": run.trace_id}, headers=agent_headers
     ).json()
     assert [r["run_id"] for r in found] == [str(run.run_id)]
+    assert found[0]["ticket_id"] == ticket.ticket_id
 
     detail = client.get(f"/observability/runs/{run.run_id}", headers=agent_headers).json()
     assert detail["trace_events"][0]["span_name"] == "input_validation"

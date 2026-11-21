@@ -79,6 +79,7 @@ class SpanOut(_FromDb):
 
 class RunOut(_FromDb):
     run_id: uuid.UUID
+    ticket_id: str | None  # None for Penny chat runs
     trace_id: str
     run_type: RunType
     model_id: str

@@ -4,12 +4,13 @@ import RequireAuth from "./auth/RequireAuth.jsx";
 import AgentLayout from "./layouts/AgentLayout.jsx";
 import CustomerLayout from "./layouts/CustomerLayout.jsx";
 import PublicLayout from "./layouts/PublicLayout.jsx";
-import ComingSoon from "./pages/ComingSoon.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import AgentDashboard from "./pages/agent/AgentDashboard.jsx";
 import KbSuggestions from "./pages/agent/KbSuggestions.jsx";
+import Observability from "./pages/agent/Observability.jsx";
 import TicketQueue from "./pages/agent/TicketQueue.jsx";
 import TicketReview from "./pages/agent/TicketReview.jsx";
+import TraceExplorer from "./pages/agent/TraceExplorer.jsx";
 import CustomerHome from "./pages/customer/CustomerHome.jsx";
 import MyTickets from "./pages/customer/MyTickets.jsx";
 import RaiseTicket from "./pages/customer/RaiseTicket.jsx";
@@ -60,8 +61,8 @@ export default function App() {
           <Route path="queue" element={<TicketQueue />} />
           <Route path="tickets/:ticketId" element={<TicketReview />} />
           <Route path="kb" element={<KbSuggestions />} />
-          <Route path="observability" element={<ComingSoon title="Observability" part="Part 6D" />} />
-          <Route path="traces" element={<ComingSoon title="Trace Explorer" part="Part 6D" />} />
+          <Route path="observability" element={<Observability />} />
+          <Route path="traces" element={<TraceExplorer />} />
         </Route>
 
         <Route path="/index.html" element={<Navigate to="/" replace />} />
