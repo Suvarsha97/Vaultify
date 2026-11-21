@@ -1,3 +1,4 @@
+
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext.jsx";
 import RequireAuth from "./auth/RequireAuth.jsx";
@@ -7,6 +8,10 @@ import PublicLayout from "./layouts/PublicLayout.jsx";
 import ComingSoon from "./pages/ComingSoon.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import CustomerHome from "./pages/customer/CustomerHome.jsx";
+import MyTickets from "./pages/customer/MyTickets.jsx";
+import RaiseTicket from "./pages/customer/RaiseTicket.jsx";
+import Support from "./pages/customer/Support.jsx";
+import TicketDetail from "./pages/customer/TicketDetail.jsx";
 import AgentSignIn from "./pages/public/AgentSignIn.jsx";
 import Landing from "./pages/public/Landing.jsx";
 import SignIn from "./pages/public/SignIn.jsx";
@@ -33,10 +38,10 @@ export default function App() {
           }
         >
           <Route path="/home" element={<CustomerHome />} />
-          <Route path="/tickets/new" element={<ComingSoon title="Raise a ticket" part="Part 6B" />} />
-          <Route path="/my-tickets" element={<ComingSoon title="My Tickets" part="Part 6B" />} />
-          <Route path="/my-tickets/:ticketId" element={<ComingSoon title="Ticket" part="Part 6B" />} />
-          <Route path="/support" element={<ComingSoon title="Support" part="Part 6B" />} />
+          <Route path="/tickets/new" element={<RaiseTicket />} />
+          <Route path="/my-tickets" element={<MyTickets />} />
+          <Route path="/my-tickets/:ticketId" element={<TicketDetail />} />
+          <Route path="/support" element={<Support />} />
         </Route>
 
         {/* Signed-in support staff */}

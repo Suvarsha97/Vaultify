@@ -210,3 +210,13 @@ def test_attachment_download_owner_and_agent_only(
     agent_headers = login(client, "/auth/agent/login", agent.email)
     assert client.get(url, headers=agent_headers).status_code == 200
     assert upload_root() == uploads_in_tmp
+
+
+def test_customer_reply_hides_internal_policy_citations(client, customer_headers, db_session):
+    ticket_id = _raise_ticket(client, customer_headers)
+    ticket = db_session.get(Ticket, ticket_id)
+    ticket.status = TicketStatus.APPROVED
+    ticket.final_reply = "Reversed within 5 working days [KB-POL-ATM-01]. Regards."
+    db_session.flush()
+    detail = client.get(f"/tickets/{ticket_id}", headers=customer_headers).json()
+    assert detail["response"] == "Reversed within 5 working days. Regards."

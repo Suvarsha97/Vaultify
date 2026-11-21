@@ -77,3 +77,60 @@
   padding: 10px; border-radius: var(--radius-sm); color: var(--ink-900); text-align: left;
 }
 .user-menu-item:hover { background: var(--violet-50); color: var(--violet-600); }
+
+
+/* ---------- Added in Part 6B: shared by customer and agent screens ---------- */
+.page-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.page-heading h1 { font-size: 1.7rem; margin: 0; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; padding: 0;
+  border: none; background: none; color: var(--ink-600); font-weight: 600; text-decoration: none !important;
+}
+.back-link:hover { color: var(--violet-600); }
+.button-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.link-button { border: none; background: none; padding: 0; color: var(--violet-600); font-weight: 600; text-align: left; }
+.link-button:hover { text-decoration: underline; }
+.pre-wrap { white-space: pre-wrap; }
+.field-box-area { align-items: flex-start; }
+.field-box-area .field-icon { margin-top: 13px; }
+.field-box textarea { resize: vertical; min-height: 96px; }
+.field-box select { appearance: auto; cursor: pointer; }
+.field-box input[readonly] { color: var(--ink-600); }
+.field-counter { align-self: flex-end; font-size: 0.8rem; color: var(--ink-400); }
+.field-error { color: var(--danger); font-size: 0.88rem; margin: 0; }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.tab {
+  border: none; background: none; padding: 10px 16px; font-weight: 600; color: var(--ink-600);
+  border-bottom: 3px solid transparent; margin-bottom: -1px;
+}
+.tab:hover { color: var(--violet-600); }
+.tab.active { color: var(--violet-600); border-bottom-color: var(--violet-600); }
+
+/* Label / value lists */
+.detail-list { margin: 0; display: grid; gap: 0; }
+.detail-list > div { display: grid; grid-template-columns: 220px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.detail-list > div:last-child { border-bottom: none; }
+.detail-list dt { display: flex; align-items: center; gap: 8px; color: var(--ink-600); font-weight: 600; }
+.detail-list dd { margin: 0; }
+
+/* Dialogs */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 50; background: rgba(24, 22, 58, 0.45);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.modal {
+  width: min(560px, 100%); max-height: calc(100vh - 40px); overflow-y: auto;
+  background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-float); padding: 24px;
+}
+.modal-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+.modal-header h2 { font-size: 1.25rem; margin: 0 0 2px; }
+.modal-header p { margin: 0; }
+.modal-icon { display: inline-flex; padding: 10px; border-radius: 12px; background: var(--violet-100); color: var(--violet-600); }
+.modal-close { margin-left: auto; }
+.modal-form { display: flex; flex-direction: column; gap: 14px; }
+
+@media (max-width: 700px) {
+  .detail-list > div { grid-template-columns: 1fr; gap: 4px; }
+}

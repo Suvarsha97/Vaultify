@@ -4,6 +4,7 @@ Customers never see priority, AI analysis, drafts or internal statuses: only the
 customer-facing status label and the reply an agent has approved.
 """
 
+import re
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
@@ -24,6 +25,9 @@ from app.services.pii import redact
 from app.services.storage import resolve_stored_path, save_upload, validate_uploads
 from app.services.ticket_pipeline import create_ticket, reanalyse_ticket
 from app.services.workflow import ensure_transition
+
+# Policy citations like [KB-POL-ATM-01] are for staff and the grounding check only.
+CITATION = re.compile(r"\s*\[KB-POL-[A-Z]+-\d{2}\]")
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -57,7 +61,11 @@ def _detail(ticket: Ticket) -> CustomerTicketDetail:
         **_summary(ticket),
         description=ticket.redacted_description,
         agent_message=ticket.info_request_message if waiting else None,
-        response=ticket.final_reply if ticket.status in RESOLVED else None,
+        response=(
+            CITATION.sub("", ticket.final_reply)
+            if ticket.status in RESOLVED and ticket.final_reply
+            else None
+        ),
         customer_note=ticket.customer_note,
         attachments=[
             AttachmentOut.model_validate(a, from_attributes=True) for a in ticket.attachments

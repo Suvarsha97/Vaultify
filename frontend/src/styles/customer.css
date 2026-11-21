@@ -1,0 +1,72 @@
+/* Customer portal screens (Part 6B) */
+
+/* Raise a ticket */
+.form-page { max-width: 720px; margin: 0 auto; }
+.form-page h1 { font-size: 1.7rem; margin-bottom: 4px; }
+.form-card { display: flex; flex-direction: column; gap: 16px; margin-top: 18px; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* Submitted! */
+.success-card { max-width: 620px; margin: 20px auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.success-icon { color: var(--success); }
+.success-card h1 { font-size: 1.7rem; }
+.ticket-id-box {
+  display: flex; align-items: center; gap: 12px; padding: 14px 20px; margin: 8px 0;
+  background: var(--violet-50); border: 1px solid var(--line); border-radius: var(--radius-md); position: relative;
+}
+.ticket-id-box strong { font-size: 1.5rem; letter-spacing: 0.02em; }
+.copied { position: absolute; right: -70px; color: var(--success); font-weight: 600; font-size: 0.85rem; }
+.info-line { display: flex; align-items: center; gap: 8px; color: var(--ink-600); background: var(--violet-50); padding: 10px 14px; border-radius: var(--radius-md); }
+
+/* My Tickets */
+.ticket-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.ticket-row {
+  display: flex; align-items: center; gap: 16px; padding: 16px 20px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card); color: var(--ink-900); text-decoration: none !important;
+  transition: border-color 0.15s ease;
+}
+.ticket-row:hover { border-color: var(--violet-500); }
+.ticket-row-action { border-color: var(--warning); background: #fffaf2; }
+.ticket-row-icon { display: inline-flex; padding: 10px; border-radius: 12px; background: var(--violet-100); color: var(--violet-600); }
+.ticket-row-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.ticket-row-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+
+/* Ticket page */
+.ticket-detail { max-width: 860px; margin: 0 auto; }
+.request-banner {
+  display: flex; align-items: center; gap: 14px; padding: 18px 20px; margin-bottom: 18px;
+  background: var(--warning-bg); border: 1px solid #f6d4a3; border-radius: var(--radius-md); color: var(--warning);
+}
+.request-banner-text { flex: 1; }
+.request-banner-text p { color: var(--ink-900); margin: 4px 0 0; }
+.attachment-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.attachment-list li { display: flex; gap: 10px; align-items: center; }
+.response-box { background: var(--success-bg); border-radius: var(--radius-md); padding: 18px 20px; }
+.response-box h2 { display: flex; align-items: center; gap: 8px; font-size: 1.1rem; color: var(--success); }
+.privacy-note { margin: 16px 0 0; }
+
+/* Provide information */
+.dropzone {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%;
+  padding: 24px; border: 2px dashed var(--violet-200); border-radius: var(--radius-md);
+  background: var(--violet-50); color: var(--violet-600); font-weight: 600;
+}
+.dropzone:hover, .dropzone-active { border-color: var(--violet-500); background: var(--violet-100); }
+.file-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.file-list li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Support */
+.support-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.contact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.contact-card { display: flex; flex-direction: column; gap: 4px; padding: 20px; }
+.contact-card svg { color: var(--violet-600); }
+.contact-value { font-weight: 700; font-size: 1.05rem; color: var(--violet-700); word-break: break-word; }
+.section-title svg { vertical-align: -3px; margin-right: 4px; }
+
+@media (max-width: 760px) {
+  .field-grid, .support-actions, .contact-grid { grid-template-columns: 1fr; }
+  .ticket-row-meta { display: none; }
+  .request-banner { flex-direction: column; align-items: flex-start; }
+}
