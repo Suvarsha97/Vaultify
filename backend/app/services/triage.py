@@ -109,15 +109,15 @@ def assess_confidence(
 ) -> ConfidenceResult:
     """Combine the signals into high / medium / low, with the reasons."""
     score = round(policy_score or 0.0, 2)
-    low_reasons = []
     if ai_failed:
-        low_reasons.append("AI call failed")
+        return ConfidenceResult(ConfidenceLevel.LOW, score, ["AI call failed"])
+    low_reasons = []
     if intent is not None and not is_known_intent(intent):
         low_reasons.append(f"Intent '{intent}' is not a known category")
     if policy_score is None or policy_score < MEDIUM_POLICY_MATCH:
         low_reasons.append(f"Policy match below {MEDIUM_POLICY_MATCH:.2f}")
     if not grounded:
-        low_reasons.append("Draft is not fully supported by policy sources")
+            low_reasons.append("No draft fully supported by policy sources")
     if low_reasons:
         return ConfidenceResult(ConfidenceLevel.LOW, score, low_reasons)
 
