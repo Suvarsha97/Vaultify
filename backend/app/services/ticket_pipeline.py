@@ -49,7 +49,12 @@ from app.schemas.ai import TicketAnalysis
 from app.schemas.ticket import TicketCreate
 from app.services.pii import redact
 from app.services.run_recorder import RunRecorder
-from app.services.triage import ALLOWED_INTENTS, assess_confidence, decide_priority
+from app.services.triage import (
+    ALLOWED_INTENTS,
+    PriorityDecision,
+    assess_confidence,
+    decide_priority,
+)
 
 # Passages scoring below this are not shown to the model or saved as sources.
 MIN_SOURCE_SCORE = 0.5
@@ -130,27 +135,30 @@ def _draft(
         outcome.grounding_reasons = result.reasons
 
 
-def create_ticket(
-    db: Session, customer: Customer, data: TicketCreate, provider: AIProvider | None = None
-) -> Ticket:
-    """Run the whole pipeline for a new ticket and save everything in one transaction."""
-    settings = get_settings()
-    provider = provider or get_provider()
-    recorder = RunRecorder(RunType.TRIAGE, provider.model_id, settings.triage_prompt_version)
+@dataclass
+class _Triage:
+    """Everything the AI stages and the rules decided for one analysis."""
+
+    outcome: _Outcome
+    decision: PriorityDecision
+    confidence_level: ConfidenceLevel
+    policy_score: float | None
+    reasons: list[str]
+    safe: bool  # True: no factual draft, a safe acknowledgement instead
+    draft: str
+
+
+def _triage(
+    provider: AIProvider,
+    recorder: RunRecorder,
+    subject: str,
+    text: str,
+    product: str,
+    first_name: str,
+) -> _Triage:
+    """Analysis -> rules -> retrieval -> draft -> grounding -> confidence (redacted text only)."""
     outcome = _Outcome()
-
-    with recorder.span("input_validation"):
-        pass  # TicketCreate has already checked product, subject and description
-
-    with recorder.span("pii_redaction"):
-        known = [customer.full_name]
-        clean_subject = redact(data.subject, known_names=known)
-        clean_text = redact(data.description, known_names=known)
-        pii_counts = dict(clean_text.entity_counts)
-        for entity, count in clean_subject.entity_counts.items():
-            pii_counts[entity] = pii_counts.get(entity, 0) + count
-
-    _analyse(provider, recorder, clean_subject.text, clean_text.text, data.product.value, outcome)
+    _analyse(provider, recorder, subject, text, product, outcome)
     analysis = outcome.analysis
 
     with recorder.span("business_rules"):
@@ -158,7 +166,7 @@ def create_ticket(
         decision = decide_priority(intent, analysis.ai_suggested_priority if analysis else None)
 
     if analysis and not decision.needs_review:
-        _draft(provider, recorder, clean_subject.text, clean_text.text, outcome)
+        _draft(provider, recorder, subject, text, outcome)
 
     with recorder.span("confidence"):
         policy_score = outcome.passages[0].score if outcome.passages else None
@@ -175,54 +183,45 @@ def create_ticket(
 
     safe = confidence.level == ConfidenceLevel.LOW or outcome.draft is None
     draft = (SAFE_ACKNOWLEDGEMENT if safe else outcome.draft).replace(
-        CUSTOMER_PLACEHOLDER, customer.full_name.split()[0]
+        CUSTOMER_PLACEHOLDER, first_name
     )
-    status = TicketStatus.MANUAL_TRIAGE if safe else TicketStatus.DRAFT_READY
+    return _Triage(outcome, decision, confidence.level, policy_score, reasons, safe, draft)
 
-    with recorder.span("save_ticket"):
-        ticket = Ticket(
-            ticket_id=next_ticket_id(db),
-            customer_id=customer.customer_id,
-            customer_name=customer.full_name,
-            email=customer.email,
-            product=data.product,
-            subject=data.subject,
-            description=data.description,  # stored once; never shown, logged or sent to AI
-            redacted_description=clean_text.text,
-            intent=intent,
-            alternative_intents=[
-                i
-                for i in (analysis.alternative_intents if analysis else [])
-                if i in ALLOWED_INTENTS
-            ],
-            category=decision.category,
-            sentiment=analysis.sentiment if analysis else None,
-            summary=analysis.summary if analysis else None,
-            recommended_action=analysis.recommended_action if analysis else None,
-            confidence_level=confidence.level,
-            confidence_score=policy_score,
-            confidence_reasons=reasons,
-            ai_suggested_priority=analysis.ai_suggested_priority if analysis else None,
-            priority=decision.priority,
-            priority_reason=decision.reason,
-            priority_overridden=decision.overridden,
-            draft_type=DraftType.SAFE_ACK if safe else DraftType.GROUNDED,
-            draft_reply=draft,
-            status=status,
-        )
-        db.add(ticket)
-        db.flush()
 
+def _apply(ticket: Ticket, result: _Triage) -> None:
+    """Copy the analysis onto the ticket (status is decided by the caller)."""
+    analysis = result.outcome.analysis
+    ticket.intent = analysis.intent if analysis else None
+    ticket.alternative_intents = [
+        i for i in (analysis.alternative_intents if analysis else []) if i in ALLOWED_INTENTS
+    ]
+    ticket.category = result.decision.category
+    ticket.sentiment = analysis.sentiment if analysis else None
+    ticket.summary = analysis.summary if analysis else None
+    ticket.recommended_action = analysis.recommended_action if analysis else None
+    ticket.confidence_level = result.confidence_level
+    ticket.confidence_score = result.policy_score
+    ticket.confidence_reasons = result.reasons
+    ticket.ai_suggested_priority = analysis.ai_suggested_priority if analysis else None
+    ticket.priority = result.decision.priority
+    ticket.priority_reason = result.decision.reason
+    ticket.priority_overridden = result.decision.overridden
+    ticket.draft_type = DraftType.SAFE_ACK if result.safe else DraftType.GROUNDED
+    ticket.draft_reply = result.draft
+
+
+def _save_run(db: Session, recorder: RunRecorder, ticket: Ticket, result: _Triage) -> AiRun:
+    """Save the AI run with its trace, and the policy sources the draft used."""
+    error = result.outcome.error
     run = recorder.build_run(
         ticket_id=ticket.ticket_id,
-        status=RunStatus.FAILED if outcome.error else RunStatus.SUCCESS,
-        error_type=outcome.error,
+        status=RunStatus.FAILED if error else RunStatus.SUCCESS,
+        error_type=error,
     )
     db.add(run)
     db.flush()
-
-    if not safe:
-        for passage in outcome.passages:
+    if not result.safe:
+        for passage in result.outcome.passages:
             if passage.score >= MIN_SOURCE_SCORE:
                 db.add(
                     TicketSource(
@@ -235,69 +234,162 @@ def create_ticket(
                         excerpt=passage.text[:500],
                     )
                 )
+    _audit_ai(db, ticket, run, result)
+    return run
 
-    _write_audit_trail(db, ticket, customer, run, pii_counts, outcome, decision.overridden, safe)
+
+def create_ticket(
+    db: Session, customer: Customer, data: TicketCreate, provider: AIProvider | None = None
+) -> Ticket:
+    """Run the whole pipeline for a new ticket and save everything in one transaction."""
+    settings = get_settings()
+    provider = provider or get_provider()
+    recorder = RunRecorder(RunType.TRIAGE, provider.model_id, settings.triage_prompt_version)
+
+    with recorder.span("input_validation"):
+        pass  # TicketCreate has already checked product, subject and description
+
+    with recorder.span("pii_redaction"):
+        known = [customer.full_name]
+        clean_subject = redact(data.subject, known_names=known)
+        clean_text = redact(data.description, known_names=known)
+        pii_counts = dict(clean_text.entity_counts)
+        for entity, count in clean_subject.entity_counts.items():
+            pii_counts[entity] = pii_counts.get(entity, 0) + count
+
+    result = _triage(
+        provider,
+        recorder,
+        clean_subject.text,
+        clean_text.text,
+        data.product.value,
+        customer.full_name.split()[0],
+    )
+
+    with recorder.span("save_ticket"):
+        ticket = Ticket(
+            ticket_id=next_ticket_id(db),
+            customer_id=customer.customer_id,
+            customer_name=customer.full_name,
+            email=customer.email,
+            product=data.product,
+            subject=clean_subject.text,
+            description=data.description,  # stored once; never shown, logged or sent to AI
+            redacted_description=clean_text.text,
+            status=TicketStatus.MANUAL_TRIAGE if result.safe else TicketStatus.DRAFT_READY,
+        )
+        _apply(ticket, result)
+        db.add(ticket)
+        db.flush()
+
+    _audit(db, ticket, ActorType.CUSTOMER, str(customer.customer_id), AuditAction.TICKET_CREATED)
+    _audit(
+        db,
+        ticket,
+        ActorType.SYSTEM,
+        "system",
+        AuditAction.PII_REDACTED,
+        {"entity_counts": pii_counts},
+    )
+    _save_run(db, recorder, ticket, result)
     db.commit()
     return ticket
 
 
-def _write_audit_trail(
+def reanalyse_ticket(db: Session, ticket: Ticket, provider: AIProvider | None = None) -> AiRun:
+    """Run the AI again after the customer sent more information (the caller commits).
+
+    The status is left as it is. If the AI fails this time, the previous analysis and
+    draft are kept, and the failed run is still recorded.
+    """
+    settings = get_settings()
+    provider = provider or get_provider()
+    recorder = RunRecorder(RunType.TRIAGE, provider.model_id, settings.triage_prompt_version)
+    text = ticket.redacted_description
+    if ticket.customer_note:
+        text += f"\n\nAdditional information from the customer: {ticket.customer_note}"
+
+    result = _triage(
+        provider,
+        recorder,
+        ticket.subject,
+        text,
+        ticket.product.value,
+        ticket.customer_name.split()[0],
+    )
+    with recorder.span("save_ticket"):
+        if not result.outcome.error:
+            for old_source in list(ticket.sources):
+                db.delete(old_source)  # the review panel shows the latest sources only
+            _apply(ticket, result)
+        db.flush()
+    return _save_run(db, recorder, ticket, result)
+
+
+def _audit(
     db: Session,
     ticket: Ticket,
-    customer: Customer,
-    run: AiRun,
-    pii_counts: dict[str, int],
-    outcome: _Outcome,
-    overridden: bool,
-    safe: bool,
+    actor_type: ActorType,
+    actor_code: str | None,
+    action: AuditAction,
+    details: dict | None = None,
 ) -> None:
     """Append-only history: what happened, who (or what) did it, never any raw text."""
-
-    def audit(actor_type: ActorType, actor_code: str | None, action: AuditAction, details=None):
-        db.add(
-            AuditEvent(
-                ticket_id=ticket.ticket_id,
-                actor_type=actor_type,
-                actor_code=actor_code,
-                action=action,
-                details=details or {},
-            )
+    db.add(
+        AuditEvent(
+            ticket_id=ticket.ticket_id,
+            actor_type=actor_type,
+            actor_code=actor_code,
+            action=action,
+            details=details or {},
         )
+    )
 
+
+def _audit_ai(db: Session, ticket: Ticket, run: AiRun, result: _Triage) -> None:
     run_id = str(run.run_id)
-    audit(ActorType.CUSTOMER, str(customer.customer_id), AuditAction.TICKET_CREATED)
-    audit(ActorType.SYSTEM, "system", AuditAction.PII_REDACTED, {"entity_counts": pii_counts})
-    if outcome.error:
-        audit(
+    error = result.outcome.error
+    if error:
+        _audit(
+            db,
+            ticket,
             ActorType.AI,
             run.model_id,
             AuditAction.AI_RUN_FAILED,
-            {"run_id": run_id, "error_type": outcome.error.value},
+            {"run_id": run_id, "error_type": error.value},
         )
     else:
-        audit(
+        _audit(
+            db,
+            ticket,
             ActorType.AI,
             run.model_id,
             AuditAction.AI_ANALYSIS_COMPLETED,
             {"run_id": run_id, "intent": ticket.intent},
         )
-    audit(
+    _audit(
+        db,
+        ticket,
         ActorType.RULES,
         "rules",
-        AuditAction.PRIORITY_OVERRIDDEN if overridden else AuditAction.PRIORITY_SET,
+        AuditAction.PRIORITY_OVERRIDDEN if result.decision.overridden else AuditAction.PRIORITY_SET,
         {
             "ai_suggested": ticket.ai_suggested_priority,
             "final": ticket.priority,
             "reason": ticket.priority_reason,
         },
     )
-    audit(
+    _audit(
+        db,
+        ticket,
         ActorType.AI,
         run.model_id,
-        AuditAction.SAFE_ACK_GENERATED if safe else AuditAction.DRAFT_GENERATED,
+        AuditAction.SAFE_ACK_GENERATED if result.safe else AuditAction.DRAFT_GENERATED,
         {"run_id": run_id},
     )
-    audit(
+    _audit(
+        db,
+        ticket,
         ActorType.SYSTEM,
         "system",
         AuditAction.CONFIDENCE_ASSESSED,

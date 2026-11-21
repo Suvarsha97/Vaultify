@@ -11,7 +11,11 @@ ALLOWED_TRANSITIONS: dict[TicketStatus, frozenset[TicketStatus]] = {
     ),
     S.DRAFT_READY: frozenset({S.APPROVED, S.REJECTED, S.ESCALATED, S.INFO_REQUESTED}),
     S.INFO_REQUESTED: frozenset({S.INFO_RECEIVED}),  # only the customer's reply moves it on
-    S.INFO_RECEIVED: frozenset({S.DRAFT_READY, S.MANUAL_TRIAGE}),  # AI re-analyses
+    # The AI re-analyses with the customer's reply; the status stays "info received" so
+    # agents can see it, and the agent then acts on the refreshed draft.
+    S.INFO_RECEIVED: frozenset(
+        {S.APPROVED, S.REJECTED, S.ESCALATED, S.INFO_REQUESTED, S.DRAFT_READY, S.MANUAL_TRIAGE}
+    ),
     S.ESCALATED: frozenset({S.APPROVED, S.REJECTED, S.INFO_REQUESTED}),
     S.REJECTED: frozenset({S.DRAFT_READY, S.CLOSED}),  # redraft or close
     S.APPROVED: frozenset({S.CLOSED}),

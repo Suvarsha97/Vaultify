@@ -1,8 +1,6 @@
-"""Request shapes for tickets, agent actions and feedback.
+"""Request and response shapes for tickets, agent actions and feedback."""
 
-(Response shapes for the ticket screens are added on Day 2 with the endpoints.)
-"""
-
+from datetime import datetime
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -61,3 +59,44 @@ class FeedbackCreate(BaseModel):
     helpful: bool
     edit_level: EditLevel
     comment: str | None = Field(default=None, max_length=500)
+
+
+# ---------------------------------------------------------------------------
+# What the CUSTOMER sees. Never priority, AI analysis, drafts or internal status.
+# ---------------------------------------------------------------------------
+class TicketCreated(BaseModel):
+    """The 'Your ticket has been submitted!' screen."""
+
+    ticket_id: str
+    status_label: str
+    created_at: datetime
+
+
+class AttachmentOut(BaseModel):
+    attachment_id: int
+    file_name: str
+    content_type: str
+    size_bytes: int
+    uploaded_at: datetime
+
+
+class CustomerTicketSummary(BaseModel):
+    """One row in My Tickets."""
+
+    ticket_id: str
+    subject: str
+    product: Product
+    status_label: str  # In Progress, Action Required, Resolved, Closed
+    action_required: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class CustomerTicketDetail(CustomerTicketSummary):
+    """The ticket page a customer opens from My Tickets."""
+
+    description: str  # the redacted text
+    agent_message: str | None  # shown while the agent is waiting for more information
+    response: str | None  # the approved reply from Vaultify
+    customer_note: str | None
+    attachments: list[AttachmentOut]

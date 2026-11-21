@@ -1,9 +1,9 @@
 """Record one AI run: time each stage (span), log it, and save it as ai_runs + trace_events.
 
-    recorder = RunRecorder(RunType.TRIAGE, model_id="gpt-4o", prompt_version="triage-v1")
-    with recorder.span("pii_redaction"):
-        ...
-    run = recorder.build_run(ticket_id=..., status=RunStatus.SUCCESS)
+recorder = RunRecorder(RunType.TRIAGE, model_id="gpt-4o", prompt_version="triage-v1")
+with recorder.span("pii_redaction"):
+    ...
+run = recorder.build_run(ticket_id=..., status=RunStatus.SUCCESS)
 """
 
 import time

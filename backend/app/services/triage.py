@@ -117,7 +117,7 @@ def assess_confidence(
     if policy_score is None or policy_score < MEDIUM_POLICY_MATCH:
         low_reasons.append(f"Policy match below {MEDIUM_POLICY_MATCH:.2f}")
     if not grounded:
-            low_reasons.append("No draft fully supported by policy sources")
+        low_reasons.append("No draft fully supported by policy sources")
     if low_reasons:
         return ConfidenceResult(ConfidenceLevel.LOW, score, low_reasons)
 

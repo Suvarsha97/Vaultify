@@ -24,8 +24,8 @@ class Settings(BaseSettings):
     jwt_secret: str = "ovTA6QenYjibMSGW6NZ-VODSYYrdDPzVj5blP3nj8lm1XbZ-WLvq8DWlJj0tjrBz"
     jwt_expire_minutes: int = 120
     agent_api_key: str = "change-me"
-    
-        # ---------- AI ----------
+
+    # ---------- AI ----------
     ai_provider: str = "fake"  # "fake" now; "azure" once credentials arrive
     fake_ai_mode: str = "normal"  # normal | slow | timeout | quota | invalid_output
     fake_slow_seconds: float = 9.0  # how long "slow" mode waits

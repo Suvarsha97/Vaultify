@@ -12,6 +12,7 @@ def test_health_returns_ok():
     assert body["status"] == "ok"
     assert body["service"] == "vaultify-api"
 
+
 def test_ready_reports_database_status():
     response = client.get("/health/ready")
     body = response.json()
