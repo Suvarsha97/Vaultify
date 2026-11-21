@@ -1,4 +1,4 @@
-gold_id,source,source_id,domain,text,expected_intent,expected_priority,expected_sentiment,expected_chat_kind,has_pii,labeled_by,notes
+﻿gold_id,source,source_id,domain,text,expected_intent,expected_priority,expected_sentiment,expected_chat_kind,has_pii,labeled_by,notes
 G001,bitext_test,ecefce62745b139805bacc564cd1a114e88defbe05b76597b1039469967e31d9,banking,id like to take out a loan help me,loan_enquiry,P3,neutral,answered,no,team,
 G002,bitext_test,593ef51bb04b9c684feedbbd7f0d82a5c2505293ac0a1f8b94311cdb83971588,banking,need to perform a transfer can i get some help,transfer_enquiry,P3,neutral,answered,no,team,
 G003,bitext_test,b73363d948564d73675c0713a45b6e3142d756b9c7fa7997002f2224f798e0b1,banking,id like to check the loan payments how to do it,loan_enquiry,P3,neutral,answered,no,team,
