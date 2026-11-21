@@ -7,7 +7,7 @@ Run from the backend folder:
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import health
+from app.api import auth, health
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.core.tracing import TRACE_HEADER, TraceIdMiddleware
@@ -21,7 +21,7 @@ app = FastAPI(
     version=settings.app_version,
 )
 
-# Every request gets a trace ID (added first, so it wraps everything else).
+# Every request gets a trace ID.
 app.add_middleware(TraceIdMiddleware)
 
 # Only the React app may call this API from a browser.
@@ -31,7 +31,9 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=[TRACE_HEADER],  # lets React read the trace ID from responses
+    expose_headers=[TRACE_HEADER],
 )
 
+# Register API routers after creating the app.
+app.include_router(auth.router)
 app.include_router(health.router)

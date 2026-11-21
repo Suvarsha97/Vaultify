@@ -21,7 +21,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://vaultify:vaultify@localhost:5432/vaultify"
 
-    jwt_secret: str = "change-me"
+    jwt_secret: str = "ovTA6QenYjibMSGW6NZ-VODSYYrdDPzVj5blP3nj8lm1XbZ-WLvq8DWlJj0tjrBz"
     jwt_expire_minutes: int = 120
     agent_api_key: str = "change-me"
 

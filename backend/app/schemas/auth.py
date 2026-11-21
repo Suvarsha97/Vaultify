@@ -27,5 +27,14 @@ class LoginRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    expires_in: int  # seconds until the token expires
     role: str  # customer, agent, lead or admin
     display_name: str
+
+
+class MeResponse(BaseModel):
+    kind: str  # customer or agent
+    user_id: str
+    role: str
+    display_name: str
+    email: str
