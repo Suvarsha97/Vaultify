@@ -395,3 +395,13 @@ def _audit_ai(db: Session, ticket: Ticket, run: AiRun, result: _Triage) -> None:
         AuditAction.CONFIDENCE_ASSESSED,
         {"level": ticket.confidence_level, "score": ticket.confidence_score},
     )
+
+
+def triage_preview(text: str, provider: AIProvider, subject: str = "Support request") -> _Triage:
+    """Run redaction and every AI stage on some text, without saving anything.
+
+    Used by the evaluation, so it measures exactly the same pipeline customers get.
+    """
+    recorder = RunRecorder(RunType.TRIAGE, provider.model_id, get_settings().triage_prompt_version)
+    clean = redact(text).text
+    return _triage(provider, recorder, subject, clean, "other", "Customer")
