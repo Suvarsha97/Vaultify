@@ -74,3 +74,17 @@ def login(client, path: str, email: str, password: str = TEST_PASSWORD) -> dict:
     response = client.post(path, json={"email": email, "password": password})
     assert response.status_code == 200, response.text
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+@pytest.fixture
+def admin(db_session):
+    person = Agent(
+        agent_code="AG-ADMIN",
+        display_name="Test Admin",
+        email="test.admin@vaultify.example",
+        password_hash=hash_password(TEST_PASSWORD),
+        role=AgentRole.ADMIN,
+    )
+    db_session.add(person)
+    db_session.flush()
+    return person

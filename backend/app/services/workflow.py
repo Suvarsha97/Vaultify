@@ -17,7 +17,7 @@ ALLOWED_TRANSITIONS: dict[TicketStatus, frozenset[TicketStatus]] = {
         {S.APPROVED, S.REJECTED, S.ESCALATED, S.INFO_REQUESTED, S.DRAFT_READY, S.MANUAL_TRIAGE}
     ),
     S.ESCALATED: frozenset({S.APPROVED, S.REJECTED, S.INFO_REQUESTED}),
-    S.REJECTED: frozenset({S.DRAFT_READY, S.CLOSED}),  # redraft or close
+    S.REJECTED: frozenset({S.DRAFT_READY, S.MANUAL_TRIAGE, S.CLOSED}),  # redraft or close
     S.APPROVED: frozenset({S.CLOSED}),
     S.CLOSED: frozenset(),  # final
 }
@@ -34,6 +34,13 @@ ACTION_TO_STATUS: dict[AgentActionType, TicketStatus] = {
 
 class InvalidTransitionError(ValueError):
     """Raised when a status change is not allowed."""
+
+
+def allowed_actions(current: TicketStatus) -> list[AgentActionType]:
+    """The agent buttons that make sense for a ticket in this status."""
+    return [
+        action for action, target in ACTION_TO_STATUS.items() if can_transition(current, target)
+    ]
 
 
 def can_transition(current: TicketStatus, new: TicketStatus) -> bool:

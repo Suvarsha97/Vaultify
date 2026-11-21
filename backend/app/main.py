@@ -7,7 +7,7 @@ Run from the backend folder:
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, health, tickets
+from app.api import agent, auth, health, tickets
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.core.tracing import TRACE_HEADER, TraceIdMiddleware
@@ -38,3 +38,4 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(tickets.router)
 app.include_router(health.router)
+app.include_router(agent.router)

@@ -30,6 +30,18 @@ CUSTOMER_STATUS_LABEL = {
     TicketStatus.CLOSED: "Closed",
 }
 
+# What support staff see in the queue and review screen for each internal status.
+AGENT_STATUS_LABEL = {
+    TicketStatus.MANUAL_TRIAGE: "Manual Triage",
+    TicketStatus.DRAFT_READY: "Under Review",
+    TicketStatus.INFO_REQUESTED: "Awaiting Customer",
+    TicketStatus.INFO_RECEIVED: "Info Received",
+    TicketStatus.ESCALATED: "Escalated",
+    TicketStatus.REJECTED: "Redraft Needed",
+    TicketStatus.APPROVED: "Approved",
+    TicketStatus.CLOSED: "Closed",
+}
+
 
 class Priority(StrEnum):
     P1 = "P1"

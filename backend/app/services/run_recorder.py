@@ -97,6 +97,8 @@ class RunRecorder:
             tokens_in=self.tokens_in or None,
             tokens_out=self.tokens_out or None,
             error_type=error_type,
+            # Python's clock, not the database's: several runs can share one transaction.
+            created_at=datetime.now(timezone.utc),
         )
         run.trace_events = [
             TraceEvent(
