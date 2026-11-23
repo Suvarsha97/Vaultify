@@ -32,3 +32,7 @@ pyyaml>=6.0
 pandas>=2.2
 pyarrow>=17
 huggingface_hub>=0.24
+
+
+# ---------- Azure OpenAI ----------
+openai>=1.50
