@@ -15,6 +15,7 @@ EXPECTED_TABLES = {
     "ai_feedback",
     "audit_events",
     "kb_suggestions",
+    "password_reset_tokens",
 }
 
 

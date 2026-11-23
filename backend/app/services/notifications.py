@@ -103,6 +103,54 @@ def welcome_email(to: str, name: str) -> Email:
     )
 
 
+def password_reset_email(to: str, name: str, link: str, minutes: int) -> Email:
+    first = _first(name)
+    return Email(
+        to=to,
+        kind="password_reset",
+        subject="Reset your Vaultify password",
+        text=(
+            f"Hi {first},\n\nWe received a request to reset your Vaultify password.\n"
+            f"Open this link to choose a new password (it works once, for {minutes} minutes):\n"
+            f"{link}\n\nIf you did not ask for this, ignore this email: your password stays "
+            "the same."
+        ),
+        html=_layout(
+            "Reset your password",
+            [
+                f"Hi {first},",
+                "We received a request to reset your Vaultify password. The button below works "
+                f"<strong>once</strong>, for <strong>{minutes} minutes</strong>.",
+                "If you did not ask for this, ignore this email: your password stays the same.",
+            ],
+            ("Choose a new password", link),
+        ),
+    )
+
+
+def password_changed_email(to: str, name: str) -> Email:
+    first = _first(name)
+    return Email(
+        to=to,
+        kind="password_changed",
+        subject="Your Vaultify password was changed",
+        text=(
+            f"Hi {first},\n\nYour Vaultify password was just changed.\n"
+            "If this was not you, call our 24x7 helpline on 1800-000-1000 straight away."
+        ),
+        html=_layout(
+            "Your password was changed",
+            [
+                f"Hi {first},",
+                "Your Vaultify password was just changed. You can now sign in with it.",
+                "<strong>If this was not you</strong>, call our 24x7 helpline on "
+                "1800-000-1000 straight away.",
+            ],
+            ("Sign in", _link("/signin")),
+        ),
+    )
+
+
 # ---------------------------------------------------------------------------
 # Tickets: customer emails
 # ---------------------------------------------------------------------------

@@ -89,6 +89,21 @@ class Customer(Base):
     tickets: Mapped[list["Ticket"]] = relationship(back_populates="customer")
 
 
+class PasswordResetToken(Base):
+    """A one-time "forgot password" link. Only a keyed hash of the token is stored."""
+
+    __tablename__ = "password_reset_tokens"
+
+    token_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.customer_id", ondelete="CASCADE"), index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)  # never the token itself
+    created_at: Mapped[datetime] = utc_now_column()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # set once used
+
+
 class Agent(Base):
     __tablename__ = "agents"
 

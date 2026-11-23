@@ -60,7 +60,7 @@ def _build(message: Email) -> EmailMessage:
 def _save_to_outbox(mail: EmailMessage, kind: str) -> Path:
     folder = outbox_dir()
     folder.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")  # sorts in send order
     path = folder / f"{stamp}_{kind}_{uuid.uuid4().hex[:6]}.eml"
     path.write_bytes(bytes(mail))
     return path

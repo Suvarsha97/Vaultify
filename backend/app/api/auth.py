@@ -14,17 +14,26 @@ from app.core.logging import get_logger
 from app.core.security import TokenData, create_access_token, hash_password, verify_password
 from app.db.models import Agent, Customer
 from app.schemas.auth import (
+    ForgotPasswordRequest,
     LoginRequest,
     MeResponse,
+    MessageResponse,
     ResendCodeRequest,
+    ResetPasswordRequest,
+    ResetTokenRequest,
     SignUpRequest,
     TokenResponse,
     VerificationStarted,
     VerifyEmailRequest,
 )
-from app.services import verification
+from app.services import password_reset, verification
 from app.services.email import EmailError, send_email, send_quietly
-from app.services.notifications import verification_email, welcome_email
+from app.services.notifications import (
+    password_changed_email,
+    password_reset_email,
+    verification_email,
+    welcome_email,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 logger = get_logger("vaultify.auth")
@@ -136,6 +145,62 @@ def resend_code(body: ResendCodeRequest, db: DbSession) -> VerificationStarted:
             status.HTTP_429_TOO_MANY_REQUESTS, f"Please wait {wait} seconds before asking again."
         )
     return _send_code(db, customer)
+
+
+# ---------------------------------------------------------------------------
+# Forgot password
+# ---------------------------------------------------------------------------
+RESET_SENT = (
+    "If a Vaultify account exists for this email, we have sent a link to reset the password. "
+    "It works once, for 30 minutes."
+)
+
+
+@router.post(
+    "/forgot-password", response_model=MessageResponse, status_code=status.HTTP_202_ACCEPTED
+)
+def forgot_password(
+    body: ForgotPasswordRequest, db: DbSession, background: BackgroundTasks
+) -> MessageResponse:
+    """Email a reset link. The answer is identical whether or not the account exists."""
+    created = password_reset.create_token(db, body.email)
+    if created:
+        customer, token = created
+        link = password_reset.reset_link(token)
+        background.add_task(
+            send_quietly,
+            [
+                password_reset_email(
+                    customer.email, customer.full_name, link, password_reset.LINK_MINUTES
+                )
+            ],
+        )
+    logger.info("password reset requested", extra={"event": "auth_reset", "status": "requested"})
+    return MessageResponse(message=RESET_SENT)
+
+
+@router.post("/reset-password/check", response_model=MessageResponse)
+def check_reset_link(body: ResetTokenRequest, db: DbSession) -> MessageResponse:
+    """Lets the reset page say straight away if a link is invalid, used or expired."""
+    try:
+        password_reset.find_valid(db, body.token)
+    except password_reset.ResetError as error:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
+    return MessageResponse(message="This link is valid.")
+
+
+@router.post("/reset-password", response_model=MessageResponse)
+def reset_password(
+    body: ResetPasswordRequest, db: DbSession, background: BackgroundTasks
+) -> MessageResponse:
+    """Set a new password with a valid link; the link can never be used again."""
+    try:
+        customer = password_reset.reset_password(db, body.token, body.password)
+    except password_reset.ResetError as error:  # raised before anything is changed
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
+    background.add_task(send_quietly, [password_changed_email(customer.email, customer.full_name)])
+    logger.info("password reset completed", extra={"event": "auth_reset", "status": "success"})
+    return MessageResponse(message="Your password has been changed. You can now sign in.")
 
 
 @router.post("/login", response_model=TokenResponse)

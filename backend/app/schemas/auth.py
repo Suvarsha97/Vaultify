@@ -64,6 +64,27 @@ class ResendCodeRequest(BaseModel):
     email: EmailStr
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def email_on_allowed_domain(cls, value: str) -> str:
+        return check_email_domain(value)
+
+
+class ResetTokenRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+
+
+class ResetPasswordRequest(ResetTokenRequest):
+    password: str = Field(min_length=8, max_length=72)
+
+
+class MessageResponse(BaseModel):
+    message: str
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
