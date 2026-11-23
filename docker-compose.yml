@@ -1,27 +1,11 @@
 # The whole of Vaultify with one command:   docker compose up --build
 #   web app  http://localhost:8080
 #   API      http://localhost:8000/docs
-# The Docker database is published on port 5433 (not 5432), so it never clashes with
-# a PostgreSQL already running on this computer, and pgAdmin can still open it.
+# The API uses the PostgreSQL already running on this computer (port 5432), so the
+# app, pgAdmin and local development all share ONE database.
 name: vaultify
 
 services:
-  db:
-    image: postgres:16
-    environment:
-      POSTGRES_USER: vaultify
-      POSTGRES_PASSWORD: vaultify
-      POSTGRES_DB: vaultify
-    ports:
-      - "5433:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U vaultify -d vaultify"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
   backend:
     build:
       context: .
@@ -29,7 +13,8 @@ services:
     environment:
       APP_ENV: docker
       LOG_LEVEL: INFO
-      DATABASE_URL: postgresql+psycopg://vaultify:vaultify@db:5432/vaultify
+      # host.docker.internal = "the computer Docker runs on", i.e. your Windows PostgreSQL
+      DATABASE_URL: postgresql+psycopg://vaultify:vaultify@host.docker.internal:5432/vaultify
       FRONTEND_ORIGIN: http://localhost:8080
       # Values below come from the .env file next to this one, with safe defaults.
       JWT_SECRET: ${JWT_SECRET:-docker-demo-secret-change-me-for-anything-real}
@@ -41,13 +26,13 @@ services:
       AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-2024-10-21}
       AZURE_OPENAI_CHAT_DEPLOYMENT: ${AZURE_OPENAI_CHAT_DEPLOYMENT:-gpt-4o}
       AZURE_OPENAI_EMBEDDING_DEPLOYMENT: ${AZURE_OPENAI_EMBEDDING_DEPLOYMENT:-text-embedding-3-small}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8000:8000"
     volumes:
-      - uploads:/srv/data/uploads
-    depends_on:
-      db:
-        condition: service_healthy
+      # The same uploads folder as development mode, so attachments work in both.
+      - ./data/uploads:/srv/data/uploads
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
       interval: 10s
@@ -65,7 +50,3 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-
-volumes:
-  pgdata:
-  uploads:

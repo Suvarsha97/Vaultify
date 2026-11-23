@@ -122,7 +122,8 @@ still gets a ticket ID, the failure is recorded, and an agent handles it manuall
 
 ## Quick start with Docker
 
-Requires **Docker Desktop** (running). From the repository root:
+Requires **Docker Desktop** (running) and the local **PostgreSQL 16** with the `vaultify`
+database (see [Local development](#local-development-windows), step 1).
 
 ```powershell
 docker compose up --build
@@ -135,15 +136,17 @@ The first build takes a few minutes; later starts take seconds. Then open:
 | **http://localhost:8080** | The Vaultify web app |
 | http://localhost:8000/docs | The API (Swagger) |
 
-The demo data is loaded automatically on the first start and kept between restarts. The
-database runs only inside Docker's network, so it does not clash with a local PostgreSQL.
+Docker runs the web app and the API; the data lives in the PostgreSQL already running on
+this computer (port 5432). The app, pgAdmin and local development therefore share **one
+database**: an account created at `localhost:8080` appears straight away in pgAdmin. If the
+database is empty, the demo data is loaded on the first start.
 
 | Command | Does |
 |---|---|
 | `docker compose up -d` | Start in the background |
 | `docker compose logs -f backend` | Follow the API logs |
 | `docker compose down` | Stop (data is kept) |
-| `docker compose down -v` | Stop and delete all data (fresh demo data on the next start) |
+| `python -m app.db.seed` (from `backend`) | Reset the database to the demo data |
 
 To use Azure OpenAI in Docker, put the Azure values from [Configuration](#configuration) in the
 `.env` file next to `docker-compose.yml`.
