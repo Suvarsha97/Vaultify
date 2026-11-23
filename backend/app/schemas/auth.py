@@ -2,6 +2,17 @@
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.core.config import get_settings
+
+
+def check_email_domain(value: str) -> str:
+    """Only addresses on an allowed domain (gmail.com by default) may sign up or sign in."""
+    domains = get_settings().email_domains
+    if value.rsplit("@", 1)[-1].lower() not in domains:
+        allowed = " or ".join(f"@{d}" for d in domains)
+        raise ValueError(f"Invalid email: please use an address ending in {allowed}")
+    return value
+
 
 class SignUpRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -10,6 +21,11 @@ class SignUpRequest(BaseModel):
     email: EmailStr
     # bcrypt only uses the first 72 bytes of a password, so we cap the length.
     password: str = Field(min_length=8, max_length=72)
+
+    @field_validator("email")
+    @classmethod
+    def email_on_allowed_domain(cls, value: str) -> str:
+        return check_email_domain(value)
 
     @field_validator("password")
     @classmethod
@@ -22,6 +38,11 @@ class SignUpRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=72)
+
+    @field_validator("email")
+    @classmethod
+    def email_on_allowed_domain(cls, value: str) -> str:
+        return check_email_domain(value)
 
 
 class TokenResponse(BaseModel):

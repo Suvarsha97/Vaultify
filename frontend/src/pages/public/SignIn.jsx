@@ -1,9 +1,11 @@
 import { Lock, Mail } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import InvalidEmailDialog from "../../components/InvalidEmailDialog.jsx";
 import Logo from "../../components/Logo.jsx";
 import { ErrorBanner, TextField } from "../../components/ui.jsx";
 import { useAuth } from "../../auth/AuthContext.jsx";
+import { isAllowedEmail } from "../../constants.js";
 
 /** Customer sign-in ("Welcome Back!"). */
 export default function SignIn() {
@@ -13,16 +15,22 @@ export default function SignIn() {
   const [form, setForm] = useState({ email: "", password: "", remember: false });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [invalidEmail, setInvalidEmail] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (!isAllowedEmail(form.email)) {
+      setInvalidEmail(true); // checked again by the API
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       await signIn("customer", form.email, form.password, form.remember);
       navigate(location.state?.from || "/home", { replace: true });
     } catch (err) {
-      setError(err);
+      if (err.message.startsWith("Invalid email")) setInvalidEmail(true);
+      else setError(err);
       setBusy(false);
     }
   }
@@ -41,7 +49,7 @@ export default function SignIn() {
         <TextField
           label="Email Address"
           icon={Mail}
-          type="email"
+          type="email" placeholder="you@gmail.com"
           autoComplete="email"
           required
           value={form.email}
@@ -76,6 +84,7 @@ export default function SignIn() {
       <p className="auth-switch">
         Don&apos;t have an account? <Link to="/signup">Create Account</Link>
       </p>
+      {invalidEmail && <InvalidEmailDialog onClose={() => setInvalidEmail(false)} />}
     </div>
   );
 }

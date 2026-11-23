@@ -78,8 +78,8 @@ def test_invalid_llm_output_is_rejected(change):
 
 def test_password_needs_letter_and_number():
     with pytest.raises(ValidationError):
-        SignUpRequest(full_name="Shruti", email="s@example.com", password="onlyletters")
-    SignUpRequest(full_name="Shruti", email="s@example.com", password="Vaultify@123")
+        SignUpRequest(full_name="Shruti", email="s@gmail.com", password="onlyletters")
+    SignUpRequest(full_name="Shruti", email="s@gmail.com", password="Vaultify@123")
 
 
 def test_chat_message_cannot_be_empty():

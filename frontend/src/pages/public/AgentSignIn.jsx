@@ -1,9 +1,11 @@
 import { Headset, Lock, Mail } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import InvalidEmailDialog from "../../components/InvalidEmailDialog.jsx";
 import Logo from "../../components/Logo.jsx";
 import { ErrorBanner, TextField } from "../../components/ui.jsx";
 import { useAuth } from "../../auth/AuthContext.jsx";
+import { isAllowedEmail } from "../../constants.js";
 
 /** Support Agent Portal sign-in. Customer accounts cannot sign in here. */
 export default function AgentSignIn() {
@@ -13,16 +15,22 @@ export default function AgentSignIn() {
   const [form, setForm] = useState({ email: "", password: "", remember: false });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [invalidEmail, setInvalidEmail] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (!isAllowedEmail(form.email)) {
+      setInvalidEmail(true); // checked again by the API
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       await signIn("agent", form.email, form.password, form.remember);
       navigate(location.state?.from || "/agent", { replace: true });
     } catch (err) {
-      setError(err);
+      if (err.message.startsWith("Invalid email")) setInvalidEmail(true);
+      else setError(err);
       setBusy(false);
     }
   }
@@ -42,7 +50,7 @@ export default function AgentSignIn() {
       </div>
       <form className="card auth-card" onSubmit={handleSubmit}>
         <ErrorBanner error={error} />
-        <TextField label="Work Email" icon={Mail} type="email" required autoComplete="email"
+        <TextField label="Work Email" icon={Mail} type="email" placeholder="you@gmail.com" required autoComplete="email"
           value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         <TextField label="Password" icon={Lock} type="password" required
           autoComplete="current-password" value={form.password}
@@ -59,6 +67,7 @@ export default function AgentSignIn() {
       <p className="auth-switch">
         Not Vaultify staff? <Link to="/signin">Customer sign in</Link>
       </p>
+      {invalidEmail && <InvalidEmailDialog onClose={() => setInvalidEmail(false)} />}
     </div>
   );
 }

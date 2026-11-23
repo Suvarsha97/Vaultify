@@ -1,8 +1,8 @@
 # The whole of Vaultify with one command:   docker compose up --build
 #   web app  http://localhost:8080
 #   API      http://localhost:8000/docs
-# The database is only reachable inside Docker, so it never clashes with a
-# PostgreSQL already running on this computer (port 5432).
+# The Docker database is published on port 5433 (not 5432), so it never clashes with
+# a PostgreSQL already running on this computer, and pgAdmin can still open it.
 name: vaultify
 
 services:
@@ -12,6 +12,8 @@ services:
       POSTGRES_USER: vaultify
       POSTGRES_PASSWORD: vaultify
       POSTGRES_DB: vaultify
+    ports:
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -31,6 +33,7 @@ services:
       FRONTEND_ORIGIN: http://localhost:8080
       # Values below come from the .env file next to this one, with safe defaults.
       JWT_SECRET: ${JWT_SECRET:-docker-demo-secret-change-me-for-anything-real}
+      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-gmail.com}
       AI_PROVIDER: ${AI_PROVIDER:-fake}
       FAKE_AI_MODE: ${FAKE_AI_MODE:-normal}
       AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}

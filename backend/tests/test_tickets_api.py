@@ -80,7 +80,7 @@ def test_my_tickets_shows_only_my_own(client, customer_headers, db_session):
 
     other = Customer(
         full_name="Other Person",
-        email="other.person@example.com",
+        email="other.person@gmail.com",
         password_hash=hash_password(TEST_PASSWORD),
     )
     db_session.add(other)

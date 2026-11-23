@@ -52,3 +52,10 @@ export const PRIORITIES = ["P1", "P2", "P3", "P4"];
 
 export const humanize = (value) =>
   value ? value.replaceAll("_", " ").replace(/^\w/, (c) => c.toUpperCase()) : "—";CDATASection.apply
+
+
+// Accounts must use one of these email domains (kept in step with ALLOWED_EMAIL_DOMAINS).
+export const ALLOWED_EMAIL_DOMAINS = ["gmail.com"];
+
+export const isAllowedEmail = (email) =>
+  ALLOWED_EMAIL_DOMAINS.includes(email.trim().split("@").pop().toLowerCase());

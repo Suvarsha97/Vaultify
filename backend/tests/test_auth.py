@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.api.deps import AgentUser, CustomerUser
 from app.core.security import TokenData, create_access_token, decode_access_token
+from app.db.models import Customer
 from tests.conftest import TEST_PASSWORD, login
 
 # ---------- Tokens (no database needed) ----------
@@ -29,7 +30,7 @@ def test_tampered_token_is_rejected():
 def test_signup_creates_account_and_signs_in(client):
     response = client.post(
         "/auth/signup",
-        json={"full_name": "Shruti Nair", "email": "New.User@Example.com", "password": "Secret123"},
+        json={"full_name": "Shruti Nair", "email": "New.User@Gmail.com", "password": "Secret123"},
     )
     assert response.status_code == 201
     body = response.json()
@@ -37,7 +38,7 @@ def test_signup_creates_account_and_signs_in(client):
     assert body["display_name"] == "Shruti Nair"
 
     me = client.get("/auth/me", headers={"Authorization": f"Bearer {body['access_token']}"})
-    assert me.json()["email"] == "new.user@example.com"  # stored in lowercase
+    assert me.json()["email"] == "new.user@gmail.com"  # stored in lowercase
 
 
 def test_signup_rejects_duplicate_email(client, customer):
@@ -51,7 +52,7 @@ def test_signup_rejects_duplicate_email(client, customer):
 def test_signup_rejects_weak_password(client):
     response = client.post(
         "/auth/signup",
-        json={"full_name": "Someone", "email": "weak@example.com", "password": "password"},
+        json={"full_name": "Someone", "email": "weak@gmail.com", "password": "password"},
     )
     assert response.status_code == 422
 
@@ -69,7 +70,7 @@ def test_customer_login_and_me(client, customer):
 def test_wrong_password_and_unknown_email_give_the_same_error(client, customer):
     wrong = client.post("/auth/login", json={"email": customer.email, "password": "Wrong123"})
     unknown = client.post(
-        "/auth/login", json={"email": "nobody@example.com", "password": TEST_PASSWORD}
+        "/auth/login", json={"email": "nobody@gmail.com", "password": TEST_PASSWORD}
     )
     assert wrong.status_code == unknown.status_code == 401
     assert wrong.json() == unknown.json()
@@ -130,3 +131,32 @@ def test_roles_are_enforced(client, customer, agent, db_session):
     assert mini_client.get("/agent-only", headers=agent_headers).status_code == 200
     assert mini_client.get("/customer-only", headers=agent_headers).status_code == 403
     assert mini_client.get("/customer-only", headers=customer_headers).status_code == 200
+
+
+# ---------- Gmail-only accounts ----------
+
+
+def test_signup_rejects_a_non_gmail_address(client):
+    response = client.post(
+        "/auth/signup",
+        json={"full_name": "Someone", "email": "someone@yahoo.com", "password": "Secret123"},
+    )
+    assert response.status_code == 422
+    assert "Invalid email" in response.text
+
+
+def test_login_rejects_a_non_gmail_address_for_customers_and_staff(client):
+    for path in ("/auth/login", "/auth/agent/login"):
+        response = client.post(path, json={"email": "boss@vaultify.example", "password": "x"})
+        assert response.status_code == 422
+        assert "Invalid email" in response.text
+
+
+def test_signup_is_saved_in_the_database(client, db_session):
+    client.post(
+        "/auth/signup",
+        json={"full_name": "Meera Iyer", "email": "meera.iyer@gmail.com", "password": "Secret123"},
+    )
+    saved = db_session.query(Customer).filter_by(email="meera.iyer@gmail.com").one()
+    assert saved.full_name == "Meera Iyer"
+    assert saved.password_hash != "Secret123"  # only the bcrypt hash is stored

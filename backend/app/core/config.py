@@ -41,6 +41,14 @@ class Settings(BaseSettings):
     upload_dir: str = "data/uploads"
     max_upload_mb: int = 50
 
+    # ---- Accounts ----
+    # Email domains allowed for every account (comma-separated), e.g. "gmail.com".
+    allowed_email_domains: str = "gmail.com"
+
+    @property
+    def email_domains(self) -> list[str]:
+        return [d.strip().lower() for d in self.allowed_email_domains.split(",") if d.strip()]
+
 
 @lru_cache
 def get_settings() -> Settings:

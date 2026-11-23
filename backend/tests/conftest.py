@@ -47,7 +47,7 @@ def client(db_session):
 def customer(db_session):
     person = Customer(
         full_name="Test Customer",
-        email="test.customer@example.com",
+        email="test.customer@gmail.com",
         password_hash=hash_password(TEST_PASSWORD),
     )
     db_session.add(person)
@@ -60,7 +60,7 @@ def agent(db_session):
     person = Agent(
         agent_code="AG-TEST",
         display_name="Test Agent",
-        email="test.agent@vaultify.example",
+        email="test.agent@gmail.com",
         password_hash=hash_password(TEST_PASSWORD),
         role=AgentRole.AGENT,
     )
@@ -81,7 +81,7 @@ def admin(db_session):
     person = Agent(
         agent_code="AG-ADMIN",
         display_name="Test Admin",
-        email="test.admin@vaultify.example",
+        email="test.admin@gmail.com",
         password_hash=hash_password(TEST_PASSWORD),
         role=AgentRole.ADMIN,
     )

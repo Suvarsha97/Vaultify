@@ -59,21 +59,21 @@ rng = random.Random(42)  # fixed seed: the same "random" numbers on every laptop
 # People
 # ---------------------------------------------------------------------------
 CUSTOMERS = {
-    "shruti": ("Shruti Nair", "shruti.nair@example.com"),
-    "priya": ("Priya Menon", "priya.menon@example.com"),
-    "amit": ("Amit Kumar", "amit.kumar@example.com"),
-    "neha": ("Neha Gupta", "neha.gupta@example.com"),
-    "rahul": ("Rahul Das", "rahul.das@example.com"),
-    "kavya": ("Kavya Iyer", "kavya.iyer@example.com"),
-    "rohan": ("Rohan Mehta", "rohan.mehta@example.com"),
-    "ananya": ("Ananya Rao", "ananya.rao@example.com"),
+    "shruti": ("Shruti Nair", "shruti.nair.demo@gmail.com"),
+    "priya": ("Priya Menon", "priya.menon.demo@gmail.com"),
+    "amit": ("Amit Kumar", "amit.kumar.demo@gmail.com"),
+    "neha": ("Neha Gupta", "neha.gupta.demo@gmail.com"),
+    "rahul": ("Rahul Das", "rahul.das.demo@gmail.com"),
+    "kavya": ("Kavya Iyer", "kavya.iyer.demo@gmail.com"),
+    "rohan": ("Rohan Mehta", "rohan.mehta.demo@gmail.com"),
+    "ananya": ("Ananya Rao", "ananya.rao.demo@gmail.com"),
 }
 
 # The real team running Vaultify.
 # Suvarsha: support agent. Shruti: admin (covers the lead and admin duties).
 AGENTS = [
-    ("AG-001", "Suvarsha", "suvarsha@vaultify.example", AgentRole.AGENT),
-    ("AG-002", "Shruti", "shruti@vaultify.example", AgentRole.ADMIN),
+    ("AG-001", "Suvarsha", "suvarsha.vaultify@gmail.com", AgentRole.AGENT),
+    ("AG-002", "Shruti", "shruti.vaultify@gmail.com", AgentRole.ADMIN),
 ]
 
 # ---------------------------------------------------------------------------
