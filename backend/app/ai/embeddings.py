@@ -2,6 +2,10 @@
 
 Texts with similar meaning get vectors pointing in similar directions, so "the ATM gave
 no notes" lands close to the ATM policy even though it shares almost no words with it.
+
+Azure's Global Standard deployments sometimes answer "deployment does not exist" for a
+moment, depending on which Azure server takes the request. So a failed call is tried
+again on a FRESH connection, which reaches a different server.
 """
 
 import time
@@ -31,23 +35,31 @@ def _describe(error: openai.OpenAIError) -> str:
     return f"{type(error).__name__}: {message[:300]}"
 
 
+def _new_client() -> AzureOpenAI:
+    settings = get_settings()
+    return AzureOpenAI(
+        azure_endpoint=settings.azure_openai_endpoint,
+        api_key=settings.azure_openai_api_key,
+        api_version=settings.azure_openai_api_version,
+        timeout=15,
+        max_retries=0,  # retries are handled below, each on a fresh connection
+    )
+
+
 class AzureEmbedder:
     def __init__(self, client: AzureOpenAI | None = None):
-        settings = get_settings()
-        self.model_id = settings.azure_openai_embedding_deployment
-        self._client = client or AzureOpenAI(
-            azure_endpoint=settings.azure_openai_endpoint,
-            api_key=settings.azure_openai_api_key,
-            api_version=settings.azure_openai_api_version,
-            timeout=15,
-            max_retries=0,  # retries are handled below, with a clear pause between them
-        )
+        self.model_id = get_settings().azure_openai_embedding_deployment
+        self._own_client = client is None  # a client passed in (tests) is never replaced
+        self._client = client or _new_client()
 
-    def embed(self, texts: list[str], retries: int = 0, batch_size: int = 8) -> np.ndarray:
+    def embed(
+        self, texts: list[str], retries: int = 2, batch_size: int = 8, pause: float = 0.3
+    ) -> np.ndarray:
         """One row per text, each scaled to length 1 (so a dot product = cosine similarity).
 
-        retries: how many times to try a batch again after a temporary error. The app's
-        searches use 0 (keyword search takes over instead); building the index uses more.
+        retries: how many more times to try a batch after a temporary error, each time on a
+        fresh connection. Searches use the default (a short delay at most); building the
+        index uses more, with longer pauses.
         """
         rows = []
         for start in range(0, len(texts), batch_size):
@@ -59,7 +71,10 @@ class AzureEmbedder:
                 except _TEMPORARY as error:
                     if attempt == retries:
                         raise EmbeddingError(_describe(error)) from error
-                    time.sleep(2 * (attempt + 1))  # 2 s, then 4 s, ...
+                    if self._own_client:
+                        self._client.close()
+                        self._client = _new_client()  # a new connection, a new Azure server
+                    time.sleep(pause * (attempt + 1))
                 except openai.OpenAIError as error:
                     raise EmbeddingError(_describe(error)) from error
             rows.extend(item.embedding for item in response.data)

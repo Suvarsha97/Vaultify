@@ -33,7 +33,7 @@ def main() -> int:
     print(f"Embedding {len(chunks)} policy chunks with '{embedder.model_id}' ...")
     started = time.perf_counter()
     try:
-        vectors = embedder.embed([chunk.text for chunk in chunks], retries=3)
+        vectors = embedder.embed([chunk.text for chunk in chunks], retries=5, pause=1.0)
     except EmbeddingError as error:
         print(f"Failed after several tries.\n  {error}")
         print("Run python -m app.ai.check_azure, and check the deployment in Azure AI Foundry.")
