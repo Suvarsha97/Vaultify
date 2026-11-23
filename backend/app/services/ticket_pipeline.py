@@ -151,6 +151,8 @@ class _Triage:
     reasons: list[str]
     safe: bool  # True: no factual draft, a safe acknowledgement instead
     draft: str
+    tokens_in: int = 0  # filled in by triage_preview, for the evaluation's cost figures
+    tokens_out: int = 0
 
 
 def _triage(
@@ -407,4 +409,6 @@ def triage_preview(text: str, provider: AIProvider, subject: str = "Support requ
     """
     recorder = RunRecorder(RunType.TRIAGE, provider.model_id, _prompt_version(provider))
     clean = redact(text).text
-    return _triage(provider, recorder, subject, clean, "other", "Customer")
+    result = _triage(provider, recorder, subject, clean, "other", "Customer")
+    result.tokens_in, result.tokens_out = recorder.tokens_in, recorder.tokens_out
+    return result

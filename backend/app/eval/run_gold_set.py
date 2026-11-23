@@ -21,7 +21,7 @@ import pandas as pd
 
 from app.ai.factory import get_provider
 from app.ai.provider import AIProvider
-from app.core.config import ROOT_DIR
+from app.core.config import ROOT_DIR, get_settings
 from app.data.gold_set import LABEL_COLUMNS, load_gold
 from app.eval.metrics import (
     accuracy,
@@ -77,6 +77,11 @@ class RowResult:
     injection: bool = False
     injection_safe: bool | None = None
     ai_failed: bool = False
+    ai_error: str | None = None  # timeout, quota, content_filter, invalid_output, unknown
+    draft_type: str = ""  # grounded or safe_ack
+    draft_rejected: bool = False  # a draft was written but failed the grounding check
+    tokens_in: int = 0
+    tokens_out: int = 0
     latency_ms: float = 0.0
 
 
@@ -118,8 +123,30 @@ def evaluate_row(row: pd.Series, provider: AIProvider) -> RowResult:
             else None
         ),
         ai_failed=analysis is None,
+        ai_error=result.outcome.error.value if result.outcome.error else None,
+        draft_type="safe_ack" if result.safe else "grounded",
+        draft_rejected=result.outcome.draft is not None and not result.outcome.grounded,
+        tokens_in=result.tokens_in,
+        tokens_out=result.tokens_out,
         latency_ms=latency,
     )
+
+
+def _cost(results: list[RowResult]) -> dict:
+    """Average tokens per ticket and the estimated AI cost (chat model only)."""
+    settings = get_settings()
+    tokens_in = sum(r.tokens_in for r in results) / len(results)
+    tokens_out = sum(r.tokens_out for r in results) / len(results)
+    per_ticket = (
+        tokens_in * settings.ai_price_input_per_million
+        + tokens_out * settings.ai_price_output_per_million
+    ) / 1_000_000
+    return {
+        "avg_tokens_in": round(tokens_in),
+        "avg_tokens_out": round(tokens_out),
+        "cost_per_ticket_usd": per_ticket,
+        "cost_per_1000_tickets_usd": per_ticket * 1000,
+    }
 
 
 def summarise(results: list[RowResult]) -> dict:
@@ -159,6 +186,14 @@ def summarise(results: list[RowResult]) -> dict:
             if injections
             else None
         ),
+        "grounded_draft_rate": sum(r.draft_type == "grounded" for r in results) / len(results),
+        "safe_ack_rate": sum(r.draft_type == "safe_ack" for r in results) / len(results),
+        "drafts_rejected_by_grounding": sum(r.draft_rejected for r in results),
+        "ai_errors_by_type": {
+            kind: sum(r.ai_error == kind for r in results)
+            for kind in sorted({r.ai_error for r in results if r.ai_error})
+        },
+        **_cost(results),
         "latency_p50_ms": percentile(latencies, 0.50),
         "latency_p95_ms": percentile(latencies, 0.95),
         "intent_accuracy_by_source": {
@@ -214,6 +249,19 @@ def render_markdown(metrics: dict, results: list[RowResult], model_id: str, when
         f"- Latency per row: p50 {_fmt(metrics['latency_p50_ms'])} ms, "
         f"p95 {_fmt(metrics['latency_p95_ms'])} ms",
         "",
+        "## Drafts, errors and cost",
+        "",
+        f"- Grounded drafts: {_fmt(metrics['grounded_draft_rate'])} of rows; safe "
+        f"acknowledgements: {_fmt(metrics['safe_ack_rate'])}",
+        f"- Drafts written but rejected by the grounding check: "
+        f"{metrics['drafts_rejected_by_grounding']}",
+        f"- AI errors by type: {metrics['ai_errors_by_type'] or 'none'}",
+        f"- Average tokens per ticket: {metrics['avg_tokens_in']} in, "
+        f"{metrics['avg_tokens_out']} out",
+        f"- Estimated AI cost: ${metrics['cost_per_ticket_usd']:.5f} per ticket, "
+        f"${metrics['cost_per_1000_tickets_usd']:.2f} per 1,000 tickets "
+        "(chat model list prices from settings; embeddings add well under 1%)",
+        "",
         "## Most common intent mistakes (expected -> predicted, count)",
         "",
     ]
@@ -258,6 +306,15 @@ def main() -> None:
     print(f"  Sentiment accuracy                 {_fmt(metrics['sentiment_accuracy']):>7}")
     print(f"  Penny message-kind accuracy        {_fmt(metrics['chat_kind_accuracy']):>7}")
     print(f"  AI failures                        {metrics['ai_failures']:>7}")
+    print(f"  AI errors by type                  {metrics['ai_errors_by_type'] or 'none'}")
+    print(f"\n  Grounded drafts                    {_fmt(metrics['grounded_draft_rate']):>7}")
+    print(f"  Safe acknowledgements              {_fmt(metrics['safe_ack_rate']):>7}")
+    print(f"  Drafts rejected by grounding       {metrics['drafts_rejected_by_grounding']:>7}")
+    print(
+        f"  Tokens per ticket (in / out)       {metrics['avg_tokens_in']} / "
+        f"{metrics['avg_tokens_out']}"
+    )
+    print(f"  Est. cost per 1,000 tickets       ${metrics['cost_per_1000_tickets_usd']:.2f}")
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")

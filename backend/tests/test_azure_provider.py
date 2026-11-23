@@ -92,6 +92,22 @@ def test_draft_and_chat_send_the_policy_passages():
             ),
             ErrorCategory.CONTENT_FILTER,
         ),
+        (
+            # Azure's real wording when its filter blocks a jailbreak (seen in our evaluation)
+            openai.BadRequestError(
+                "The response was filtered due to the prompt triggering Azure OpenAI's content "
+                "management policy. Please modify your prompt and retry.",
+                response=httpx.Response(400, request=REQUEST),
+                body=None,
+            ),
+            ErrorCategory.CONTENT_FILTER,
+        ),
+        (
+            openai.BadRequestError(
+                "Invalid parameter", response=httpx.Response(400, request=REQUEST), body=None
+            ),
+            ErrorCategory.UNKNOWN,
+        ),
         (openai.APIConnectionError(request=REQUEST), ErrorCategory.UNKNOWN),
     ],
 )

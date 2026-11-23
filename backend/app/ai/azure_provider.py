@@ -14,6 +14,12 @@ from app.core.config import get_settings
 from app.db.enums import ErrorCategory
 
 
+def _is_content_filter(error: openai.BadRequestError) -> bool:
+    """Azure's content filter: code "content_filter", or its "content management policy" text."""
+    text = f"{getattr(error, 'code', '')} {getattr(error, 'message', '')} {error}".lower()
+    return "content_filter" in text or "content management policy" in text
+
+
 class AzureProvider:
     # Recorded on every AI run, so results can be traced back to the exact prompts.
     prompt_version = prompts.TRIAGE_VERSION
@@ -63,7 +69,7 @@ class AzureProvider:
         except openai.RateLimitError as error:
             raise AIError(ErrorCategory.QUOTA, "Azure OpenAI rate limit or quota") from error
         except openai.BadRequestError as error:
-            if "content_filter" in str(error):
+            if _is_content_filter(error):
                 raise AIError(ErrorCategory.CONTENT_FILTER, "blocked by content filter") from error
             raise AIError(ErrorCategory.UNKNOWN, "Azure OpenAI refused the request") from error
         except openai.OpenAIError as error:

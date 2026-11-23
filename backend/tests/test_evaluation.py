@@ -90,3 +90,19 @@ def test_ai_failures_are_counted_not_crashed():
     metrics = summarise([result])
     assert metrics["ai_failures"] == 1
     assert metrics["intent_accuracy"] == 0.0
+
+
+def test_report_includes_drafts_errors_and_cost():
+    good = evaluate_row(
+        _row("Rs 10,000 debited at the ATM but no cash came out", "atm_cash_not_dispensed", "P1"),
+        FakeProvider(),
+    )
+    failed = evaluate_row(
+        _row("no cash from the ATM", "atm_cash_not_dispensed", "P1"), FakeProvider(mode="quota")
+    )
+    assert good.draft_type == "grounded" and good.tokens_in > 0
+    assert failed.draft_type == "safe_ack" and failed.ai_error == "quota"
+    metrics = summarise([good, failed])
+    assert metrics["grounded_draft_rate"] == 0.5
+    assert metrics["ai_errors_by_type"] == {"quota": 1}
+    assert metrics["cost_per_1000_tickets_usd"] > 0

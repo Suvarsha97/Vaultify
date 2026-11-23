@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     azure_openai_chat_deployment: str = "gpt-4o"
     azure_openai_embedding_deployment: str = "text-embedding-3-small"
     azure_timeout_seconds: float = 30.0  # longer than this counts as a timeout
+    # Price per million tokens in US dollars, for cost estimates in the evaluation report.
+    # Defaults: gpt-4o Global Standard list prices; check Azure's pricing page for yours.
+    ai_price_input_per_million: float = 2.50
+    ai_price_output_per_million: float = 10.00
 
     # ---------- Policy search ----------
     # auto: embeddings when AI_PROVIDER=azure and the index is built, keywords otherwise.
