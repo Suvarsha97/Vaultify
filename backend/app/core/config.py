@@ -39,6 +39,14 @@ class Settings(BaseSettings):
     azure_openai_embedding_deployment: str = "text-embedding-3-small"
     azure_timeout_seconds: float = 30.0  # longer than this counts as a timeout
 
+    # ---------- Policy search ----------
+    # auto: embeddings when AI_PROVIDER=azure and the index is built, keywords otherwise.
+    retriever: str = "auto"  # auto | keyword | embedding
+    # Raw embedding similarity -> the 0-1 match score the app uses (calibrated in Phase Z4).
+    embedding_score_floor: float = 0.10  # similarity at or below this scores 0
+    embedding_score_ceiling: float = 0.50  # similarity at or above this scores 1
+    embedding_intent_bonus: float = 0.10  # extra for pages written for the ticket's intent
+
     upload_dir: str = "data/uploads"
     max_upload_mb: int = 50
 

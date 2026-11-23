@@ -18,6 +18,21 @@ from app.main import app
 TEST_PASSWORD = "Test@12345"
 
 
+@pytest.fixture(autouse=True, scope="session")
+def stand_in_ai():
+    """Tests always use the stand-in AI and keyword search, never Azure (no cost, no network),
+    even when .env says AI_PROVIDER=azure."""
+    from app.ai.retrieval import get_retriever
+
+    settings = get_settings()
+    saved = (settings.ai_provider, settings.fake_ai_mode, settings.retriever)
+    settings.ai_provider, settings.fake_ai_mode, settings.retriever = "fake", "normal", "keyword"
+    get_retriever.cache_clear()
+    yield
+    settings.ai_provider, settings.fake_ai_mode, settings.retriever = saved
+    get_retriever.cache_clear()
+
+
 @pytest.fixture
 def db_session():
     """A database session whose changes are all undone when the test ends."""

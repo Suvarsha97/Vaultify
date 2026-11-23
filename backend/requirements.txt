@@ -36,3 +36,5 @@ huggingface_hub>=0.24
 
 # ---------- Azure OpenAI ----------
 openai>=1.50
+# ---------- Vector search ----------
+numpy>=1.26

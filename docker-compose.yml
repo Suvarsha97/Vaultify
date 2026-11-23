@@ -19,14 +19,12 @@ services:
       # Values below come from the .env file next to this one, with safe defaults.
       JWT_SECRET: ${JWT_SECRET:-docker-demo-secret-change-me-for-anything-real}
       ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-gmail.com}
-
       # Email: links in emails point to the Docker web app.
       APP_BASE_URL: http://localhost:8080
       EMAIL_MODE: ${EMAIL_MODE:-console}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Vaultify Support}
-
       AI_PROVIDER: ${AI_PROVIDER:-fake}
       FAKE_AI_MODE: ${FAKE_AI_MODE:-normal}
       AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
@@ -39,9 +37,10 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      # The same uploads folder as development mode, so attachments work in both.
+      # The same folders as development mode, so both modes share them.
       - ./data/uploads:/srv/data/uploads
       - ./data/outbox:/srv/data/outbox
+      - ./data/indexes:/srv/data/indexes
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
       interval: 10s
