@@ -144,3 +144,7 @@
 .password-help p { margin: 6px 0 0; }
 .security-tip { display: flex; gap: 8px; align-items: flex-start; color: var(--warning); }
 .security-tip svg { flex-shrink: 0; margin-top: 2px; }
+
+
+/* ---------- Email verification ---------- */
+.code-input { font-size: 1.6rem !important; letter-spacing: 0.6em; text-align: center; font-weight: 700; }

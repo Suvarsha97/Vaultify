@@ -640,7 +640,9 @@ def seed() -> None:
 
         customers = {}
         for key, (name, email) in CUSTOMERS.items():
-            customer = Customer(full_name=name, email=email, password_hash=password_hash)
+            customer = Customer(
+                full_name=name, email=email, password_hash=password_hash, email_verified=True
+            )
             db.add(customer)
             customers[key] = customer
         for code, name, email, role in AGENTS:

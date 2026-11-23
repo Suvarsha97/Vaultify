@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.security import hash_password
 from app.db.enums import AgentRole
 from app.db.models import Agent, Customer
@@ -49,6 +50,7 @@ def customer(db_session):
         full_name="Test Customer",
         email="test.customer@gmail.com",
         password_hash=hash_password(TEST_PASSWORD),
+        email_verified=True,
     )
     db_session.add(person)
     db_session.flush()
@@ -88,3 +90,30 @@ def admin(db_session):
     db_session.add(person)
     db_session.flush()
     return person
+
+
+@pytest.fixture(autouse=True)
+def email_outbox(tmp_path_factory):
+    """Every test writes emails to its own temporary outbox; nothing is ever really sent."""
+    outbox = tmp_path_factory.mktemp("outbox")
+    settings = get_settings()
+    original = (settings.email_mode, settings.email_outbox_dir)
+    settings.email_mode, settings.email_outbox_dir = "console", str(outbox)
+    yield outbox
+    settings.email_mode, settings.email_outbox_dir = original
+
+
+def read_outbox(outbox, kind: str | None = None) -> list[dict]:
+    """Emails saved in the test outbox, oldest first: [{to, subject, text, kind}]."""
+    from email import message_from_bytes, policy
+
+    found = []
+    for path in sorted(outbox.glob("*.eml")) if outbox.exists() else []:
+        mail = message_from_bytes(path.read_bytes(), policy=policy.default)
+        mail_kind = path.stem.split("_", 1)[1].rsplit("_", 1)[0]
+        if kind is None or mail_kind == kind:
+            text = mail.get_body(preferencelist=("plain",)).get_content()
+            found.append(
+                {"to": mail["To"], "subject": mail["Subject"], "text": text, "kind": mail_kind}
+            )
+    return found

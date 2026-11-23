@@ -1,19 +1,43 @@
-"""Sign-up and sign-in for customers, sign-in for support agents."""
+"""Sign-up (with email verification) and sign-in for customers, sign-in for support agents.
 
-from fastapi import APIRouter, HTTPException, status
+Sign-up in two steps:
+  1. POST /auth/signup        -> the account is created but NOT active; a 6-digit code is emailed
+  2. POST /auth/verify-email  -> the code is checked; the account is activated, the customer
+                                 is signed in, and a welcome email is sent
+"""
+
+from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 from sqlalchemy import func, select
 
 from app.api.deps import AnyUser, DbSession
 from app.core.logging import get_logger
 from app.core.security import TokenData, create_access_token, hash_password, verify_password
 from app.db.models import Agent, Customer
-from app.schemas.auth import LoginRequest, MeResponse, SignUpRequest, TokenResponse
+from app.schemas.auth import (
+    LoginRequest,
+    MeResponse,
+    ResendCodeRequest,
+    SignUpRequest,
+    TokenResponse,
+    VerificationStarted,
+    VerifyEmailRequest,
+)
+from app.services import verification
+from app.services.email import EmailError, send_email, send_quietly
+from app.services.notifications import verification_email, welcome_email
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 logger = get_logger("vaultify.auth")
 
 # One message for every login failure, so attackers cannot tell which part was wrong.
 BAD_LOGIN = HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password")
+NOT_VERIFIED = HTTPException(
+    status.HTTP_403_FORBIDDEN, "Please verify your email address before signing in."
+)
+SEND_FAILED = HTTPException(
+    status.HTTP_503_SERVICE_UNAVAILABLE,
+    "We could not send the verification email right now. Please try again in a minute.",
+)
 
 
 def _token_response(data: TokenData) -> TokenResponse:
@@ -23,34 +47,106 @@ def _token_response(data: TokenData) -> TokenResponse:
     )
 
 
-@router.post("/signup", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def sign_up(body: SignUpRequest, db: DbSession) -> TokenResponse:
-    """Create a customer account (the Create Account screen) and sign the customer in."""
+def _find_customer(db, email: str) -> Customer | None:
+    return db.scalar(select(Customer).where(func.lower(Customer.email) == email.lower()))
+
+
+def _send_code(db, customer: Customer) -> VerificationStarted:
+    """Create a code, email it, and save. If the email cannot be sent, nothing is saved."""
+    code = verification.new_code(customer)
+    try:
+        send_email(
+            verification_email(customer.email, customer.full_name, code, verification.CODE_MINUTES)
+        )
+    except EmailError as error:
+        db.rollback()
+        raise SEND_FAILED from error
+    db.commit()
+    return VerificationStarted(
+        email=customer.email,
+        message="We have emailed you a 6-digit verification code.",
+        resend_after_seconds=verification.RESEND_SECONDS,
+    )
+
+
+@router.post("/signup", response_model=VerificationStarted, status_code=status.HTTP_202_ACCEPTED)
+def sign_up(body: SignUpRequest, db: DbSession) -> VerificationStarted:
+    """Create Account, step 1: save the account (inactive) and email a verification code."""
     email = body.email.lower()
-    exists = db.scalar(select(Customer).where(func.lower(Customer.email) == email))
-    if exists:
+    customer = _find_customer(db, email)
+    if customer and customer.email_verified:
         raise HTTPException(
             status.HTTP_409_CONFLICT, "This email is already registered. Please sign in instead."
         )
+    if customer:  # signed up before but never verified: start again with the new details
+        customer.full_name = body.full_name
+        customer.password_hash = hash_password(body.password)
+    else:
+        customer = Customer(
+            full_name=body.full_name, email=email, password_hash=hash_password(body.password)
+        )
+        db.add(customer)
+    db.flush()
+    started = _send_code(db, customer)
+    logger.info("customer signed up", extra={"event": "auth_signup", "status": "pending"})
+    return started
 
-    customer = Customer(
-        full_name=body.full_name, email=email, password_hash=hash_password(body.password)
-    )
-    db.add(customer)
+
+@router.post("/verify-email", response_model=TokenResponse)
+def verify_email(
+    body: VerifyEmailRequest, db: DbSession, background: BackgroundTasks
+) -> TokenResponse:
+    """Create Account, step 2: check the code, activate the account and sign the customer in."""
+    customer = _find_customer(db, body.email)
+    if customer is None or customer.email_verified:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "There is no account waiting to be verified for this email.",
+        )
+    problem = verification.check_code(customer, body.code)
+    if problem:
+        db.commit()  # keep the attempt count
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, problem)
+
+    customer.email_verified = True
+    customer.verification_code_hash = None
+    customer.verification_expires_at = None
     db.commit()
-    logger.info("customer signed up", extra={"event": "auth_signup", "status": "success"})
+    background.add_task(send_quietly, [welcome_email(customer.email, customer.full_name)])
+    logger.info("email verified", extra={"event": "auth_verify", "status": "success"})
     return _token_response(
         TokenData("customer", str(customer.customer_id), "customer", customer.full_name)
     )
 
 
+@router.post(
+    "/resend-code", response_model=VerificationStarted, status_code=status.HTTP_202_ACCEPTED
+)
+def resend_code(body: ResendCodeRequest, db: DbSession) -> VerificationStarted:
+    """Send a new verification code (at most once a minute)."""
+    customer = _find_customer(db, body.email)
+    if customer is None or customer.email_verified:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "There is no account waiting to be verified for this email.",
+        )
+    wait = verification.seconds_until_resend(customer)
+    if wait:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS, f"Please wait {wait} seconds before asking again."
+        )
+    return _send_code(db, customer)
+
+
 @router.post("/login", response_model=TokenResponse)
 def customer_login(body: LoginRequest, db: DbSession) -> TokenResponse:
     """The customer Sign In screen."""
-    customer = db.scalar(select(Customer).where(func.lower(Customer.email) == body.email.lower()))
+    customer = _find_customer(db, body.email)
     if not verify_password(body.password, customer.password_hash if customer else None):
         logger.warning("login failed", extra={"event": "auth_login", "status": "failed"})
         raise BAD_LOGIN
+    if not customer.email_verified:  # only said after the right password was given
+        raise NOT_VERIFIED
     return _token_response(
         TokenData("customer", str(customer.customer_id), "customer", customer.full_name)
     )

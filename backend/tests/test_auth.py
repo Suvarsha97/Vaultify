@@ -1,12 +1,14 @@
 """Sign-up, sign-in, tokens and role checks. Needs PostgreSQL (skipped if it is not running)."""
 
+import re
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api.deps import AgentUser, CustomerUser
 from app.core.security import TokenData, create_access_token, decode_access_token
 from app.db.models import Customer
-from tests.conftest import TEST_PASSWORD, login
+from tests.conftest import TEST_PASSWORD, login, read_outbox
 
 # ---------- Tokens (no database needed) ----------
 
@@ -27,8 +29,8 @@ def test_tampered_token_is_rejected():
 # ---------- Sign-up ----------
 
 
-def test_signup_creates_account_and_signs_in(client):
-    response = client.post(
+def test_signup_needs_email_verification_before_signing_in(client, email_outbox):
+    signup = client.post(
         "/auth/signup",
         json={
             "full_name": "Shruti Nair",
@@ -36,12 +38,19 @@ def test_signup_creates_account_and_signs_in(client):
             "password": "Blue#River42",
         },
     )
-    assert response.status_code == 201
-    body = response.json()
-    assert body["role"] == "customer"
-    assert body["display_name"] == "Shruti Nair"
+    assert signup.status_code == 202
+    assert "access_token" not in signup.json()  # not signed in until verified
 
-    me = client.get("/auth/me", headers={"Authorization": f"Bearer {body['access_token']}"})
+    login = client.post(
+        "/auth/login", json={"email": "new.user@gmail.com", "password": "Blue#River42"}
+    )
+    assert login.status_code == 403  # the account is not active yet
+
+    code = re.search(r"\b(\d{6})\b", read_outbox(email_outbox, "verification")[0]["text"])[1]
+    verified = client.post("/auth/verify-email", json={"email": "new.user@gmail.com", "code": code})
+    assert verified.status_code == 200
+    token = verified.json()["access_token"]
+    me = client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert me.json()["email"] == "new.user@gmail.com"  # stored in lowercase
 
 

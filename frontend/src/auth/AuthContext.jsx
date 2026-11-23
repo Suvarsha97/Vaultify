@@ -36,15 +36,25 @@ export function AuthProvider({ children }) {
     return me;
   }
 
+  /** Step 1 of Create Account: emails a 6-digit code. The customer is NOT signed in yet. */
   async function signUp(fullName, email, password) {
-    const token = await api("/auth/signup", {
+    return api("/auth/signup", {
       method: "POST",
       body: { full_name: fullName, email, password },
     });
+  }
+
+  /** Step 2: check the code; on success the account is active and the customer signed in. */
+  async function verifyEmail(email, code) {
+    const token = await api("/auth/verify-email", { method: "POST", body: { email, code } });
     tokenStore.set(token.access_token, false);
     const me = await api("/auth/me");
     setUser(me);
     return me;
+  }
+
+  async function resendCode(email) {
+    return api("/auth/resend-code", { method: "POST", body: { email } });
   }
 
   function signOut() {
@@ -59,6 +69,8 @@ export function AuthProvider({ children }) {
     isCustomer: user?.kind === "customer",
     signIn,
     signUp,
+    verifyEmail,
+    resendCode,
     signOut,
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

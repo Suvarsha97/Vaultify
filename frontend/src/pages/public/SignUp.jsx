@@ -33,8 +33,10 @@ export default function SignUp() {
     setBusy(true);
     setError(null);
     try {
-      await signUp(form.name, form.email, form.password);
-      navigate("/home", { replace: true });
+      const started = await signUp(form.name, form.email, form.password);
+      navigate("/verify-email", {
+        state: { email: started.email, waitSeconds: started.resend_after_seconds },
+      });
     } catch (err) {
       if (err.status === 409) setAlreadyRegistered(true);
       else if (err.message.startsWith("Invalid email")) setInvalidEmail(true);

@@ -7,7 +7,7 @@ customer-facing status label and the reply an agent has approved.
 import re
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 
@@ -21,6 +21,8 @@ from app.schemas.ticket import (
     TicketCreate,
     TicketCreated,
 )
+from app.services.email import send_quietly
+from app.services.notifications import staff_emails, ticket_received_email
 from app.services.pii import redact
 from app.services.storage import resolve_stored_path, save_upload, validate_uploads
 from app.services.ticket_pipeline import create_ticket, reanalyse_ticket
@@ -74,10 +76,18 @@ def _detail(ticket: Ticket) -> CustomerTicketDetail:
 
 
 @router.post("", response_model=TicketCreated, status_code=status.HTTP_201_CREATED)
-def raise_ticket(body: TicketCreate, user: CustomerUser, db: DbSession) -> TicketCreated:
+def raise_ticket(
+    body: TicketCreate, user: CustomerUser, db: DbSession, background: BackgroundTasks
+) -> TicketCreated:
     """The Raise Support Ticket form. Runs the full AI pipeline before replying."""
     customer = db.get(Customer, user.customer_id)
     ticket = create_ticket(db, customer, body)
+
+    # Emails go out after the reply, so the customer never waits for them.
+    background.add_task(
+        send_quietly, [ticket_received_email(ticket), *staff_emails(db, ticket, "new")]
+    )
+
     return TicketCreated(
         ticket_id=ticket.ticket_id,
         status_label=CUSTOMER_STATUS_LABEL[ticket.status],
@@ -107,26 +117,34 @@ def provide_information(
     user: CustomerUser,
     db: DbSession,
     note: Annotated[str, Form(min_length=5, max_length=500)],
+    background: BackgroundTasks,
     files: Annotated[list[UploadFile] | None, File()] = None,
 ) -> CustomerTicketDetail:
     """The 'Provide Additional Information' form: a note plus optional files."""
     ticket = _own_ticket(db, ticket_id, user.customer_id)
+
     if ticket.status != TicketStatus.INFO_REQUESTED:
-        raise HTTPException(status.HTTP_409_CONFLICT, "No additional information was requested")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "No additional information was requested",
+        )
 
     uploads = validate_uploads(files or [])  # check everything before saving anything
     ensure_transition(ticket.status, TicketStatus.INFO_RECEIVED)
 
     customer_code = str(user.customer_id)
     clean_note = redact(note, known_names=[ticket.customer_name])
+
     ticket.customer_note = clean_note.text
     ticket.status = TicketStatus.INFO_RECEIVED
 
     saved_paths = []
+
     try:
         for upload in uploads:
             path = save_upload(ticket.ticket_id, upload)
             saved_paths.append(path)
+
             db.add(
                 TicketAttachment(
                     ticket_id=ticket.ticket_id,
@@ -136,36 +154,55 @@ def provide_information(
                     storage_path=path,
                 )
             )
+
             db.add(
                 AuditEvent(
                     ticket_id=ticket.ticket_id,
                     actor_type=ActorType.CUSTOMER,
                     actor_code=customer_code,
                     action=AuditAction.ATTACHMENT_UPLOADED,
-                    details={"file_name": upload.file_name, "size_bytes": len(upload.data)},
+                    details={
+                        "file_name": upload.file_name,
+                        "size_bytes": len(upload.data),
+                    },
                 )
             )
+
         db.add(
             AuditEvent(
                 ticket_id=ticket.ticket_id,
                 actor_type=ActorType.CUSTOMER,
                 actor_code=customer_code,
                 action=AuditAction.INFO_RECEIVED,
-                details={"files": len(uploads), "entity_counts": clean_note.entity_counts},
+                details={
+                    "files": len(uploads),
+                    "entity_counts": clean_note.entity_counts,
+                },
             )
         )
+
         db.flush()
-        reanalyse_ticket(db, ticket)  # the AI refreshes its analysis and draft
+
+        # The AI refreshes its analysis and draft.
+        reanalyse_ticket(db, ticket)
         db.commit()
+
     except Exception:
         db.rollback()
-        for path in saved_paths:  # do not leave orphan files behind
+
+        # Do not leave orphan files behind if the database operation fails.
+        for path in saved_paths:
             stored = resolve_stored_path(path)
             if stored:
                 stored.unlink(missing_ok=True)
+
         raise
 
     db.refresh(ticket)
+
+    # Notify support staff after the response has been prepared.
+    background.add_task(send_quietly, staff_emails(db, ticket, "info"))
+
     return _detail(ticket)
 
 
@@ -175,12 +212,28 @@ def download_attachment(
 ) -> FileResponse:
     """Download an attachment: the ticket's own customer, or any support staff."""
     ticket = db.get(Ticket, ticket_id)
+
     if ticket is None or (user.kind == "customer" and ticket.customer_id != user.customer_id):
         raise TICKET_NOT_FOUND
+
     attachment = db.get(TicketAttachment, attachment_id)
+
     if attachment is None or attachment.ticket_id != ticket_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Attachment not found")
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            "Attachment not found",
+        )
+
     path = resolve_stored_path(attachment.storage_path)
+
     if path is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "The file is no longer available")
-    return FileResponse(path, media_type=attachment.content_type, filename=attachment.file_name)
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            "The file is no longer available",
+        )
+
+    return FileResponse(
+        path,
+        media_type=attachment.content_type,
+        filename=attachment.file_name,
+    )

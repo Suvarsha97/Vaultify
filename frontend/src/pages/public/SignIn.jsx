@@ -34,6 +34,11 @@ export default function SignIn() {
       await signIn("customer", form.email, form.password, form.remember);
       navigate(location.state?.from || "/home", { replace: true });
     } catch (err) {
+      if (err.status === 403) {
+        // Right password, but the email was never verified: finish verification first.
+        navigate("/verify-email", { state: { email: form.email.trim().toLowerCase() } });
+        return;
+      }
       if (err.message.startsWith("Invalid email")) setInvalidEmail(true);
       else setError(err);
       setBusy(false);

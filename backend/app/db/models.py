@@ -79,6 +79,13 @@ class Customer(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = utc_now_column()
 
+    # Email verification: the account works only after the 6-digit code is confirmed.
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    verification_code_hash: Mapped[str | None] = mapped_column(String(64))  # never the code
+    verification_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verification_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verification_attempts: Mapped[int] = mapped_column(Integer, default=0)
+
     tickets: Mapped[list["Ticket"]] = relationship(back_populates="customer")
 
 

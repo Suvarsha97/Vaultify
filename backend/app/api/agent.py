@@ -7,7 +7,7 @@ knowledge-base suggestions is admin-only.
 from datetime import datetime, timezone
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, status
 from sqlalchemy import case, func, or_, select
 
 from app.api.deps import AdminUser, AgentUser, DbSession
@@ -38,6 +38,8 @@ from app.schemas.agent import (
     SourceOut,
 )
 from app.schemas.ticket import AgentAction, AgentActionType, AttachmentOut, FeedbackCreate
+from app.services.email import send_quietly
+from app.services.notifications import ticket_update_email
 from app.services.ticket_pipeline import reanalyse_ticket
 from app.services.workflow import (
     ACTION_TO_STATUS,
@@ -244,7 +246,11 @@ def ticket_trace(ticket_id: str, user: AgentUser, db: DbSession) -> list:
 
 @router.post("/tickets/{ticket_id}/actions", response_model=AgentTicketDetail)
 def act_on_ticket(
-    ticket_id: str, body: AgentAction, user: AgentUser, db: DbSession
+    ticket_id: str,
+    body: AgentAction,
+    user: AgentUser,
+    db: DbSession,
+    background: BackgroundTasks,
 ) -> AgentTicketDetail:
     """Approve, reject, escalate, request information or close a ticket."""
     ticket = _get_ticket(db, ticket_id, lock=True)
@@ -289,6 +295,9 @@ def act_on_ticket(
     ticket.reviewer_code = agent
     db.commit()
     db.refresh(ticket)
+    update = ticket_update_email(ticket)  # None for internal steps such as "rejected"
+    if update:
+        background.add_task(send_quietly, [update])
     return _detail(ticket)
 
 

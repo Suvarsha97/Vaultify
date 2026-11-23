@@ -47,6 +47,23 @@ class LoginRequest(BaseModel):
         return check_email_domain(value)
 
 
+class VerificationStarted(BaseModel):
+    """Sign-up step 1 done: a code was emailed. No login token yet."""
+
+    email: str
+    message: str
+    resend_after_seconds: int
+
+
+class VerifyEmailRequest(BaseModel):
+    email: EmailStr
+    code: str = Field(pattern=r"^\d{6}$")
+
+
+class ResendCodeRequest(BaseModel):
+    email: EmailStr
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"

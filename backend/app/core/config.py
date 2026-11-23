@@ -49,6 +49,18 @@ class Settings(BaseSettings):
     def email_domains(self) -> list[str]:
         return [d.strip().lower() for d in self.allowed_email_domains.split(",") if d.strip()]
 
+    # ---- Email ----
+    # console: emails are saved as .eml files in email_outbox_dir (nothing is sent).
+    # smtp:    emails are really sent, e.g. through Gmail with an App Password.
+    email_mode: str = "console"
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_username: str = ""  # the Gmail address that sends the emails
+    smtp_password: str = ""  # its 16-character App Password (never commit it)
+    email_from_name: str = "Vaultify Support"
+    email_outbox_dir: str = "data/outbox"
+    app_base_url: str = "http://localhost:5173"  # links in emails point here
+
 
 @lru_cache
 def get_settings() -> Settings:
