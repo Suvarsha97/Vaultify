@@ -17,7 +17,7 @@ ALLOWED_TRANSITIONS: dict[TicketStatus, frozenset[TicketStatus]] = {
         {S.APPROVED, S.REJECTED, S.ESCALATED, S.INFO_REQUESTED, S.DRAFT_READY, S.MANUAL_TRIAGE}
     ),
     S.ESCALATED: frozenset({S.APPROVED, S.REJECTED, S.INFO_REQUESTED}),
-    S.REJECTED: frozenset({S.DRAFT_READY, S.MANUAL_TRIAGE, S.CLOSED}),  # redraft or close
+    S.REJECTED: frozenset({S.CLOSED}),  # a rejected ticket can only be closed
     S.APPROVED: frozenset({S.CLOSED}),
     S.CLOSED: frozenset(),  # final
 }

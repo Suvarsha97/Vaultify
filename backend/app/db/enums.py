@@ -13,7 +13,7 @@ class TicketStatus(StrEnum):
     INFO_REQUESTED = "info_requested"  # agent asked the customer for more details
     INFO_RECEIVED = "info_received"  # customer replied with a note / attachments
     ESCALATED = "escalated"
-    REJECTED = "rejected"  # AI draft rejected; needs a redraft
+    REJECTED = "rejected"  # rejected by an agent (final; the customer sees the reason)
     APPROVED = "approved"  # reply sent to the customer
     CLOSED = "closed"  # final
 
@@ -24,8 +24,8 @@ CUSTOMER_STATUS_LABEL = {
     TicketStatus.DRAFT_READY: "In Progress",
     TicketStatus.INFO_REQUESTED: "Action Required",
     TicketStatus.INFO_RECEIVED: "In Progress",
-    TicketStatus.ESCALATED: "In Progress",
-    TicketStatus.REJECTED: "In Progress",
+    TicketStatus.ESCALATED: "Escalated",
+    TicketStatus.REJECTED: "Rejected",
     TicketStatus.APPROVED: "Resolved",
     TicketStatus.CLOSED: "Closed",
 }
@@ -37,7 +37,7 @@ AGENT_STATUS_LABEL = {
     TicketStatus.INFO_REQUESTED: "Awaiting Customer",
     TicketStatus.INFO_RECEIVED: "Info Received",
     TicketStatus.ESCALATED: "Escalated",
-    TicketStatus.REJECTED: "Redraft Needed",
+    TicketStatus.REJECTED: "Rejected",
     TicketStatus.APPROVED: "Approved",
     TicketStatus.CLOSED: "Closed",
 }

@@ -1,9 +1,10 @@
 """Fill the database with demo data for development and the demo.
 
 Run from the backend folder:
-    python -m app.db.seed
+    python -m app.db.seed           load the demo data into an EMPTY database (safe)
+    python -m app.db.seed --reset   DELETE everything and reload the demo data
 
-WARNING: this drops every table first, so all existing data is replaced.
+Without --reset, a database that already has data is never touched.
 All people, emails and phone numbers below are fictional.
 """
 
@@ -877,6 +878,11 @@ def seed() -> None:
                     {"reason": "P1 case needs the specialist team"},
                 )
             elif status == TicketStatus.REJECTED:
+                reason = (
+                    "We checked your account: the two annual fees are for your two separate "
+                    "cards, so no duplicate charge was made and no refund is due."
+                )
+                ticket.final_reply = reason  # the customer reads the reason as the response
                 audit(
                     db,
                     ticket_id,
@@ -884,7 +890,7 @@ def seed() -> None:
                     reviewer,
                     AuditAction.REJECTED,
                     t,
-                    {"reason": "Draft did not address the duplicate charge"},
+                    {"reason": reason},
                 )
             elif status in (TicketStatus.INFO_REQUESTED, TicketStatus.INFO_RECEIVED):
                 message = (
@@ -1072,14 +1078,28 @@ def database_has_data() -> bool:
         return bool(connection.execute(text("SELECT EXISTS (SELECT 1 FROM customers)")).scalar())
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Reset the database and load the demo data.")
+def main(argv: list[str] | None = None) -> bool:
+    """Seed an empty database; returns True if the demo data was loaded."""
+    parser = argparse.ArgumentParser(description="Load the demo data into an empty database.")
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="DELETE everything (all accounts and tickets) and reload the demo data",
+    )
     parser.add_argument(
         "--if-empty",
         action="store_true",
-        help="only seed when the database has no data yet (used when Docker starts)",
+        help="kept for Docker; seeding only an empty database is now the default",
     )
-    if parser.parse_args().if_empty and database_has_data():
-        print("Database already has data: skipping the seed.")
-    else:
-        seed()
+    args = parser.parse_args(argv)
+    if database_has_data() and not args.reset:
+        # Never wipe real accounts by accident: resetting needs an explicit --reset.
+        print("Database already has data: skipping the seed (nothing was changed).")
+        print("To delete everything and reload the demo data: python -m app.db.seed --reset")
+        return False
+    seed()
+    return True
+
+
+if __name__ == "__main__":
+    main()

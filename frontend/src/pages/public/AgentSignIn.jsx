@@ -5,7 +5,7 @@ import InvalidEmailDialog from "../../components/InvalidEmailDialog.jsx";
 import Logo from "../../components/Logo.jsx";
 import { ErrorBanner, TextField } from "../../components/ui.jsx";
 import { useAuth } from "../../auth/AuthContext.jsx";
-import { isAllowedEmail } from "../../constants.js";
+import { isAllowedEmail, isDomainError } from "../../constants.js";
 
 /** Support Agent Portal sign-in. Customer accounts cannot sign in here. */
 export default function AgentSignIn() {
@@ -36,7 +36,7 @@ export default function AgentSignIn() {
       await signIn("agent", email, password, form.remember);
       navigate(location.state?.from || "/agent", { replace: true });
     } catch (err) {
-      if (err.message.startsWith("Invalid email")) setInvalidEmail(true);
+      if (isDomainError(err)) setInvalidEmail(true);
       else setError(err);
       setBusy(false);
     }

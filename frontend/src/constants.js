@@ -40,7 +40,7 @@ export const AUDIT_LABEL = {
   INFO_RECEIVED: "Customer sent more information",
   ATTACHMENT_UPLOADED: "Attachment uploaded",
   APPROVED: "Reply approved and sent",
-  REJECTED: "Draft rejected",
+  REJECTED: "Ticket rejected",
   ESCALATED: "Escalated",
   CLOSED: "Ticket closed",
   KB_SUGGESTION_CREATED: "Suggested for the knowledge base",
@@ -56,6 +56,10 @@ export const humanize = (value) =>
 
 // Accounts must use one of these email domains (kept in step with ALLOWED_EMAIL_DOMAINS).
 export const ALLOWED_EMAIL_DOMAINS = ["gmail.com"];
+
+/** True only for the API's "wrong email domain" answer (422), never for a wrong password. */
+export const isDomainError = (err) =>
+  err?.status === 422 && /address ending in/i.test(err?.message || "");
 
 export const isAllowedEmail = (email) =>
   ALLOWED_EMAIL_DOMAINS.includes(email.trim().split("@").pop().toLowerCase());

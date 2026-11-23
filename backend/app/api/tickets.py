@@ -34,7 +34,8 @@ CITATION = re.compile(r"\s*\[KB-POL-[A-Z]+-\d{2}\]")
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 TICKET_NOT_FOUND = HTTPException(status.HTTP_404_NOT_FOUND, "Ticket not found")
-RESOLVED = (TicketStatus.APPROVED, TicketStatus.CLOSED)
+# Statuses where the customer can read the team's answer (a reply or a rejection reason).
+RESOLVED = (TicketStatus.APPROVED, TicketStatus.CLOSED, TicketStatus.REJECTED)
 
 
 def _own_ticket(db, ticket_id: str, customer_id: int) -> Ticket:

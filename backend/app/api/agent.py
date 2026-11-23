@@ -57,10 +57,9 @@ OPEN_STATUSES = (
     S.INFO_REQUESTED,
     S.INFO_RECEIVED,
     S.ESCALATED,
-    S.REJECTED,
 )
 # Waiting for a staff decision (the dashboard's "Pending Review").
-PENDING_STATUSES = (S.MANUAL_TRIAGE, S.DRAFT_READY, S.INFO_RECEIVED, S.ESCALATED, S.REJECTED)
+PENDING_STATUSES = (S.MANUAL_TRIAGE, S.DRAFT_READY, S.INFO_RECEIVED, S.ESCALATED)
 PRIORITY_ORDER = case(
     {Priority.P1: 1, Priority.P2: 2, Priority.P3: 3, Priority.P4: 4}, value=Ticket.priority
 )
@@ -281,6 +280,9 @@ def act_on_ticket(
         ticket.resolved_at = now
         _audit(db, ticket_id, agent, AuditAction.APPROVED)
     elif body.action == AgentActionType.REJECT:
+        # Rejecting is a decision on the ticket: the reason is the customer's answer.
+        ticket.final_reply = body.reason
+        ticket.resolved_at = now
         _audit(db, ticket_id, agent, AuditAction.REJECTED, {"reason": body.reason})
     elif body.action == AgentActionType.ESCALATE:
         _audit(db, ticket_id, agent, AuditAction.ESCALATED, {"reason": body.reason})
@@ -295,7 +297,7 @@ def act_on_ticket(
     ticket.reviewer_code = agent
     db.commit()
     db.refresh(ticket)
-    update = ticket_update_email(ticket)  # None for internal steps such as "rejected"
+    update = ticket_update_email(ticket)  # every action here is a customer-visible update
     if update:
         background.add_task(send_quietly, [update])
     return _detail(ticket)
@@ -303,11 +305,11 @@ def act_on_ticket(
 
 @router.post("/tickets/{ticket_id}/redraft", response_model=AgentTicketDetail)
 def redraft(ticket_id: str, user: AgentUser, db: DbSession) -> AgentTicketDetail:
-    """Ask the AI for a fresh analysis and draft after a rejection or manual triage."""
+    """Ask the AI for a fresh analysis and draft for a ticket in manual triage."""
     ticket = _get_ticket(db, ticket_id, lock=True)
-    if ticket.status not in (S.REJECTED, S.MANUAL_TRIAGE):
+    if ticket.status != S.MANUAL_TRIAGE:
         raise HTTPException(
-            status.HTTP_409_CONFLICT, "Only rejected or manual-triage tickets can be redrafted"
+            status.HTTP_409_CONFLICT, "Only tickets in manual triage can be redrafted"
         )
     run = reanalyse_ticket(db, ticket)
     if run.status == RunStatus.FAILED:  # keep the status; the failed run is still recorded

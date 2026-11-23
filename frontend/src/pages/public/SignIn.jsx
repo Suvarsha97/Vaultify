@@ -5,7 +5,7 @@ import InvalidEmailDialog from "../../components/InvalidEmailDialog.jsx";
 import Logo from "../../components/Logo.jsx";
 import { ErrorBanner, TextField } from "../../components/ui.jsx";
 import { useAuth } from "../../auth/AuthContext.jsx";
-import { isAllowedEmail } from "../../constants.js";
+import { isAllowedEmail, isDomainError } from "../../constants.js";
 
 /** Customer sign-in ("Welcome Back!"). */
 export default function SignIn() {
@@ -46,7 +46,7 @@ export default function SignIn() {
         navigate("/verify-email", { state: { email: email.toLowerCase() } });
         return;
       }
-      if (err.message.startsWith("Invalid email")) setInvalidEmail(true);
+      if (isDomainError(err)) setInvalidEmail(true);
       else setError(err);
       setBusy(false);
     }

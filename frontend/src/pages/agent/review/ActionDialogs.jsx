@@ -52,8 +52,9 @@ function TextDialog({ title, subtitle, icon, label, initial = "", minLength = 3,
 
 export function RejectDialog({ onSubmit, onClose }) {
   return (
-    <TextDialog title="Reject the AI draft" subtitle="The draft is not sent. You can ask for a redraft."
-      icon={CircleX} label="Why is the draft wrong? *" submitLabel="Reject draft"
+    <TextDialog title="Reject the ticket"
+      subtitle="The ticket becomes Rejected. The customer is emailed and reads your reason, so write it for them."
+      icon={CircleX} label="Reason for the customer *" submitLabel="Reject ticket"
       maxLength={500} onClose={onClose}
       onSubmit={(reason) => onSubmit({ action: "reject", reason })} />
   );

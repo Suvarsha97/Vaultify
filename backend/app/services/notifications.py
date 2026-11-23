@@ -123,6 +123,12 @@ _CUSTOMER_UPDATES = {
         "Your ticket has been passed to a specialist team, who will look into it with priority.",
         "View your ticket",
     ),
+    TicketStatus.REJECTED: (
+        "Update on your ticket {id}",
+        "Our support team has reviewed your ticket and is unable to proceed with this request. "
+        "Sign in to read the reason.",
+        "Read the response",
+    ),
     TicketStatus.CLOSED: (
         "Your ticket {id} has been closed",
         "Your ticket is now closed. If you still need help, you can raise a new ticket "

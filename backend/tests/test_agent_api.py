@@ -169,12 +169,39 @@ def test_agent_can_change_priority_with_a_reason(client, agent_headers, atm_tick
     assert AuditAction.PRIORITY_CHANGED_BY_AGENT in [e.action for e in ticket.audit_events]
 
 
-def test_reject_then_redraft(client, agent_headers, atm_ticket, db_session):
-    _act(client, agent_headers, atm_ticket.ticket_id, action="reject", reason="Too generic")
-    response = client.post(f"/agent/tickets/{atm_ticket.ticket_id}/redraft", headers=agent_headers)
-    assert response.status_code == 200
-    assert response.json()["status"] == "draft_ready"
-    assert len(db_session.get(Ticket, atm_ticket.ticket_id).ai_runs) == 2
+def test_reject_shows_rejected_everywhere(client, agent_headers, customer, atm_ticket, db_session):
+    customer_headers = login(client, "/auth/login", customer.email)
+    reason = "This ATM belongs to another bank; please raise the dispute with them."
+    response = _act(client, agent_headers, atm_ticket.ticket_id, action="reject", reason=reason)
+    assert response.json()["status"] == "rejected"
+    assert response.json()["status_label"] == "Rejected"
+    assert db_session.get(Ticket, atm_ticket.ticket_id).status == TicketStatus.REJECTED
+
+    mine = client.get(f"/tickets/{atm_ticket.ticket_id}", headers=customer_headers).json()
+    assert mine["status_label"] == "Rejected"
+    assert mine["response"] == reason  # the customer reads the reason
+
+    # A rejection is final: no redraft, no escalation, only closing.
+    redraft = client.post(f"/agent/tickets/{atm_ticket.ticket_id}/redraft", headers=agent_headers)
+    assert redraft.status_code == 409
+    escalate = client.post(
+        f"/agent/tickets/{atm_ticket.ticket_id}/actions",
+        json={"action": "escalate", "reason": "x"},
+        headers=agent_headers,
+    )
+    assert escalate.status_code == 409
+
+
+def test_escalate_shows_escalated_to_agent_and_customer(
+    client, agent_headers, customer, atm_ticket
+):
+    customer_headers = login(client, "/auth/login", customer.email)
+    response = _act(
+        client, agent_headers, atm_ticket.ticket_id, action="escalate", reason="Needs specialist"
+    )
+    assert response.json()["status_label"] == "Escalated"
+    mine = client.get(f"/tickets/{atm_ticket.ticket_id}", headers=customer_headers).json()
+    assert mine["status_label"] == "Escalated"
 
 
 # ---------- Feedback and knowledge loop ----------

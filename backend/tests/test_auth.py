@@ -178,3 +178,24 @@ def test_signup_is_saved_in_the_database(client, db_session):
     saved = db_session.query(Customer).filter_by(email="meera.iyer@gmail.com").one()
     assert saved.full_name == "Meera Iyer"
     assert saved.password_hash != "Blue#River42"  # only the bcrypt hash is stored
+
+
+def test_login_errors_are_distinct_and_generic(client, customer):
+    def login_as(email, password):
+        return client.post("/auth/login", json={"email": email, "password": password})
+
+    bad_format = login_as("not-an-email", "x")
+    assert bad_format.status_code == 422 and "address ending in" not in bad_format.text
+
+    other_domain = login_as("someone@yahoo.com", "x")
+    assert other_domain.status_code == 422 and "address ending in @gmail.com" in other_domain.text
+
+    unknown = login_as("nobody.here@gmail.com", TEST_PASSWORD)
+    wrong_password = login_as(customer.email, "Wrong#Pass99")
+    # Both are the same generic 401, so nobody can learn whether an account exists,
+    # and neither is an "invalid email" (domain) error.
+    for response in (unknown, wrong_password):
+        assert response.status_code == 401
+        assert response.json()["detail"] == "Invalid email or password"
+
+    assert login_as(customer.email, TEST_PASSWORD).status_code == 200

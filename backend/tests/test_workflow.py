@@ -20,7 +20,9 @@ def test_every_status_has_a_rule():
         (S.DRAFT_READY, S.INFO_REQUESTED),
         (S.INFO_REQUESTED, S.INFO_RECEIVED),
         (S.INFO_RECEIVED, S.DRAFT_READY),
-        (S.REJECTED, S.DRAFT_READY),
+        (S.REJECTED, S.CLOSED),
+        (S.DRAFT_READY, S.REJECTED),
+        (S.ESCALATED, S.REJECTED),
         (S.APPROVED, S.CLOSED),
     ],
 )
@@ -35,6 +37,8 @@ def test_allowed_transitions(current, new):
         (S.APPROVED, S.DRAFT_READY),  # cannot un-approve
         (S.INFO_REQUESTED, S.APPROVED),  # must wait for the customer
         (S.DRAFT_READY, S.CLOSED),  # must be approved or rejected first
+        (S.REJECTED, S.DRAFT_READY),  # a rejection is a decision, not a step back
+        (S.REJECTED, S.ESCALATED),
     ],
 )
 def test_blocked_transitions(current, new):

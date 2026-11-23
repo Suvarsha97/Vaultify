@@ -97,7 +97,7 @@ export default function TicketReview() {
   if (!ticket) return <PageLoader />;
 
   const can = (action) => ticket.allowed_actions.includes(action);
-  const canRedraft = ["rejected", "manual_triage"].includes(ticket.status);
+  const canRedraft = ticket.status === "manual_triage";
   const editable = can("approve");
   const close = () => setDialog(null);
 
@@ -197,7 +197,7 @@ export default function TicketReview() {
       </section>
 
       {dialog === "reject" && (
-        <RejectDialog onClose={close} onSubmit={(body) => act(body, "Draft rejected.")} />
+        <RejectDialog onClose={close} onSubmit={(body) => act(body, "Ticket rejected.")} />
       )}
       {dialog === "escalate" && (
         <EscalateDialog current={ticket.priority} onClose={close}

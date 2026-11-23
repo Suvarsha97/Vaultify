@@ -124,7 +124,8 @@ def test_agent_actions_email_the_customer(client, agent, customer, db_session, e
         json={"action": "reject", "reason": "Too generic"},
         headers=headers,
     )
-    assert len(read_outbox(email_outbox)) == 1  # rejecting a draft is internal: no email
+    rejected = read_outbox(email_outbox, "ticket_rejected")
+    assert rejected[0]["to"] == customer.email and "Update on your ticket" in rejected[0]["subject"]
     assert db_session.get(Ticket, second.ticket_id).status.value == "rejected"
 
 

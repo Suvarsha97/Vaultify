@@ -7,7 +7,7 @@ import Logo from "../../components/Logo.jsx";
 import PasswordChecklist from "../../components/PasswordChecklist.jsx";
 import { ErrorBanner, TextField } from "../../components/ui.jsx";
 import { useAuth } from "../../auth/AuthContext.jsx";
-import { isAllowedEmail } from "../../constants.js";
+import { isAllowedEmail, isDomainError } from "../../constants.js";
 import { passwordChecks } from "../../passwordPolicy.js";
 
 /** "Create Your Account". The API applies the same email and password rules again. */
@@ -39,7 +39,7 @@ export default function SignUp() {
       });
     } catch (err) {
       if (err.status === 409) setAlreadyRegistered(true);
-      else if (err.message.startsWith("Invalid email")) setInvalidEmail(true);
+      else if (isDomainError(err)) setInvalidEmail(true);
       else setError(err);
       setBusy(false);
     }
