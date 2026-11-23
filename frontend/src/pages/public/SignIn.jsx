@@ -12,7 +12,7 @@ export default function SignIn() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-    // Coming from "Already registered"? Start with that email filled in.
+  // Coming from "Already registered"? Start with that email filled in.
   const [form, setForm] = useState({
     email: location.state?.email || "",
     password: "",
@@ -24,19 +24,26 @@ export default function SignIn() {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (!isAllowedEmail(form.email)) {
+    // Read what is really in the boxes: browser autofill can show a saved email without
+    // telling React, which would otherwise leave the email empty.
+    const fields = new FormData(event.currentTarget);
+    const email = String(fields.get("email") || "").trim();
+    const password = String(fields.get("password") || "");
+    setForm((current) => ({ ...current, email, password }));
+
+    if (!isAllowedEmail(email)) {
       setInvalidEmail(true); // checked again by the API
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await signIn("customer", form.email, form.password, form.remember);
+      await signIn("customer", email, password, form.remember);
       navigate(location.state?.from || "/home", { replace: true });
     } catch (err) {
       if (err.status === 403) {
         // Right password, but the email was never verified: finish verification first.
-        navigate("/verify-email", { state: { email: form.email.trim().toLowerCase() } });
+        navigate("/verify-email", { state: { email: email.toLowerCase() } });
         return;
       }
       if (err.message.startsWith("Invalid email")) setInvalidEmail(true);
@@ -59,6 +66,7 @@ export default function SignIn() {
         <TextField
           label="Email Address"
           icon={Mail}
+          name="email"
           type="email" placeholder="you@gmail.com"
           autoComplete="email"
           required
@@ -68,6 +76,7 @@ export default function SignIn() {
         <TextField
           label="Password"
           icon={Lock}
+          name="password"
           type="password"
           autoComplete="current-password"
           required

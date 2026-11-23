@@ -19,14 +19,21 @@ export default function AgentSignIn() {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (!isAllowedEmail(form.email)) {
+    // Read what is really in the boxes: browser autofill can show a saved email without
+    // telling React, which would otherwise leave the email empty.
+    const fields = new FormData(event.currentTarget);
+    const email = String(fields.get("email") || "").trim();
+    const password = String(fields.get("password") || "");
+    setForm((current) => ({ ...current, email, password }));
+
+    if (!isAllowedEmail(email)) {
       setInvalidEmail(true); // checked again by the API
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await signIn("agent", form.email, form.password, form.remember);
+      await signIn("agent", email, password, form.remember);
       navigate(location.state?.from || "/agent", { replace: true });
     } catch (err) {
       if (err.message.startsWith("Invalid email")) setInvalidEmail(true);
@@ -50,9 +57,10 @@ export default function AgentSignIn() {
       </div>
       <form className="card auth-card" onSubmit={handleSubmit}>
         <ErrorBanner error={error} />
-        <TextField label="Work Email" icon={Mail} type="email" placeholder="you@gmail.com" required autoComplete="email"
+        <TextField label="Work Email" icon={Mail} name="email"
+          type="email" placeholder="you@gmail.com" required autoComplete="email"
           value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-        <TextField label="Password" icon={Lock} type="password" required
+        <TextField label="Password" icon={Lock} name="password" type="password" required
           autoComplete="current-password" value={form.password}
           onChange={(e) => setForm({ ...form, password: e.target.value })} />
         <label className="checkbox">
