@@ -76,7 +76,7 @@ def test_invalid_llm_output_is_rejected(change):
 # ---------- Auth and chat ----------
 
 
-def test_password_needs_letter_and_number():
+def test_password_must_be_strong():
     with pytest.raises(ValidationError):
         SignUpRequest(full_name="Shruti", email="s@gmail.com", password="onlyletters")
     SignUpRequest(full_name="Shruti", email="s@gmail.com", password="Vaultify@123")

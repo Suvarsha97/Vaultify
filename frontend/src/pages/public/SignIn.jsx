@@ -12,7 +12,12 @@ export default function SignIn() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [form, setForm] = useState({ email: "", password: "", remember: false });
+    // Coming from "Already registered"? Start with that email filled in.
+  const [form, setForm] = useState({
+    email: location.state?.email || "",
+    password: "",
+    remember: false,
+  });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [invalidEmail, setInvalidEmail] = useState(false);

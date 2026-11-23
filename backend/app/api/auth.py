@@ -29,7 +29,9 @@ def sign_up(body: SignUpRequest, db: DbSession) -> TokenResponse:
     email = body.email.lower()
     exists = db.scalar(select(Customer).where(func.lower(Customer.email) == email))
     if exists:
-        raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email already exists")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "This email is already registered. Please sign in instead."
+        )
 
     customer = Customer(
         full_name=body.full_name, email=email, password_hash=hash_password(body.password)

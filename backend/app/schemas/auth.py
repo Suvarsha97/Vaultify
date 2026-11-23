@@ -1,8 +1,9 @@
 """Request and response shapes for sign-up and login."""
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from app.core.config import get_settings
+from app.core.password_policy import password_problems
 
 
 def check_email_domain(value: str) -> str:
@@ -27,12 +28,13 @@ class SignUpRequest(BaseModel):
     def email_on_allowed_domain(cls, value: str) -> str:
         return check_email_domain(value)
 
-    @field_validator("password")
-    @classmethod
-    def password_has_letter_and_digit(cls, value: str) -> str:
-        if not any(ch.isalpha() for ch in value) or not any(ch.isdigit() for ch in value):
-            raise ValueError("Password must contain at least one letter and one number")
-        return value
+    @model_validator(mode="after")
+    def password_is_strong(self) -> "SignUpRequest":
+        """The same rules as the checklist on the sign-up page (see core/password_policy.py)."""
+        problems = password_problems(self.password, self.full_name, self.email)
+        if problems:
+            raise ValueError("Password is not strong enough: " + "; ".join(problems))
+        return self
 
 
 class LoginRequest(BaseModel):

@@ -30,7 +30,11 @@ def test_tampered_token_is_rejected():
 def test_signup_creates_account_and_signs_in(client):
     response = client.post(
         "/auth/signup",
-        json={"full_name": "Shruti Nair", "email": "New.User@Gmail.com", "password": "Secret123"},
+        json={
+            "full_name": "Shruti Nair",
+            "email": "New.User@Gmail.com",
+            "password": "Blue#River42",
+        },
     )
     assert response.status_code == 201
     body = response.json()
@@ -44,9 +48,10 @@ def test_signup_creates_account_and_signs_in(client):
 def test_signup_rejects_duplicate_email(client, customer):
     response = client.post(
         "/auth/signup",
-        json={"full_name": "Someone", "email": customer.email.upper(), "password": "Secret123"},
+        json={"full_name": "Someone", "email": customer.email.upper(), "password": "Blue#River42"},
     )
     assert response.status_code == 409
+    assert "already registered" in response.text
 
 
 def test_signup_rejects_weak_password(client):
@@ -139,7 +144,7 @@ def test_roles_are_enforced(client, customer, agent, db_session):
 def test_signup_rejects_a_non_gmail_address(client):
     response = client.post(
         "/auth/signup",
-        json={"full_name": "Someone", "email": "someone@yahoo.com", "password": "Secret123"},
+        json={"full_name": "Someone", "email": "someone@yahoo.com", "password": "Blue#River42"},
     )
     assert response.status_code == 422
     assert "Invalid email" in response.text
@@ -155,8 +160,12 @@ def test_login_rejects_a_non_gmail_address_for_customers_and_staff(client):
 def test_signup_is_saved_in_the_database(client, db_session):
     client.post(
         "/auth/signup",
-        json={"full_name": "Meera Iyer", "email": "meera.iyer@gmail.com", "password": "Secret123"},
+        json={
+            "full_name": "Meera Iyer",
+            "email": "meera.iyer@gmail.com",
+            "password": "Blue#River42",
+        },
     )
     saved = db_session.query(Customer).filter_by(email="meera.iyer@gmail.com").one()
     assert saved.full_name == "Meera Iyer"
-    assert saved.password_hash != "Secret123"  # only the bcrypt hash is stored
+    assert saved.password_hash != "Blue#River42"  # only the bcrypt hash is stored
