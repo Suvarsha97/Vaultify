@@ -72,6 +72,11 @@ class _Outcome:
     error: ErrorCategory | None = None
 
 
+def _prompt_version(provider: AIProvider) -> str:
+    """The prompt version to record on the run (the Azure provider has its own)."""
+    return getattr(provider, "prompt_version", get_settings().triage_prompt_version)
+
+
 def next_ticket_id(db: Session) -> str:
     number = db.execute(select(ticket_number_seq.next_value())).scalar_one()
     return f"VLT-{datetime.now().year}-{number}"
@@ -242,9 +247,8 @@ def create_ticket(
     db: Session, customer: Customer, data: TicketCreate, provider: AIProvider | None = None
 ) -> Ticket:
     """Run the whole pipeline for a new ticket and save everything in one transaction."""
-    settings = get_settings()
     provider = provider or get_provider()
-    recorder = RunRecorder(RunType.TRIAGE, provider.model_id, settings.triage_prompt_version)
+    recorder = RunRecorder(RunType.TRIAGE, provider.model_id, _prompt_version(provider))
 
     with recorder.span("input_validation"):
         pass  # TicketCreate has already checked product, subject and description
@@ -302,9 +306,8 @@ def reanalyse_ticket(db: Session, ticket: Ticket, provider: AIProvider | None = 
     The status is left as it is. If the AI fails this time, the previous analysis and
     draft are kept, and the failed run is still recorded.
     """
-    settings = get_settings()
     provider = provider or get_provider()
-    recorder = RunRecorder(RunType.TRIAGE, provider.model_id, settings.triage_prompt_version)
+    recorder = RunRecorder(RunType.TRIAGE, provider.model_id, _prompt_version(provider))
     text = ticket.redacted_description
     if ticket.customer_note:
         text += f"\n\nAdditional information from the customer: {ticket.customer_note}"
@@ -402,6 +405,6 @@ def triage_preview(text: str, provider: AIProvider, subject: str = "Support requ
 
     Used by the evaluation, so it measures exactly the same pipeline customers get.
     """
-    recorder = RunRecorder(RunType.TRIAGE, provider.model_id, get_settings().triage_prompt_version)
+    recorder = RunRecorder(RunType.TRIAGE, provider.model_id, _prompt_version(provider))
     clean = redact(text).text
     return _triage(provider, recorder, subject, clean, "other", "Customer")

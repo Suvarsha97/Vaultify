@@ -1,6 +1,7 @@
 """Email verification and notification emails. Emails go to a temporary outbox in tests."""
 
 import re
+import uuid
 from datetime import datetime, timedelta, timezone
 
 from app.ai.fake_provider import FakeProvider
@@ -10,7 +11,12 @@ from app.services import email as email_service
 from app.services.ticket_pipeline import create_ticket
 from tests.conftest import login, read_outbox
 
-NEW = {"full_name": "Meera Iyer", "email": "meera.test@gmail.com", "password": "Blue#River42"}
+# A fresh address every run, so a real account with the same email can never clash.
+NEW = {
+    "full_name": "Meera Iyer",
+    "email": f"meera.{uuid.uuid4().hex[:10]}@gmail.com",
+    "password": "Blue#River42",
+}
 
 
 def _code(outbox) -> str:
@@ -23,7 +29,7 @@ def _code(outbox) -> str:
 def test_full_signup_flow_sends_code_then_welcome(client, email_outbox):
     assert client.post("/auth/signup", json=NEW).status_code == 202
     mails = read_outbox(email_outbox, "verification")
-    assert mails[0]["to"] == "meera.test@gmail.com"
+    assert mails[0]["to"] == NEW["email"]
     assert "verification code" in mails[0]["subject"]
 
     response = client.post(

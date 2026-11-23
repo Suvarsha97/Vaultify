@@ -5,7 +5,6 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# config.py -> core -> app -> backend -> Vaultify (repo root, where .env lives)
 ROOT_DIR = Path(__file__).resolve().parents[3]
 
 
@@ -21,7 +20,8 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://vaultify:vaultify@localhost:5432/vaultify"
 
-    jwt_secret: str = "ovTA6QenYjibMSGW6NZ-VODSYYrdDPzVj5blP3nj8lm1XbZ-WLvq8DWlJj0tjrBz"
+    # Development-only default (32+ characters). Set a real random value in .env.
+    jwt_secret: str = "dev-only-insecure-jwt-secret-change-me-in-env"
     jwt_expire_minutes: int = 120
     agent_api_key: str = "change-me"
 
@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     azure_openai_api_version: str = "2024-10-21"
     azure_openai_chat_deployment: str = "gpt-4o"
     azure_openai_embedding_deployment: str = "text-embedding-3-small"
+    azure_timeout_seconds: float = 30.0  # longer than this counts as a timeout
 
     upload_dir: str = "data/uploads"
     max_upload_mb: int = 50

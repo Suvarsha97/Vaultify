@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.factory import get_provider
 from app.ai.fake_provider import guess_intent
-from app.ai.provider import AIError, AIProvider, ChatTurn, PolicyPassage
+from app.ai.provider import CUSTOMER_PLACEHOLDER, AIError, AIProvider, ChatTurn, PolicyPassage
 from app.ai.retrieval import get_retriever
 from app.db.enums import ErrorCategory, Priority, RunStatus, RunType
 from app.schemas.chat import ChatKind, ChatResponse
@@ -104,7 +104,11 @@ def reply(
 ) -> ChatResponse:
     """Classify, answer and record one chat message as a traced AI run."""
     provider = provider or get_provider()
-    recorder = RunRecorder(RunType.CHAT, provider.model_id, CHAT_PROMPT_VERSION)
+    recorder = RunRecorder(
+        RunType.CHAT,
+        provider.model_id,
+        getattr(provider, "chat_prompt_version", CHAT_PROMPT_VERSION),
+    )
     error: ErrorCategory | None = None
 
     with recorder.span("input_validation"):
@@ -139,6 +143,7 @@ def reply(
                 response = provider.chat_reply(ChatTurn(clean, kind.value, first_name, passages))
                 recorder.add_tokens(response.tokens_in, response.tokens_out)
                 text = CITATION.sub("", response.content).strip()
+                text = text.replace(CUSTOMER_PLACEHOLDER, first_name or "there")
         except AIError as failure:
             error, kind, text = failure.category, ChatKind.FALLBACK, UNAVAILABLE_REPLY
         except Exception:

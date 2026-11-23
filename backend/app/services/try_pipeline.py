@@ -3,6 +3,7 @@
 Run from the backend folder:
     python -m app.services.try_pipeline "ATM cash not dispensed" "Rs 10,000 debited, no cash"
     python -m app.services.try_pipeline "Transfer pending" "NEFT pending" --mode timeout
+    python -m app.services.try_pipeline "ATM" "No cash came out" --provider azure
 """
 
 import argparse
@@ -11,6 +12,7 @@ import logging
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.azure_provider import AzureProvider
 from app.ai.fake_provider import FakeProvider
 from app.db.models import Customer
 from app.db.session import engine
@@ -26,7 +28,13 @@ def main() -> None:
     parser.add_argument(
         "--mode", default="normal", choices=["normal", "slow", "timeout", "quota", "invalid_output"]
     )
+    parser.add_argument("--provider", default="fake", choices=["fake", "azure"])
     args = parser.parse_args()
+    provider = (
+        AzureProvider()
+        if args.provider == "azure"
+        else FakeProvider(mode=args.mode, slow_seconds=2)
+    )
     logging.getLogger().setLevel(logging.WARNING)  # hide the per-stage log lines here
 
     with engine.connect() as connection:
@@ -36,7 +44,7 @@ def main() -> None:
         data = TicketCreate(
             product=args.product, subject=args.subject, description=args.description
         )
-        ticket = create_ticket(db, customer, data, FakeProvider(mode=args.mode, slow_seconds=2))
+        ticket = create_ticket(db, customer, data, provider)
         run = ticket.ai_runs[-1]
 
         print(f"\nTicket     : {ticket.ticket_id} for {customer.full_name} (not saved)")
@@ -48,6 +56,10 @@ def main() -> None:
         print(f"Sources    : {[(s.kb_doc_id, s.score) for s in ticket.sources]}")
         print(f"\nDraft ({ticket.draft_type}):\n{ticket.draft_reply}\n")
         print(f"AI run     : {run.status}  error={run.error_type}  {run.latency_ms} ms")
+        print(
+            f"Model      : {run.model_id}  prompt={run.prompt_version}  "
+            f"tokens in/out={run.tokens_in}/{run.tokens_out}"
+        )
         print(f"Trace ID   : {run.trace_id}")
         for event in run.trace_events:
             print(f"   {event.span_name:18} {event.duration_ms:6} ms  {event.status}")
