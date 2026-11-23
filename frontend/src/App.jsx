@@ -21,6 +21,8 @@ import Landing from "./pages/public/Landing.jsx";
 import SignIn from "./pages/public/SignIn.jsx";
 import SignUp from "./pages/public/SignUp.jsx";
 import VerifyEmail from "./pages/public/VerifyEmail.jsx";
+import ForgotPassword from "./pages/public/ForgotPassword.jsx";
+import ResetPassword from "./pages/public/ResetPassword.jsx";
 
 export default function App() {
   return (
@@ -32,6 +34,8 @@ export default function App() {
           <Route path="/signin" element={<SignIn />} />
           <Route path="/signup" element={<SignUp />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/agent/signin" element={<AgentSignIn />} />
         </Route>
 

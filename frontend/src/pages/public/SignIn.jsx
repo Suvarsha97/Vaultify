@@ -92,9 +92,7 @@ export default function SignIn() {
             />
             Remember me
           </label>
-          <span className="muted small" title="Call 1800-000-1000 to reset your password">
-            Forgot Password? Call 1800-000-1000
-          </span>
+          <Link to="/forgot-password" className="small">Forgot Password?</Link>
         </div>
         <button className="btn btn-primary btn-block" disabled={busy}>
           {busy ? "Signing in…" : "Sign In"}
