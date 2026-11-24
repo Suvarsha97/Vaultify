@@ -1,11 +1,8 @@
 import {
   ArrowRight,
+  BookOpen,
   CircleAlert,
   ClipboardList,
-  CreditCard,
-  HandCoins,
-  Landmark,
-  LayoutGrid,
   MessageCircle,
   Ticket,
 } from "lucide-react";
@@ -14,13 +11,7 @@ import { Link } from "react-router-dom";
 import penny from "../../assets/penny.png";
 import { api } from "../../api/client.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
-
-const quickHelp = [
-  { label: "Card & Payments", product: "cards", icon: CreditCard },
-  { label: "Accounts", product: "accounts", icon: Landmark },
-  { label: "Loans", product: "loans", icon: HandCoins },
-  { label: "Other Services", product: "other", icon: LayoutGrid },
-];
+import { HELP_CATEGORIES } from "../../helpCategories.js";
 
 /** "Hello, Shruti! How can we help you today?" */
 export default function CustomerHome() {
@@ -81,11 +72,15 @@ export default function CustomerHome() {
       <section>
         <h2 className="section-title">Quick Help</h2>
         <div className="quick-help">
-          {quickHelp.map(({ label, product, icon: Icon }) => (
-            <Link key={product} to={`/tickets/new?product=${product}`} className="chip">
-              <Icon size={18} aria-hidden="true" /> {label}
+          {Object.entries(HELP_CATEGORIES).map(([id, { icon: Icon, accent, short }]) => (
+            <Link key={id} to={`/help/${id}`} className="chip topic-chip"
+              style={{ "--accent": accent }}>
+              <Icon size={18} aria-hidden="true" /> {short}
             </Link>
           ))}
+          <Link to="/help" className="chip">
+            <BookOpen size={18} aria-hidden="true" /> All help topics
+          </Link>
         </div>
       </section>
     </div>

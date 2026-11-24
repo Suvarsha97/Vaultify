@@ -1,0 +1,42 @@
+id: payments
+title: Payments
+product: payments
+order: 2
+tagline: UPI, transfers, payment limits, failed or pending payments and refunds.
+intro: >-
+  Send money with UPI, IMPS, NEFT or RTGS, pay bills and set up regular payments. If a
+  payment fails, is pending or goes to the wrong account, here is what happens next.
+services:
+  - name: UPI
+    description: Instant payments up to Rs 1 lakh per day, up to 20 payments per day.
+  - name: IMPS, NEFT and RTGS
+    description: Bank transfers 24x7; IMPS up to Rs 5 lakh per transaction, NEFT with no maximum, RTGS from Rs 2 lakh.
+  - name: Bill payments and standing instructions
+    description: Pay bills and schedule regular payments from the app.
+  - name: Payment tracking and disputes
+    description: Check any payment's status, and raise disputes for failed payments or missing refunds.
+faqs:
+  - question: What are my UPI and transfer limits?
+    answer: UPI allows up to Rs 1 lakh and 20 payments per day. IMPS allows up to Rs 5 lakh per transaction, NEFT has no maximum, and RTGS is for Rs 2 lakh or more. A newly added beneficiary can receive up to Rs 25,000 in the first 24 hours.
+    sources: [KB-POL-PAY-01]
+  - question: My UPI payment failed but money was deducted. When will I get it back?
+    answer: A failed UPI or IMPS payment is reversed automatically within 1 working day. If the reversal is late, Vaultify pays Rs 100 for each day of delay.
+    sources: [KB-POL-TRF-01]
+  - question: My transfer is still pending. What should I do?
+    answer: NEFT settles in half-hourly batches, 24x7, and an NEFT payment that cannot be credited is returned within 2 hours of its batch. If a transfer is still pending after 4 hours, raise a support ticket with the transaction reference (UTR).
+    sources: [KB-POL-TRF-01]
+  - question: How do I check the status of a payment?
+    answer: Open the app and go to Payments > History. Keep the transaction reference (UTR) handy if you need help with a payment.
+    sources: [KB-POL-PAY-01]
+  - question: I sent money to the wrong account. Can I get it back?
+    answer: Report it immediately, ideally within 3 days. Vaultify sends a recall request to the other bank within 1 working day, but recovery needs the beneficiary's consent and is not guaranteed. If the mistake was caused by a Vaultify system error, the full amount is reversed.
+    sources: [KB-POL-TRF-01]
+  - question: When will I get a refund from a merchant?
+    answer: Merchant refunds go back to your original payment method, and the timing depends on the merchant. If a refund has not arrived within 7 working days of the merchant's confirmation, you can raise a dispute.
+    sources: [KB-POL-PAY-01, KB-POL-FRAUD-02]
+  - question: How do I dispute a payment?
+    answer: Contact the merchant first. Then raise the dispute in the app (UPI disputes under Payments > Raise a dispute, within 30 days) or through a support ticket (card disputes within 60 days), with the merchant name, date, amount and any proof.
+    sources: [KB-POL-FRAUD-02]
+  - question: Are there charges for transfers?
+    answer: UPI, IMPS and NEFT payments made in the app or net banking are free of charge.
+    sources: [KB-POL-PAY-01]

@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext.jsx";
 import RequireAuth from "./auth/RequireAuth.jsx";
+import AdaptiveLayout from "./layouts/AdaptiveLayout.jsx";
 import AgentLayout from "./layouts/AgentLayout.jsx";
 import CustomerLayout from "./layouts/CustomerLayout.jsx";
 import PublicLayout from "./layouts/PublicLayout.jsx";
@@ -16,6 +17,8 @@ import MyTickets from "./pages/customer/MyTickets.jsx";
 import RaiseTicket from "./pages/customer/RaiseTicket.jsx";
 import Support from "./pages/customer/Support.jsx";
 import TicketDetail from "./pages/customer/TicketDetail.jsx";
+import HelpCategory from "./pages/help/HelpCategory.jsx";
+import HelpCentre from "./pages/help/HelpCentre.jsx";
 import AgentSignIn from "./pages/public/AgentSignIn.jsx";
 import Landing from "./pages/public/Landing.jsx";
 import SignIn from "./pages/public/SignIn.jsx";
@@ -37,6 +40,12 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/agent/signin" element={<AgentSignIn />} />
+        </Route>
+
+        {/* Anyone: the customer menu when signed in, the public one otherwise */}
+        <Route element={<AdaptiveLayout />}>
+          <Route path="/help" element={<HelpCentre />} />
+          <Route path="/help/:categoryId" element={<HelpCategory />} />
         </Route>
 
         {/* Signed-in customers */}

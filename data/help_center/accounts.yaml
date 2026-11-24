@@ -1,0 +1,42 @@
+id: accounts
+title: Accounts
+product: accounts
+order: 3
+tagline: Savings and current accounts, statements, KYC and account details.
+intro: >-
+  Open a savings or current account, download statements, keep your KYC and contact
+  details up to date, and understand balances, interest and charges.
+services:
+  - name: Savings accounts
+    description: Regular Savings (minimum balance Rs 5,000) and Zero Balance Basic Savings, earning up to 3.5% interest.
+  - name: Current accounts
+    description: For businesses, with a minimum balance of Rs 25,000 and unlimited transactions.
+  - name: Statements
+    description: Free PDF statements for the last 5 years, and a monthly e-statement.
+  - name: KYC and profile updates
+    description: Update your address, mobile number and email, and renew your KYC in the app.
+faqs:
+  - question: Which accounts does Vaultify offer?
+    answer: A Regular Savings account (minimum average monthly balance Rs 5,000, with a free Classic debit card), a Zero Balance Basic Savings account (no minimum balance, 4 free withdrawals a month) and a Current account for businesses (minimum balance Rs 25,000).
+    sources: [KB-POL-ACC-04]
+  - question: How do I open an account?
+    answer: Open the app and choose Open an account. It takes about 10 minutes with your Aadhaar number, PAN card and a video KYC call.
+    sources: [KB-POL-ACC-04]
+  - question: How much interest does my savings account earn?
+    answer: 3% per year on balances up to Rs 1 lakh and 3.5% per year above Rs 1 lakh, credited every quarter.
+    sources: [KB-POL-ACC-04]
+  - question: How do I download my account statement?
+    answer: In the app, go to Accounts > Statements, choose the dates and download the PDF. Statements for the last 5 years are free. A monthly e-statement is also emailed to you.
+    sources: [KB-POL-ACC-01]
+  - question: Where can I find my account number and IFSC code?
+    answer: In the app under Accounts > Account details, together with your home branch.
+    sources: [KB-POL-ACC-04]
+  - question: How do I update my address, mobile number or email?
+    answer: Go to Profile in the app and upload proof for an address change, or verify the old and new details for a mobile or email change. App updates are completed within 2 working days.
+    sources: [KB-POL-ACC-03]
+  - question: What happens if my balance falls below the minimum?
+    answer: A charge of Rs 300 plus GST applies if the average monthly balance falls below the minimum for your account.
+    sources: [KB-POL-FEE-01]
+  - question: How do I close my account?
+    answer: Clear any outstanding charges, cancel auto-debits, then request closure at your home branch or through a support ticket. Closing is free after 1 year (Rs 500 plus GST within the first year) and is completed within 7 working days.
+    sources: [KB-POL-ACC-02]

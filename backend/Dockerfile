@@ -17,6 +17,7 @@ RUN pip install -r requirements.txt
 COPY backend/ /srv/backend/
 COPY data/policy_kb/ /srv/data/policy_kb/
 COPY data/gold/ /srv/data/gold/
+COPY data/help_center/ /srv/data/help_center/
 
 # 3. Run as an ordinary user, not root.
 RUN useradd --create-home vaultify \

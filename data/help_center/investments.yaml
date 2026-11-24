@@ -1,0 +1,33 @@
+id: investments
+title: Investments
+product: investments
+order: 6
+tagline: Mutual funds, SIPs, fixed deposits and redemptions.
+intro: >-
+  Invest in mutual funds and fixed deposits through Vaultify, manage your SIPs, and know
+  when redemption money reaches your account.
+services:
+  - name: Mutual funds
+    description: Equity, debt and liquid funds, with redemption proceeds credited to your linked account.
+  - name: SIPs
+    description: Start, pause (up to 3 months) or cancel SIPs in the app.
+  - name: Fixed deposits
+    description: Open fixed deposits and break them early if you need to.
+  - name: Wealth advisors
+    description: Book a session with a Vaultify wealth advisor for personalised advice.
+faqs:
+  - question: When will I receive my mutual fund redemption money?
+    answer: Within 3 working days for equity funds and within 1 working day for debt and liquid funds. Requests placed after 3 pm are processed the next working day.
+    sources: [KB-POL-INV-01]
+  - question: My redemption money hasn't arrived. What should I do?
+    answer: Check the status in the app under Investments > Orders. If it is past the timeline, raise a ticket with the order date and fund name; the Wealth Operations team investigates within 2 working days.
+    sources: [KB-POL-INV-01]
+  - question: How do I start, pause or cancel a SIP?
+    answer: In the app under Investments > SIPs. A SIP can be paused for up to 3 months.
+    sources: [KB-POL-INV-01]
+  - question: Can I break my fixed deposit early?
+    answer: Yes. A penalty of 1% on the interest rate applies.
+    sources: [KB-POL-INV-01]
+  - question: Can Vaultify recommend which fund to buy?
+    answer: Support tickets and Penny do not give personalised investment advice, but you can book a session with a Vaultify wealth advisor. Investments are subject to market risk.
+    sources: [KB-POL-INV-01]

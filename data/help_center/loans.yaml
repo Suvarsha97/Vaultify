@@ -1,0 +1,42 @@
+id: loans
+title: Loans
+product: loans
+order: 4
+tagline: Personal and car loans, eligibility, rates, EMIs and repayment help.
+intro: >-
+  Find out whether you are eligible for a personal or car loan, what it costs, how EMIs
+  work, how to track your application, and what to do if you are struggling to repay.
+services:
+  - name: Personal loans
+    description: From Rs 50,000 to Rs 25 lakh, for 12 to 60 months, with rates from 10.5% per year.
+  - name: Car loans
+    description: Decisions within 5 working days of receiving all documents.
+  - name: Applications and tracking
+    description: Apply and follow every stage of your application in the app.
+  - name: Repayment support
+    description: Options if you cannot pay an EMI, such as a payment holiday or a longer tenure.
+faqs:
+  - question: Am I eligible for a personal loan?
+    answer: You need to be 21 to 60 years old, earn at least Rs 25,000 a month and have a credit score of 700 or above.
+    sources: [KB-POL-LOAN-03]
+  - question: What interest rate will I get?
+    answer: Personal loan rates start at 10.5% per year and depend on your credit score, income and loan amount. Current rates are published at vaultify.example/loans.
+    sources: [KB-POL-LOAN-03]
+  - question: How are EMIs paid, and where can I see my schedule?
+    answer: EMIs are collected by auto-debit from your Vaultify account on your chosen date each month. Your EMI and repayment schedule are in the app under Loans > My loans.
+    sources: [KB-POL-LOAN-03]
+  - question: How long does a loan decision take?
+    answer: A personal loan decision is given within 3 working days of receiving all documents, and a car loan decision within 5 working days. Approved loans are paid out within 2 working days of signing the agreement.
+    sources: [KB-POL-LOAN-01]
+  - question: How do I check my loan application status?
+    answer: In the app under Loans > My applications. The stages are submitted, documents under review, credit check, decision and disbursement.
+    sources: [KB-POL-LOAN-01]
+  - question: Can I repay my personal loan early?
+    answer: Yes. Prepaying costs 2% of the outstanding amount, and there is no charge after 12 EMIs have been paid. The closure certificate is issued within 15 working days of full repayment.
+    sources: [KB-POL-LOAN-01]
+  - question: I can't pay my EMI this month. What can I do?
+    answer: Contact Vaultify before the due date if you can. Options, subject to assessment, include changing the EMI date, a payment holiday of up to 3 months, or a longer tenure. Our Collections Support desk contacts you within 2 working days.
+    sources: [KB-POL-LOAN-02]
+  - question: What happens if I miss an EMI?
+    answer: A late fee of 2% of the overdue EMI is charged per month, and an EMI bounce costs Rs 500. Payments overdue by more than 30 days are reported to credit bureaus.
+    sources: [KB-POL-LOAN-02]

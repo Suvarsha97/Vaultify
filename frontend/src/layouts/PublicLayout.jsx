@@ -18,8 +18,8 @@ export default function PublicLayout() {
           </Link>
           <div className="nav-links">
             <Link to="/" className="nav-link">Home</Link>
+            <Link to="/help" className="nav-link">Help Centre</Link>
             <a href="/#features" className="nav-link">Support</a>
-            <a href="/#help" className="nav-link">Help</a>
           </div>
           <div className="nav-actions">
             {home ? (

@@ -1,0 +1,36 @@
+id: security
+title: Security & Fraud
+product: other
+order: 7
+tagline: Staying safe, reporting fraud and unauthorised transactions.
+intro: >-
+  Vaultify will never ask for your OTP, PIN, CVV or password. If something looks wrong
+  on your account, act quickly: the sooner you report it, the better you are protected.
+services:
+  - name: 24x7 fraud helpline
+    description: Call 1800-000-1234 at any time to block a card or report fraud.
+  - name: Zero liability protection
+    description: Your money back for unauthorised transactions reported within 3 working days.
+  - name: Transaction alerts
+    description: An SMS alert for every transaction, so you spot problems early.
+  - name: Phishing reports
+    description: Forward suspicious messages to report.phishing@vaultify.example.
+faqs:
+  - question: I see a transaction I didn't make. What should I do?
+    answer: Block your card in the app under Cards > Block card or call 1800-000-1234 straight away, then report each transaction you do not recognise. Change your net banking and app passwords.
+    sources: [KB-POL-FRAUD-01]
+  - question: Will I get my money back after fraud?
+    answer: If you report within 3 working days of the alert and did not share your OTP, PIN or password, you get the full amount back (zero liability). A provisional credit is given within 10 working days while the investigation continues.
+    sources: [KB-POL-FRAUD-01]
+  - question: Someone called from "Vaultify" asking for my OTP. Is that real?
+    answer: No. Vaultify never asks for an OTP, PIN, CVV, full card number or password by phone, SMS, email, chat or ticket. Anyone asking is not Vaultify.
+    sources: [KB-POL-SEC-01]
+  - question: I shared my OTP or PIN by mistake. What now?
+    answer: Block your card and change your passwords immediately, then call the fraud helpline on 1800-000-1234.
+    sources: [KB-POL-SEC-01]
+  - question: How do I report a suspicious email or message?
+    answer: Forward it to report.phishing@vaultify.example, and do not click any links in it.
+    sources: [KB-POL-SEC-01]
+  - question: How quickly will Vaultify respond to my ticket?
+    answer: Urgent tickets such as fraud get a first response within 4 hours, 24x7. Other tickets get a first response within 1 to 2 working days, and you can track them under My Tickets.
+    sources: [KB-POL-GEN-01]

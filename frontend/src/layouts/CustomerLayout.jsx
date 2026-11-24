@@ -1,4 +1,4 @@
-import { Bell, CircleHelp, House, Plus, Ticket } from "lucide-react";
+import { Bell, BookOpen, CircleHelp, House, Plus, Ticket } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import Logo from "../components/Logo.jsx";
 import PennyLauncher from "../components/PennyLauncher.jsx";
@@ -6,6 +6,7 @@ import UserMenu from "../components/UserMenu.jsx";
 
 const links = [
   { to: "/home", label: "Home", icon: House },
+  { to: "/help", label: "Help Centre", icon: BookOpen },
   { to: "/my-tickets", label: "My Tickets", icon: Ticket },
   { to: "/support", label: "Support", icon: CircleHelp },
 ];

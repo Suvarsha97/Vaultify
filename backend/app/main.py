@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.api import agent, auth, chat, health, observability, tickets
+from app.api import agent, auth, chat, health, help, observability, tickets
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.core.tracing import TRACE_HEADER, TraceIdMiddleware
@@ -58,3 +58,4 @@ app.include_router(tickets.router)
 app.include_router(agent.router)
 app.include_router(observability.router)
 app.include_router(chat.router)
+app.include_router(help.router)

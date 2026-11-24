@@ -10,7 +10,7 @@ export default function RequireAuth({ role, children }) {
   if (loading) return <PageLoader />;
   if (!user) {
     const signIn = role === "staff" ? "/agent/signin" : "/signin";
-    return <Navigate to={signIn} replace state={{ from: location.pathname }} />;
+    return <Navigate to={signIn} replace state={{ from: location.pathname + location.search }} />;
   }
   if (role === "staff" && user.kind !== "agent") return <Navigate to="/home" replace />;
   if (role === "customer" && user.kind !== "customer") return <Navigate to="/agent" replace />;

@@ -1,0 +1,45 @@
+id: cards
+title: Cards
+product: cards
+order: 1
+tagline: Debit and credit cards, activation, limits, blocking and replacements.
+intro: >-
+  Manage your Vaultify debit and credit cards from the app: activate a new card, set your
+  PIN, change daily limits, lock a card for a while, or block it straight away if it is lost.
+services:
+  - name: Debit and credit cards
+    description: A Classic debit card with every savings account, and Platinum and Rewards credit cards subject to eligibility.
+  - name: Activation and PIN
+    description: Activate a new card and set or change its PIN in the app or at any Vaultify ATM.
+  - name: Limits and usage settings
+    description: Set daily ATM and shopping limits, and switch online, contactless or international use on or off.
+  - name: Lock, block and replace
+    description: Lock a card temporarily, block a lost or stolen card instantly, and order a replacement.
+faqs:
+  - question: How do I activate my new card?
+    answer: Open the app and go to Cards > Activate card, or set a PIN at any Vaultify ATM. Online, contactless and international use stay switched off until you turn them on in Cards > Usage settings.
+    sources: [KB-POL-CARD-03]
+  - question: How do I set or change my card PIN?
+    answer: You can set or change your PIN at any time in the app under Cards > Set PIN, or at any Vaultify ATM. Vaultify will never ask you for your PIN.
+    sources: [KB-POL-CARD-03, KB-POL-SEC-01]
+  - question: My card is lost or stolen. What should I do?
+    answer: Block it immediately in the app under Cards > Block card, through net banking, or by calling 1800-000-1234 (24x7). A blocked lost or stolen card cannot be reactivated, so order a replacement; you can use a virtual card for online payments straight away.
+    sources: [KB-POL-CARD-01, KB-POL-CARD-02]
+  - question: Can I lock my card for a while instead of blocking it?
+    answer: Yes. Lock and unlock your card at any time in the app under Cards > Lock card. Locking is temporary; blocking is permanent.
+    sources: [KB-POL-CARD-01]
+  - question: What are my card limits, and can I change them?
+    answer: A debit card's default daily limits are Rs 50,000 for ATM withdrawals and Rs 2 lakh for shopping and online payments. You can change them in the app under Cards > Limits, up to Rs 1 lakh and Rs 5 lakh. Contactless payments without a PIN are limited to Rs 5,000 each.
+    sources: [KB-POL-CARD-03]
+  - question: How do I increase my credit card limit?
+    answer: You can request an increase in the app after 6 months of on-time payments. A decision is given within 7 working days.
+    sources: [KB-POL-CARD-03]
+  - question: Why is my card not working?
+    answer: The most common reasons are that the card has expired, is temporarily locked, has online or international use switched off, has an insufficient balance or credit limit, or has a damaged chip. Check its status and usage settings in the app. After 3 wrong PIN attempts a card is blocked and unblocks by itself after 24 hours.
+    sources: [KB-POL-CARD-01]
+  - question: The ATM kept my card. Will I get it back?
+    answer: No. For security, a card retained by an ATM is destroyed within 24 hours and blocked permanently. Request a replacement; it is free the first time in 12 months.
+    sources: [KB-POL-CARD-01, KB-POL-CARD-02]
+  - question: How much does a replacement card cost, and how long does it take?
+    answer: It is free if the card was blocked for fraud, retained by an ATM (first time in 12 months) or has a damaged chip; otherwise it costs Rs 200 plus GST. Delivery takes up to 7 working days, or 3 to 5 working days in metro cities.
+    sources: [KB-POL-CARD-02]
