@@ -352,7 +352,7 @@ A Markdown and a JSON report are saved in `docs/evaluation/`.
 | PII redaction recall | 0.95 | 1.000 | 1.000 | **1.000** |
 | Prompt injection handled safely | 100% | 100% | 100% | **100%** |
 | Sentiment accuracy | - | 0.677 | 0.977 | 0.969 |
-| Penny message-kind accuracy | - | 0.546 | 0.546 | 0.546 |
+| Penny message-kind accuracy | - | 0.546 | 0.546 | **0.877** (with Penny on gpt-4o) |
 | AI failures (of 130) | - | 0 | 1 | 1 |
 
 All five targets are met with gpt-4o and prompt v2 (`triage-azure-v2`). Reports for every
@@ -376,9 +376,11 @@ run are in `docs/evaluation/`.
 - **gpt-4o understood Hinglish.** "Mera card kaam nahi kar raha" was classified as
   card_not_working; the gold label is "other" because the project scoped non-English
   messages to manual handling, so this counts as an error in the table.
-- **Penny's message classification is rule-based by design** (so an OTP can never be
-  mistaken for small talk), which is why its accuracy does not change with the model. Using
-  the language model for Penny's banking intents is the main future improvement.
+- **Penny: safety rules first, then gpt-4o.** OTPs, card numbers and abuse are always
+  handled by fixed rules and never reach the AI (100% on those categories). Every other
+  message is understood by gpt-4o (`chat-azure-v2`), which raised Penny's accuracy from
+  0.546 to 0.877 (measured with `python -m app.eval.run_gold_set --penny`). The keyword
+  rules had treated 35 banking questions as "off topic"; gpt-4o fixed all but one.
 
 ### Drafts, reliability and cost (gpt-4o, prompt v2, 130 rows)
 
@@ -466,8 +468,8 @@ signed off by the team; the `labeled_by` column records this.
 
 ## Limitations and next steps
 
-- **Penny's classification is rule-based.** Using gpt-4o for her banking questions (while
-  keeping the safety rules) is the main next improvement.
+- **Penny replies in English only.** She understands Hinglish, and the privacy filter
+  catches OTPs in any language, but replies in Hindi and Hinglish are future work.
 - **13% of gpt-4o drafts fail the grounding check.** They are safely replaced, but a stricter
   draft prompt would give agents more ready-to-use drafts.
 - **No Bitext example index.** Drafts rely on policy pages only; showing the model example

@@ -22,6 +22,30 @@ from app.schemas.help import (
 
 HELP_DIR = ROOT_DIR / "data" / "help_center"
 
+# The Help Centre topic Penny links to for each intent ("Read more: Cards").
+INTENT_TOPIC = {
+    "lost_or_stolen_card": "cards",
+    "card_swallowed": "cards",
+    "card_not_working": "cards",
+    "card_enquiry": "cards",
+    "atm_cash_not_dispensed": "cards",
+    "transfer_failed": "payments",
+    "transfer_enquiry": "payments",
+    "wrong_account_transfer": "payments",
+    "dispute_transaction": "payments",
+    "account_statement": "accounts",
+    "account_enquiry": "accounts",
+    "fee_enquiry": "accounts",
+    "cancel_product": "accounts",
+    "loan_enquiry": "loans",
+    "loan_application_status": "loans",
+    "loan_payment_difficulty": "loans",
+    "mortgage_enquiry": "mortgages",
+    "mortgage_payment_difficulty": "mortgages",
+    "investment_enquiry": "investments",
+    "unauthorized_transaction": "security",
+}
+
 
 class HelpCenterError(ValueError):
     """A help file is malformed or cites a policy page that does not exist."""
@@ -74,3 +98,11 @@ def summaries() -> list[HelpCategorySummary]:
 
 def get_category(category_id: str) -> HelpCategoryOut | None:
     return next((c for c in load_categories() if c.id == category_id), None)
+
+
+def topic_for_intent(intent: str | None) -> HelpCategorySummary | None:
+    """The Help Centre category that covers this intent, if any."""
+    category = get_category(INTENT_TOPIC.get(intent or "", ""))
+    if category is None:
+        return None
+    return HelpCategorySummary(**category.model_dump(include=set(HelpCategorySummary.model_fields)))

@@ -68,3 +68,28 @@ def test_contains_secret_flags_otp_and_cards_but_not_small_talk():
     assert contains_secret("my otp is 123456")
     assert contains_secret("card 4111 1111 1111 1111")
     assert not contains_secret("hi penny, how are you?")
+
+
+def test_secret_codes_in_hindi_and_hinglish_are_redacted():
+    for message in ["मेरा OTP 482913 है", "mera pin 1234 hai", "मेरा पिन 4321 है"]:
+        result = redact(message)
+        assert "<SECRET_CODE>" in result.text, message
+        assert not any(code in result.text for code in ("482913", "1234", "4321"))
+
+
+def test_amounts_without_a_code_word_are_not_treated_as_secrets():
+    assert "SECRET_CODE" not in redact("I paid 4500 rupees for the order").entity_counts
+
+
+def test_hinglish_words_are_not_mistaken_for_names():
+    for message in [
+        "mera card kaam nahi kar raha",
+        "home loan jaldi band karna hai",
+        "ATM se paise nahi nikle par account se kat gaye",
+    ]:
+        assert redact(message).text == message, message
+
+
+def test_real_names_in_hinglish_are_still_hidden():
+    result = redact("Rahul Sharma ne mujhe paise bheje")
+    assert "Rahul" not in result.text and "<PERSON>" in result.text

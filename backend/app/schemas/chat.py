@@ -4,6 +4,8 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.help import HelpCategorySummary, SourceOut
+
 
 class ChatKind(StrEnum):
     """What kind of message Penny received, which decides how she answers."""
@@ -27,5 +29,7 @@ class ChatResponse(BaseModel):
     reply: str
     kind: ChatKind
     suggest_ticket: bool = False  # show the "Raise a Ticket" button under the reply
+    sources: list[SourceOut] = []  # the policy pages Penny's answer was based on
+    help_topic: HelpCategorySummary | None = None  # "Read more" link to a Help Centre page
     run_id: str | None = None
     trace_id: str | None = None

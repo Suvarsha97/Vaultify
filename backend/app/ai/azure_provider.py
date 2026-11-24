@@ -24,6 +24,7 @@ class AzureProvider:
     # Recorded on every AI run, so results can be traced back to the exact prompts.
     prompt_version = prompts.TRIAGE_VERSION
     chat_prompt_version = prompts.CHAT_VERSION
+    understands_chat = True  # Penny asks gpt-4o what a message means (after the safety rules)
 
     def __init__(self, client: AzureOpenAI | None = None):
         settings = get_settings()
@@ -50,6 +51,12 @@ class AzureProvider:
 
     def chat_reply(self, turn: ChatTurn) -> ProviderResponse:
         return self._complete(prompts.chat_messages(turn), max_tokens=200, temperature=0.6)
+
+    def understand_chat(self, message: str) -> ProviderResponse:
+        """What a chat message is about: {"kind": ..., "intent": ...} as JSON."""
+        return self._complete(
+            prompts.understand_messages(message), max_tokens=60, temperature=0, json_mode=True
+        )
 
     # ---- one place that calls Azure and translates its errors ----
     def _complete(

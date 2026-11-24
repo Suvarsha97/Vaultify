@@ -1,4 +1,4 @@
-import { SendHorizontal, Ticket, X } from "lucide-react";
+import { BookOpen, FileText, SendHorizontal, Ticket, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client.js";
@@ -6,10 +6,10 @@ import penny from "../assets/penny.png";
 import { useAuth } from "../auth/AuthContext.jsx";
 
 const STARTERS = [
-  "How do I block my card?",
-  "ATM debited money but gave no cash",
-  "How do I download my statement?",
-  "Where is the nearest branch?",
+  "How do I activate my new card?",
+  "My UPI payment failed but money was deducted",
+  "What are the home loan interest rates?",
+  "How do I open a savings account?",
 ];
 
 /** Penny, bottom-right on customer and public pages.
@@ -77,8 +77,9 @@ export default function PennyLauncher() {
 
           <div className="penny-messages" ref={listRef} aria-live="polite">
             <div className="bubble bubble-penny">
-              Hi{firstName ? `, ${firstName}` : ""}! 👋 I&apos;m Penny. I can answer questions
-              about cards, accounts, loans and payments.
+              Hi{firstName ? `, ${firstName}` : ""}! 👋 I&apos;m Penny. Ask me anything about cards,
+              payments, accounts, loans, mortgages or investments. You can type in English or
+              Hinglish; I&apos;ll reply in English.
             </div>
             {messages.length === 0 && (
               <div className="penny-starters">
@@ -95,6 +96,18 @@ export default function PennyLauncher() {
                   m.kind === "sensitive" || m.error ? " bubble-warning" : ""}`}>
                   {m.text}
                 </div>
+                {m.sources?.length > 0 && (
+                  <p className="penny-source">
+                    <FileText size={13} aria-hidden="true" />
+                    Based on: {m.sources.map((s) => s.title).join(", ")} policy
+                  </p>
+                )}
+                {m.help_topic && (
+                  <Link to={`/help/${m.help_topic.id}`} className="penny-help-link"
+                    onClick={() => setOpen(false)}>
+                    <BookOpen size={14} aria-hidden="true" /> Read more: {m.help_topic.title} help
+                  </Link>
+                )}
                 {m.suggest_ticket && (
                   <Link to={ticketLink} className="btn btn-primary bubble-action"
                     onClick={() => setOpen(false)}>

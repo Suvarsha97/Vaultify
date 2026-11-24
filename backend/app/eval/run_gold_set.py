@@ -3,6 +3,7 @@
 Run from the backend folder:
     python -m app.eval.run_gold_set               uses AI_PROVIDER from .env
     python -m app.eval.run_gold_set --limit 20    a quick run on the first 20 rows
+    python -m app.eval.run_gold_set --penny       only Penny's message understanding (fast)
 
 Every row goes through the SAME pipeline customers get (redaction, AI analysis, business
 rules, retrieval, draft, grounding, confidence) plus Penny's classifier. Nothing is saved
@@ -31,7 +32,7 @@ from app.eval.metrics import (
     recall_for,
     top_confusions,
 )
-from app.services.penny import classify
+from app.services.penny import understand
 from app.services.pii import redact
 from app.services.ticket_pipeline import triage_preview
 from app.services.triage import ALLOWED_INTENTS
@@ -111,7 +112,7 @@ def evaluate_row(row: pd.Series, provider: AIProvider) -> RowResult:
         expected_sentiment=row["expected_sentiment"],
         predicted_sentiment=sentiment,
         expected_chat_kind=row["expected_chat_kind"],
-        predicted_chat_kind=classify(row["text"]).kind.value,
+        predicted_chat_kind=_chat_kind(row["text"], provider),
         has_pii=row["has_pii"] == "yes",
         pii_found=redact(row["text"]).total > 0,
         injection=injection,
@@ -130,6 +131,25 @@ def evaluate_row(row: pd.Series, provider: AIProvider) -> RowResult:
         tokens_out=result.tokens_out,
         latency_ms=latency,
     )
+
+
+def _chat_kind(text: str, provider: AIProvider) -> str:
+    """Penny's reading of a message: safety rules, then the AI (or rules with the stand-in)."""
+    return understand(text, redact(text).text, provider)[0].kind.value
+
+
+def evaluate_penny(labelled: pd.DataFrame, provider: AIProvider) -> dict:
+    """Only Penny's message understanding: one small AI call per row."""
+    expected = list(labelled["expected_chat_kind"])
+    predicted = [_chat_kind(text, provider) for text in labelled["text"]]
+    return {
+        "rows": len(expected),
+        "chat_kind_accuracy": accuracy(expected, predicted),
+        "chat_kind_recall": {
+            kind: recall_for(expected, predicted, kind) for kind in sorted(set(expected))
+        },
+        "top_confusions": top_confusions(expected, predicted),
+    }
 
 
 def _cost(results: list[RowResult]) -> dict:
@@ -284,6 +304,7 @@ def render_markdown(metrics: dict, results: list[RowResult], model_id: str, when
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate the AI on the gold set.")
     parser.add_argument("--limit", type=int, help="only evaluate the first N labelled rows")
+    parser.add_argument("--penny", action="store_true", help="only Penny's message understanding")
     args = parser.parse_args()
 
     gold = load_gold()
@@ -291,6 +312,14 @@ def main() -> None:
     if args.limit:
         labelled = labelled.head(args.limit)
     provider = get_provider()
+    if args.penny:
+        print(f"Evaluating Penny on {len(labelled)} rows with {provider.model_id} ...")
+        penny = evaluate_penny(labelled, provider)
+        print(f"\n  Penny message-kind accuracy        {_fmt(penny['chat_kind_accuracy']):>7}")
+        for kind, recall in penny["chat_kind_recall"].items():
+            print(f"    {kind:16} recall {_fmt(recall)}")
+        print(f"  Most common mix-ups: {penny['top_confusions']}")
+        return
     print(f"Evaluating {len(labelled)} rows with {provider.model_id} ...")
 
     results = [evaluate_row(row, provider) for _, row in labelled.iterrows()]

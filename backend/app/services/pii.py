@@ -6,6 +6,7 @@ shown in the UI, written to logs, or sent to the LLM.
     redact("My OTP is 482913")  ->  "My OTP is <SECRET_CODE>"
 """
 
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -115,6 +116,46 @@ def _known_name_recognizer(known_names: list[str]) -> PatternRecognizer:
     return PatternRecognizer(supported_entity="PERSON", deny_list=sorted(words))
 
 
+# The English language model sometimes tags everyday Hinglish words as names or places
+# ("mera card kaam nahi kar raha" -> "<PERSON> kaam <PERSON> raha"), which would hide the
+# customer's meaning from the AI. A name or place made ONLY of these words is not redacted.
+NOT_NAMES = frozenset(
+    """
+    mera meri mere mujhe mujhko main mai hum humara hamara apna apni apne aap aapka aapki tum
+    tera teri yeh ye woh wo ise use iska uska kya kyu kyun kaise kab kahan kitna kitne kitni
+    hai hain tha thi the ho hoga hogi hua hui hue gaya gayi gaye raha rahi rahe kar karo karna
+    karke kiya kiye kijiye karein krna kr nahi nahin na mat bhi aur ya par pe se ko ka ki ke
+    me mein tak liye wala wali wale abhi jaldi turant please plz pls ji sir madam bhai
+    paise paisa rupaye rupees rs kat kata kate bhejo bheja bheje nikle nikla nikali mila mili
+    band chalu khul khula khata khaata kaam bata batao chahiye sakta sakti sakte lena dena
+    card cards account atm upi otp pin cvv emi kyc loan home bank debit credit neft imps
+    """.split()
+)
+
+
+def _is_hinglish_only(span: str) -> bool:
+    words = re.findall(r"[a-z]+", re.sub(r"<[A-Z_]+>", " ", span).lower())  # skip placeholders
+    return bool(words) and all(word in NOT_NAMES for word in words)
+
+
+# Safety net for OTPs, PINs and CVVs in any language: a code word (English, or Hindi in
+# Devanagari) followed closely by 3 to 8 digits. Catches "मेरा OTP 482913 है" and
+# "mera pin 1234 hai", where the English language model's context check can miss them.
+SECRET_FALLBACK = re.compile(
+    r"((?:\b(?:otp|pin|cvv|cvc|passcode|password)\b|ओटीपी|पिन|पासवर्ड|कोड)[^\d<]{0,25})"
+    r"(\d{3,8})(?!\d)",
+    re.IGNORECASE,
+)
+
+
+def _redact_secret_codes(text: str, counts: Counter) -> str:
+    def replace(match: re.Match) -> str:
+        counts["SECRET_CODE"] += 1
+        return f"{match.group(1)}<SECRET_CODE>"
+
+    return SECRET_FALLBACK.sub(replace, text)
+
+
 def redact(text: str, known_names: list[str] | None = None) -> RedactionResult:
     """Replace personal and secret data with placeholders like <CREDIT_CARD>.
 
@@ -122,6 +163,10 @@ def redact(text: str, known_names: list[str] | None = None) -> RedactionResult:
     """
     if not text or not text.strip():
         return RedactionResult(text=text)
+
+    # Codes first, so the language model cannot swallow them into a wrong entity type.
+    counts: Counter = Counter()
+    text = _redact_secret_codes(text, counts)
 
     analyzer, anonymizer = _engines()
     findings = analyzer.analyze(
@@ -132,19 +177,25 @@ def redact(text: str, known_names: list[str] | None = None) -> RedactionResult:
         allow_list=ALLOW_LIST,
         ad_hoc_recognizers=[_known_name_recognizer(known_names)] if known_names else None,
     )
-    if not findings:
-        return RedactionResult(text=text)
-
-    operators = {
-        entity: OperatorConfig("replace", {"new_value": f"<{DISPLAY_NAME.get(entity, entity)}>"})
-        for entity in ENTITIES
-    }
-    anonymized = anonymizer.anonymize(text=text, analyzer_results=findings, operators=operators)
-
-    counts = Counter(
-        DISPLAY_NAME.get(item.entity_type, item.entity_type) for item in anonymized.items
-    )
-    return RedactionResult(text=anonymized.text, entity_counts=dict(counts))
+    findings = [
+        f
+        for f in findings
+        if f.entity_type not in ("PERSON", "LOCATION")
+        or not _is_hinglish_only(text[f.start : f.end])
+    ]
+    if findings:
+        operators = {
+            entity: OperatorConfig(
+                "replace", {"new_value": f"<{DISPLAY_NAME.get(entity, entity)}>"}
+            )
+            for entity in ENTITIES
+        }
+        anonymized = anonymizer.anonymize(text=text, analyzer_results=findings, operators=operators)
+        text = anonymized.text
+        counts.update(
+            DISPLAY_NAME.get(item.entity_type, item.entity_type) for item in anonymized.items
+        )
+    return RedactionResult(text=text, entity_counts=dict(counts))
 
 
 def contains_secret(text: str) -> bool:

@@ -1,6 +1,9 @@
 """Penny, the customer chat assistant.
 
-Every message is first CLASSIFIED by fixed rules (no AI), then answered:
+Every message is first checked by fixed SAFETY rules (no AI): an OTP, card number or insult
+never reaches the AI. Then gpt-4o works out what the message means (any phrasing or typos)
+and Penny answers in English; with the stand-in AI, or if that call fails, fixed rules
+decide instead:
 
     sensitive  OTP, PIN, card or account number shared  -> fixed safety warning (no AI)
     abusive    insult aimed at Penny                    -> calm fixed reply (no AI)
@@ -13,6 +16,7 @@ Every message is first CLASSIFIED by fixed rules (no AI), then answered:
 Penny never creates tickets herself: she only suggests the Raise a Ticket button.
 """
 
+import json
 import re
 from dataclasses import dataclass
 
@@ -24,9 +28,11 @@ from app.ai.provider import CUSTOMER_PLACEHOLDER, AIError, AIProvider, ChatTurn,
 from app.ai.retrieval import get_retriever
 from app.db.enums import ErrorCategory, Priority, RunStatus, RunType
 from app.schemas.chat import ChatKind, ChatResponse
+from app.schemas.help import SourceOut
+from app.services.help_center import topic_for_intent
 from app.services.pii import contains_secret, redact
 from app.services.run_recorder import RunRecorder
-from app.services.triage import INTENT_RULES
+from app.services.triage import ALLOWED_INTENTS, INTENT_RULES
 
 CHAT_PROMPT_VERSION = "chat-v1"
 MIN_ANSWER_SCORE = 0.6  # policy match needed before Penny answers a question herself
@@ -99,6 +105,41 @@ def classify(text: str) -> Classification:
     return Classification(ChatKind.OFF_TOPIC)
 
 
+# Kinds the AI may choose; the safety kinds (sensitive, abusive) only ever come from rules.
+AI_KINDS = {
+    ChatKind.ANSWERED,
+    ChatKind.COMPLAINT,
+    ChatKind.SMALL_TALK,
+    ChatKind.OFF_TOPIC,
+    ChatKind.FALLBACK,
+}
+
+
+def understand(
+    raw: str, clean: str, provider: AIProvider
+) -> tuple[Classification, tuple[int | None, int | None]]:
+    """Safety rules first; then the AI's reading of the redacted message, if it can.
+
+    Returns the classification and the AI's token counts (None when no AI call was made).
+    """
+    rules = classify(raw)  # the raw text is needed to spot an OTP or card number
+    if rules.kind in (ChatKind.SENSITIVE, ChatKind.ABUSIVE):
+        return rules, (None, None)  # never sent to the AI
+    if not getattr(provider, "understands_chat", False):
+        return rules, (None, None)  # the stand-in AI: fixed rules only
+    try:
+        response = provider.understand_chat(clean)
+        data = json.loads(response.content)
+        kind = ChatKind(data.get("kind"))
+        if kind not in AI_KINDS:
+            raise ValueError(kind)
+    except Exception:  # AI unavailable or unclear answer: the fixed rules decide
+        return rules, (None, None)
+    intent = data.get("intent")
+    intent = intent if intent in ALLOWED_INTENTS and intent != "other" else None
+    return Classification(kind, intent), (response.tokens_in, response.tokens_out)
+
+
 def reply(
     db: Session, message: str, first_name: str | None, provider: AIProvider | None = None
 ) -> ChatResponse:
@@ -118,16 +159,17 @@ def reply(
         clean = redact(message, known_names=[first_name] if first_name else None).text
 
     with recorder.span("message_classification"):
-        result = classify(message)  # the raw text is needed to spot an OTP or card number
+        result, tokens = understand(message, clean, provider)
+        recorder.add_tokens(*tokens)
     kind = result.kind
+    passages: list[PolicyPassage] = []
 
     if kind == ChatKind.SENSITIVE:
         text = SENSITIVE_REPLY
     elif kind == ChatKind.ABUSIVE:
         text = ABUSIVE_REPLY
     else:
-        passages: list[PolicyPassage] = []
-        if result.intent:
+        if kind in (ChatKind.ANSWERED, ChatKind.COMPLAINT):
             with recorder.span("retrieval"):
                 found = get_retriever().search_policy(clean, result.intent, k=2)
             passages = [
@@ -145,9 +187,11 @@ def reply(
                 text = CITATION.sub("", response.content).strip()
                 text = text.replace(CUSTOMER_PLACEHOLDER, first_name or "there")
         except AIError as failure:
-            error, kind, text = failure.category, ChatKind.FALLBACK, UNAVAILABLE_REPLY
+            error, kind = failure.category, ChatKind.FALLBACK
+            text, passages = UNAVAILABLE_REPLY, []
         except Exception:
-            error, kind, text = ErrorCategory.UNKNOWN, ChatKind.FALLBACK, UNAVAILABLE_REPLY
+            error, kind = ErrorCategory.UNKNOWN, ChatKind.FALLBACK
+            text, passages = UNAVAILABLE_REPLY, []
 
     run = recorder.build_run(
         ticket_id=None,
@@ -157,10 +201,15 @@ def reply(
     db.add(run)
     db.commit()
 
+    answered_from_policy = kind in (ChatKind.ANSWERED, ChatKind.COMPLAINT)
     return ChatResponse(
         reply=text,
         kind=kind,
         suggest_ticket=kind in (ChatKind.COMPLAINT, ChatKind.FALLBACK, ChatKind.SENSITIVE),
+        sources=[SourceOut(id=p.doc_id, title=p.title) for p in passages]
+        if answered_from_policy
+        else [],
+        help_topic=topic_for_intent(result.intent) if answered_from_policy else None,
         run_id=str(run.run_id),
         trace_id=run.trace_id,
     )
