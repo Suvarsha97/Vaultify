@@ -27,8 +27,7 @@ export default function ServiceGrid({ compact = false }) {
             <h3>{category.title}</h3>
             <p>{category.tagline}</p>
             <span className="help-card-link">
-              {compact ? "Explore" : `${category.faq_count} answers`}{" "}
-              <ArrowRight size={16} aria-hidden="true" />
+              Explore <ArrowRight size={16} aria-hidden="true" />
             </span>
           </Link>
         );

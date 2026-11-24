@@ -3,7 +3,6 @@ import {
   CircleAlert,
   ClipboardList,
   MessageCircle,
-  ShieldCheck,
   Ticket,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -73,7 +72,7 @@ export default function CustomerHome() {
         </Link>
       </section>
 
-      <section className="home-overview">
+      <section className="home-overview home-overview-single">
         <div className="card home-tickets" aria-labelledby="home-tickets-title">
           <div className="home-panel-head">
             <h2 id="home-tickets-title">Your tickets</h2>
@@ -102,17 +101,6 @@ export default function CustomerHome() {
               </li>
             ))}
           </ul>
-        </div>
-
-        <div className="card home-safety" aria-labelledby="home-safety-title">
-          <span className="home-safety-icon"><ShieldCheck size={26} aria-hidden="true" /></span>
-          <h2 id="home-safety-title">Stay safe</h2>
-          <ul>
-            <li>Vaultify never asks for your OTP, PIN, CVV or password.</li>
-            <li>Lost your card? Block it in the app, or call 1800-000-1234 (24x7).</li>
-            <li>Report fraud within 3 working days for full protection.</li>
-          </ul>
-          <Link to="/help/security">Security &amp; Fraud help <ArrowRight size={15} /></Link>
         </div>
       </section>
 

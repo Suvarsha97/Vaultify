@@ -5,7 +5,6 @@ import { api } from "../api/client.js";
 import Logo from "../components/Logo.jsx";
 import MobileMenu from "../components/MobileMenu.jsx";
 import PennyLauncher from "../components/PennyLauncher.jsx";
-import SiteFooter from "../components/SiteFooter.jsx";
 import UserMenu from "../components/UserMenu.jsx";
 import { openPenny } from "../helpCategories.js";
 
@@ -15,7 +14,7 @@ const links = [
   { to: "/my-tickets", label: "My Tickets", icon: Ticket },
 ];
 
-/** The signed-in customer area: main menu, Penny, ticket alerts and the footer. */
+/** The signed-in customer area: main menu, Penny and ticket alerts. */
 export default function CustomerLayout() {
   const location = useLocation();
   const [waiting, setWaiting] = useState(0);
@@ -78,7 +77,6 @@ export default function CustomerLayout() {
       <main className="app-main">
         <Outlet />
       </main>
-      <SiteFooter />
       <PennyLauncher />
     </div>
   );
