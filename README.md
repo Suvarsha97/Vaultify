@@ -2,14 +2,14 @@
 
 [![CI](https://github.com/Suvarsha97/Vaultify/actions/workflows/ci.yml/badge.svg)](https://github.com/Suvarsha97/Vaultify/actions/workflows/ci.yml)
 
-**AI-powered banking support ticket triage, with a human in the loop.**
+**AI-powered banking support, with a human in the loop.**
 
-Vaultify is a fictional retail bank. Its customers raise support tickets or chat with
-**Penny**, the bank's assistant (*"Making banking feel easy."*). For every ticket, the AI
-classifies the problem, business rules set the priority, and the AI summarises the issue and
-drafts a reply grounded in the bank's own policy pages. **A support agent reviews, edits and
-approves every reply before the customer sees it.** Every AI call is traced, logged and
-measured.
+Vaultify is a fictional retail bank. Its customers explore banking services in the **Help
+Centre**, chat with **Penny**, the bank's AI assistant (*"Making banking feel easy."*), or raise
+support tickets. For every ticket, the AI classifies the problem, business rules set the
+priority, and the AI summarises the issue and drafts a reply grounded in the bank's own policy
+pages. **A support agent reviews, edits and approves every reply before the customer sees it.**
+Every AI call is traced, logged and measured.
 
 > All data in this project is synthetic. Vaultify, its customers, policies, phone numbers and
 > addresses are fictional demo values.
@@ -45,94 +45,26 @@ Built as a 4-day applied-AI capstone by **Suvarsha** and **Shruti**.
   characters, not the person's name or email, not a common password.
 - **Email verification**: sign-up emails a 6-digit code; the account only works once the code
   is entered. A second sign-up with the same email shows "Already registered".
-- **Email notifications**: a welcome email, "we've received your ticket", status updates to
-  the customer, and "new ticket" / "customer replied" emails to the support team. Emails
-  carry no sensitive details, only the ticket ID, status and a link to sign in.
+- **Forgot password**: a secure, single-use reset link by email, valid for 30 minutes. The
+  answer is the same whether or not an account exists, so nothing reveals who is registered.
+- **Email notifications**: welcome, "we've received your ticket", status updates to the
+  customer, and "new ticket" / "customer replied" emails to the support team. Emails carry no
+  sensitive details, only the ticket ID, status and a link to sign in.
 
-### Customer portal
+### Help Centre
 
-- **Raise a ticket**: choose a product, write a subject and a description (up to 500 characters).
-- **My Tickets**: follow each ticket's status: *In Progress*, *Action Required*, *Resolved*, *Closed*.
-- **Provide additional information** when an agent asks for it, with uploads (PNG, JPG, PDF,
-  MP4, up to 50 MB each).
-- **Penny**, the chat assistant: answers everyday banking questions from the policy pages,
-  handles small talk warmly, warns customers who share an OTP or card number, and suggests
-  raising a ticket when a person needs to look at the account.
+- **7 banking categories**, each with its own colour and page: Cards, Payments, Accounts,
+  Loans, Mortgages, Investments, and Security & Fraud.
+- Each page explains **what Vaultify offers**, lists **clickable FAQs** with a search box,
+  and ends with **"Still have a query?"**: Chat with Penny, or **Raise a Ticket** with the
+  product already selected.
+- Every FAQ answer names the **policy pages it comes from**; loading fails if a page does not
+  exist, so the Help Centre, Penny and the AI drafts never contradict each other.
 
-Customers never see priorities, AI analysis or unapproved drafts: only the reply an agent approved.
+### Penny, the AI assistant
 
-### Support Agent Portal
-
-- **Dashboard**: ticket totals, pending reviews, average review time, and live AI alerts.
-- **Ticket queue**: P1 first, filter by priority, search by ticket ID, customer or subject.
-- **Review screen**: the AI summary, intent, sentiment, confidence with its reasons, the
-  priority decision (AI suggestion vs. final rule), the policy sources used, and an editable
-  draft. Tabs for customer details, attachments, history and audit, and the AI trace.
-- **Actions**: approve and send, reject, escalate (optionally changing the priority, with a
-  reason), request more information, close, ask the AI for a redraft.
-- **Feedback** on every AI run, and **knowledge-base suggestions** that only an admin can promote.
-
-### Observability
-
-- **Dashboard**: AI runs, error rate, p50 and p95 latency, slow calls, error rate and p95 by
-  model and run type, agent feedback, and charts over time.
-- **Alerts** when 3 of the last 10 AI calls fail, or when a call is slower than 8 seconds.
-- **Trace Explorer**: paste the trace ID from any API response or log line and see every
-  stage of that AI run, with its timing and any error.
-
----
-
-## Architecture
-
-```mermaid
-flowchart LR
-    C[Customer browser] -->|HTTPS + JWT| FE[React app<br/>nginx]
-    A[Agent browser] --> FE
-    FE -->|JSON API| BE[FastAPI backend]
-    BE --> DB[(PostgreSQL)]
-    BE --> AI[Azure OpenAI<br/>gpt-4o + embeddings]
-    BE --> KB[Policy pages<br/>18 x KB-POL]
-    BE --> MAIL[Gmail SMTP<br/>notifications]
-```
-
-### The ticket pipeline
-
-Every ticket goes through the same nine timed stages, all linked by one trace ID:
-
-```
-input_validation → pii_redaction → llm_analysis → business_rules → retrieval
-                 → draft_generation → grounding_check → confidence → save_ticket
-```
-
-| Stage | What happens |
-|---|---|
-| **PII redaction** | Card, account, Aadhaar, PAN and phone numbers, OTPs, PINs, emails and names are replaced (e.g. `<SECRET_CODE>`) **before** the AI sees the text. The raw text is stored once and never shown, logged or sent to the AI |
-| **LLM analysis** | gpt-4o returns intent (23 options), sentiment, summary, recommended action and a *suggested* priority as JSON, validated against a strict schema |
-| **Business rules** | The final priority comes from the rules, not the AI. If they disagree, the override is recorded |
-| **Retrieval** | Meaning-based search over the policy pages with Azure embeddings (`text-embedding-3-small`); keyword search is the automatic fallback |
-| **Draft and grounding** | A reply that may only use facts from the retrieved policy pages. A grounding check rejects drafts with uncited pages or numbers that are not in the policy |
-| **Confidence** | High, medium or low, with reasons. Low confidence or any AI failure gives a safe acknowledgement instead of a factual draft, and the ticket goes to manual triage |
-
-**If the AI fails** (timeout, quota, content filter, invalid output), the ticket is still
-saved, the customer still gets a ticket ID, the failure is recorded, and an agent handles it
-manually.
-
-### Tech stack
-
-| Layer | Technology |
-|---|---|
-| Frontend | React 19 (Vite), React Router, Recharts, lucide-react, plain CSS |
-| Backend | Python, FastAPI, Pydantic, SQLAlchemy 2 |
-| Database | PostgreSQL 16 |
-| AI | Azure OpenAI gpt-4o and text-embedding-3-small (pluggable provider; a rule-based stand-in is used for tests and as a fallback) |
-| PII | Microsoft Presidio with spaCy, plus custom Indian patterns (Aadhaar, PAN, mobile numbers) |
-| Auth | JWT (HS256), bcrypt password hashing, email verification, separate customer and staff logins, roles agent / lead / admin |
-| Email | Gmail SMTP with an App Password (or an outbox folder in development) |
-| Observability | Trace ID per request (`X-Trace-Id`), structured JSON logs, AI runs and stage timings in PostgreSQL |
-| DevOps | Docker Compose, GitHub Actions (lint, tests, frontend build, image build) |
-
----
-
+- **Safety rules first, then gpt-4o.** OTPs, card numbers and abuse are handled by fixed rules
+  and never reach the AI. Every other message
 ## Quick start with Docker
 
 Requires **Docker Desktop** (running) and the local **PostgreSQL 16** with the `vaultify`
@@ -151,15 +83,13 @@ The first build takes a few minutes; later starts take seconds. Then open:
 
 Docker runs the web app and the API; the data lives in the PostgreSQL already running on
 this computer (port 5432). The app, pgAdmin and local development therefore share **one
-database**: an account created at `localhost:8080` appears straight away in pgAdmin. If the
-database is empty, the demo data is loaded on the first start.
+database**. If the database is empty, the demo data is loaded on the first start.
 
 | Command (from the repository root) | Does |
 |---|---|
 | `docker compose up -d` | Start in the background |
 | `docker compose logs -f backend` | Follow the API logs |
 | `docker compose down` | Stop (data is kept) |
-| `python -m app.db.seed` (from `backend`) | Reset the database to the demo data |
 
 Docker reads the Azure and email settings from the same `.env` as local development.
 
@@ -187,7 +117,7 @@ python -m venv .venv
 pip install -r backend\requirements.txt
 copy .env.example .env          # then edit .env (see Configuration)
 cd backend
-python -m app.db.seed           # create the tables and load the demo data
+python -m app.db.seed           # create the tables and load the demo data (empty database only)
 python -m app.ai.check_azure    # check the Azure OpenAI settings
 python -m app.ai.build_index    # build the policy search index (once, and after policy edits)
 uvicorn app.main:app --reload   # http://localhost:8000/docs
@@ -206,13 +136,15 @@ npm run dev                     # http://localhost:5173
 
 | Command | Does |
 |---|---|
-| `python -m app.db.seed` | Reset the database to the demo data |
+| `python -m app.db.seed` | Load the demo data into an **empty** database (never touches existing data) |
+| `python -m app.db.seed --reset` | **Delete everything** and reload the demo data |
+| `python -m app.db.init_db` | Create any missing tables (existing data is untouched) |
 | `python -m app.ai.check_azure` | Test the Azure chat, JSON and embedding calls |
 | `python -m app.ai.build_index` | Build the policy search index and check sample questions |
 | `python -m app.services.try_pipeline "Subject" "Description" --product payments --provider azure` | Run one ticket through the pipeline and print every stage (nothing saved) |
-| `python -m app.data.prepare_bitext` | Download and prepare the Bitext dataset (needed only for data work) |
-| `python -m app.data.gold_set --check` | Validate the gold set |
 | `python -m app.eval.run_gold_set` | Evaluate the AI on the gold set |
+| `python -m app.eval.run_gold_set --penny` | Evaluate only Penny's message understanding (fast) |
+| `python -m app.data.gold_set --check` | Validate the gold set |
 
 ---
 
@@ -230,7 +162,7 @@ Every demo account uses the password **`Vaultify@123`**.
 
 The staff addresses are set in `AGENTS` in `backend/app/db/seed.py`; the team replaces them
 with their own Gmail addresses so that staff notifications reach them. Demo customers
-(`….demo@gmail.com`) never receive real emails: their messages go to the outbox folder.
+(`*.demo@gmail.com`) never receive real emails: their messages go to the outbox folder.
 
 The seed includes 20 tickets in every status, AI runs with planted failures and slow calls
 (so the observability alerts have something to show), feedback, an audit trail and KB suggestions.
@@ -244,7 +176,7 @@ Settings are read from `.env` in the repository root (copy `.env.example`). Neve
 | Variable | Default | Purpose |
 |---|---|---|
 | `DATABASE_URL` | `postgresql+psycopg://vaultify:vaultify@localhost:5432/vaultify` | PostgreSQL connection |
-| `JWT_SECRET` | *(set your own)* | Signs login tokens. Generate one: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+| `JWT_SECRET` | *(set your own)* | Signs login tokens and reset links. Generate one: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `JWT_EXPIRE_MINUTES` | `120` | Login lifetime |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | The only browser origin allowed to call the API (CORS) |
 | `ALLOWED_EMAIL_DOMAINS` | `gmail.com` | Email domains allowed for accounts (comma-separated) |
@@ -260,6 +192,7 @@ Settings are read from `.env` in the repository root (copy `.env.example`). Neve
 | `EMAIL_MODE` | `console` | `console` (save emails to `data/outbox`) or `smtp` (really send) |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | | The sending Gmail address and its App Password |
 | `EMAIL_FROM_NAME` | `Vaultify Support` | Sender name shown to recipients |
+| `APP_BASE_URL` | `http://localhost:5173` | Links in emails (Docker uses `http://localhost:8080`) |
 | `UPLOAD_DIR`, `MAX_UPLOAD_MB` | `data/uploads`, `50` | Attachment storage |
 | `LOG_LEVEL` | `INFO` | Logging level |
 
@@ -271,36 +204,38 @@ The frontend has one setting, `VITE_API_BASE_URL` in `frontend/.env` (default `h
 
 ```
 Vaultify/
-├── backend/
-│   ├── app/
-│   │   ├── api/          HTTP routes: auth, tickets, agent, observability, chat, health
-│   │   ├── ai/           Azure and stand-in providers, prompts, embeddings, policy index, grounding
-│   │   ├── core/         settings, security (JWT, bcrypt), password rules, JSON logging, trace IDs
-│   │   ├── data/         Bitext preparation, gold set tools
-│   │   ├── db/           models (10 tables), enums, session, seed
-│   │   ├── eval/         gold-set evaluation: metrics and runner
-│   │   ├── schemas/      request and response shapes (Pydantic)
-│   │   └── services/     ticket pipeline, Penny, PII redaction, rules, workflow, email, storage
-│   ├── tests/            pytest suite
-│   └── Dockerfile
-├── frontend/
-│   ├── src/
-│   │   ├── api/          the single API client
-│   │   ├── auth/         sign-in state and route guards
-│   │   ├── layouts/      public, customer and agent layouts
-│   │   ├── pages/        public, customer and agent screens
-│   │   ├── components/   shared UI, Penny, dialogs
-│   │   └── styles/       design tokens and CSS
-│   ├── Dockerfile
-│   └── nginx.conf
-├── data/
-│   ├── policy_kb/        18 Vaultify policy pages (the only source of facts for the AI)
-│   ├── gold/             gold evaluation set (130 labelled rows) and labelling guide
-│   ├── indexes/          policy search index (generated, not committed)
-│   └── raw, processed/   Bitext dataset (generated, not committed)
-├── docs/evaluation/      evaluation reports
-├── docker-compose.yml
-└── .github/workflows/ci.yml
+|-- backend/
+|   |-- app/
+|   |   |-- api/          HTTP routes: auth, tickets, agent, observability, chat, help, health
+|   |   |-- ai/           Azure and stand-in providers, prompts, embeddings, policy index, grounding
+|   |   |-- core/         settings, security (JWT, bcrypt), password rules, JSON logging, trace IDs
+|   |   |-- data/         Bitext preparation, gold set tools
+|   |   |-- db/           models (11 tables), enums, session, seed
+|   |   |-- eval/         gold-set evaluation: metrics and runner
+|   |   |-- schemas/      request and response shapes (Pydantic)
+|   |   `-- services/     ticket pipeline, Penny, Help Centre, PII redaction, rules, workflow,
+|   |                     email, password reset, storage
+|   |-- tests/            pytest suite
+|   `-- Dockerfile
+|-- frontend/
+|   |-- src/
+|   |   |-- api/          the single API client
+|   |   |-- auth/         sign-in state and route guards
+|   |   |-- layouts/      public, customer, agent and adaptive layouts
+|   |   |-- pages/        public, customer, help and agent screens
+|   |   |-- components/   shared UI, Penny, service grid, menus, footer, dialogs
+|   |   `-- styles/       design tokens and CSS
+|   |-- Dockerfile
+|   `-- nginx.conf
+|-- data/
+|   |-- policy_kb/        24 Vaultify policy pages (the only source of facts for the AI)
+|   |-- help_center/      7 Help Centre categories (services and FAQs, each citing policy pages)
+|   |-- gold/             gold evaluation set (130 labelled rows) and labelling guide
+|   |-- indexes/          policy search index (generated, not committed)
+|   `-- raw, processed/   Bitext dataset (generated, not committed)
+|-- docs/evaluation/      evaluation reports
+|-- docker-compose.yml
+`-- .github/workflows/ci.yml
 ```
 
 ---
@@ -310,16 +245,17 @@ Vaultify/
 ```powershell
 cd backend
 ruff check .      # lint
-pytest -q         # about 239 tests
+pytest -q         # about 277 tests
 ```
 
-Tests cover the schemas, business rules, workflow transitions, PII redaction, the policy KB,
-the ticket pipeline (including every AI failure mode), the Azure provider and embedding
-search (with stand-in clients), sign-up, verification and email notifications, all API
-endpoints, Penny, the evaluation metrics, and access control. Database tests run inside a
-transaction that is rolled back, so the demo data is never changed. **Tests always use the
-stand-in AI and an email outbox, even when `.env` says `AI_PROVIDER=azure`: they never call
-a paid service or send a real email.**
+Tests cover the schemas, business rules, workflow transitions (including Rejected and
+Escalated), PII redaction (including Hindi and Hinglish), the policy KB and Help Centre, the
+ticket pipeline (including every AI failure mode), the Azure provider and embedding search
+(with stand-in clients), sign-up, verification, password reset and email notifications, all
+API endpoints, Penny (with and without AI understanding), the evaluation metrics, and access
+control. Database tests run inside a transaction that is rolled back, so the demo data is never
+changed. **Tests always use the stand-in AI and an email outbox, even when `.env` says
+`AI_PROVIDER=azure`: they never call a paid service or send a real email.**
 
 **GitHub Actions** runs on every push: backend lint and tests against a real PostgreSQL 16,
 the frontend build, and the Docker image build.
@@ -378,9 +314,9 @@ run are in `docs/evaluation/`.
   messages to manual handling, so this counts as an error in the table.
 - **Penny: safety rules first, then gpt-4o.** OTPs, card numbers and abuse are always
   handled by fixed rules and never reach the AI (100% on those categories). Every other
-  message is understood by gpt-4o (`chat-azure-v2`), which raised Penny's accuracy from
-  0.546 to 0.877 (measured with `python -m app.eval.run_gold_set --penny`). The keyword
-  rules had treated 35 banking questions as "off topic"; gpt-4o fixed all but one.
+  message is understood by gpt-4o, which raised Penny's accuracy from 0.546 to 0.877
+  (measured with `python -m app.eval.run_gold_set --penny`). The keyword rules had treated
+  35 banking questions as "off topic"; gpt-4o fixed all but one.
 
 ### Drafts, reliability and cost (gpt-4o, prompt v2, 130 rows)
 
@@ -417,15 +353,16 @@ signed off by the team; the `labeled_by` column records this.
 
 | Risk | How Vaultify handles it |
 |---|---|
-| Personal data reaching the AI or logs | Presidio + custom patterns redact before the AI; the model never sees customer names (it writes a placeholder the app fills in); logs use an allow-list of safe fields; raw text is stored once and never displayed |
-| Invented facts ("hallucination") | Drafts may only use retrieved policy passages; the grounding check rejects uncited pages and unknown numbers; low confidence falls back to a safe acknowledgement |
-| Wrong or harmful replies reaching customers | **No reply is sent automatically.** An agent approves every reply; edits are audited |
+| Personal data reaching the AI or logs | Presidio + custom patterns redact before the AI (OTPs and PINs in any language, names in introductions); the model never sees customer names; logs use an allow-list of safe fields; raw text is stored once and never displayed |
+| Invented facts ("hallucination") | Drafts and Penny's answers may only use retrieved policy passages; the grounding check rejects uncited pages and unknown numbers; low confidence falls back to a safe acknowledgement |
+| Wrong or harmful replies reaching customers | **No ticket reply is sent automatically.** An agent approves every reply; edits are audited |
 | Prompt injection | Customer text is marked as data in every prompt; priority is decided by rules; AI output must match a strict schema; Azure's content filter adds a second layer |
 | AI outage | Tickets are always saved; failures are categorised, traced and alerted on; embedding search falls back to keywords; Penny falls back politely |
-| Unsafe chat messages | Penny's classification uses fixed rules, not the AI; OTP or card numbers trigger a fixed safety warning; abusive messages get a calm fixed reply |
-| Account security | Gmail-only accounts, strong-password rules, email verification with hashed, expiring codes, bcrypt password hashes |
+| Unsafe chat messages | Penny's safety rules run before the AI: OTP or card numbers get a fixed warning, abuse a calm fixed reply; the AI may never overrule them |
+| Account security | Gmail-only accounts, strong-password rules, email verification and password-reset links with hashed, expiring, single-use tokens; login errors never reveal whether an account exists |
+| Data loss | The seed never deletes existing data without an explicit `--reset`; new tables are added without touching old ones |
 | Emails | Notifications carry no sensitive details; demo accounts never receive real email; sending failures never break the app |
-| Knowledge base drift | Agents can only *suggest* KB changes; only an admin can promote them |
+| Knowledge base drift | The Help Centre and Penny use the same policy pages; agents can only *suggest* KB changes; only an admin can promote them |
 | Accountability | Append-only audit trail of every AI and human action; every AI output shows its run ID, trace ID and prompt version |
 
 ---
@@ -436,20 +373,20 @@ signed off by the team; the `labeled_by` column records this.
    with a recorded reason. Banking priority must be predictable and explainable.
 2. **Human in the loop for every reply.** The AI drafts, people decide.
 3. **Pluggable AI provider.** Azure OpenAI and the rule-based stand-in implement the same
-   interface (`analyze_ticket`, `draft_reply`, `chat_reply`). Switching is one setting, and
-   the stand-in keeps tests free, fast and able to simulate failures.
-4. **Policy wins over everything.** Only the 18 Vaultify policy pages are a source of facts.
-   Bitext supplies realistic customer language, never facts.
-5. **Failures never lose a ticket.**
-6. **Separate customer and staff logins**, with role-based access (agent, lead, admin).
-7. **Customers and agents see different status labels** for the same ticket
-   (e.g. *Action Required* vs. *Awaiting Customer*).
-8. **Observability in the database.** AI runs and stage timings are stored in PostgreSQL, so
+   interface. Switching is one setting, and the stand-in keeps tests free, fast and able to
+   simulate failures.
+4. **One source of truth.** Only the 24 Vaultify policy pages are a source of facts, for the
+   AI drafts, Penny and the Help Centre. Bitext supplies realistic customer language, never facts.
+5. **Safety rules before the AI.** Anything that must never go wrong (OTPs, card numbers,
+   abuse, the final priority) is decided by fixed rules, not by the model.
+6. **Failures never lose a ticket.**
+7. **Reject is a decision.** A rejected ticket shows "Rejected" everywhere, with the agent's
+   reason for the customer; it can only be closed afterwards.
+8. **Separate customer and staff logins**, with role-based access (agent, lead, admin).
+9. **Observability in the database.** AI runs and stage timings are stored in PostgreSQL, so
    every dashboard number can be checked with plain SQL.
-9. **Versioned prompts.** Every AI run records the prompt version, so changes such as
-   v1 → v2 can be compared.
-10. **Fixed random seeds** for the demo data, the Bitext sample and the gold set, so every
-    laptop gets the same results.
+10. **Versioned prompts.** Every AI run records the prompt version, so changes such as
+    v1 to v2 can be compared.
 11. **One shared PostgreSQL.** Development mode and Docker use the same local database on
     port 5432, so pgAdmin shows everything.
 
@@ -461,22 +398,25 @@ signed off by the team; the `labeled_by` column records this.
   on Hugging Face: synthetic customer-support messages. After removing duplicates and
   test/train overlap: 15,000 training rows (sampled with seed 42) and 3,918 test rows. Used for
   realistic customer language and the gold set. See the dataset card for its licence.
-- **Vaultify policy pages** (`data/policy_kb/`): 18 fictional policies written for this
-  project (ATM, cards, fraud, transfers, loans, mortgages, fees, security, accounts, contact).
+- **Vaultify policy pages** (`data/policy_kb/`): 24 fictional policies written for this
+  project (ATM, cards, card activation and limits, fraud, disputes, transfers, payments and
+  limits, accounts, statements, KYC, net banking login, loans, mortgages, investments, fees,
+  security, contact).
+- **Help Centre** (`data/help_center/`): 7 categories of services and FAQs, each answer citing
+  the policy pages it comes from.
 
 ---
 
 ## Limitations and next steps
 
-- **Penny replies in English only.** She understands Hinglish, and the privacy filter
-  catches OTPs in any language, but replies in Hindi and Hinglish are future work.
+- **Penny has no conversation memory.** Each message is answered on its own, so follow-ups
+  must be clear on their own ("but I want 1 crore" alone loses its context).
+- **Penny replies in English only.** She understands Hinglish, and the privacy filter catches
+  OTPs in any language, but replies in Hindi and Hinglish, and a multilingual name detector,
+  are future work.
 - **13% of gpt-4o drafts fail the grounding check.** They are safely replaced, but a stricter
   draft prompt would give agents more ready-to-use drafts.
-- **No Bitext example index.** Drafts rely on policy pages only; showing the model example
-  replies from Bitext was planned but not built.
-- **Language.** gpt-4o handles Hinglish in tickets, but the project was scoped and
-  evaluated for English.
-- **No password reset by email**; the sign-in page points to the helpline.
+- **No Bitext example index.** Drafts rely on policy pages only.
 - **Uploads are stored on local disk**; production would use object storage with virus scanning.
 - **Runs locally with Docker**; a cloud deployment (e.g. Azure Container Apps with Azure
   Database for PostgreSQL) is not included.
