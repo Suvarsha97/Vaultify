@@ -22,6 +22,15 @@ faqs:
   - question: How do I open an account?
     answer: Open the app and choose Open an account. It takes about 10 minutes with your Aadhaar number, PAN card and a video KYC call.
     sources: [KB-POL-ACC-04]
+  - question: Can I have more than one savings account?
+    answer: Yes. You can hold more than one Vaultify savings account, and each has its own account number and nominee.
+    sources: [KB-POL-ACC-04]
+  - question: How do I open a current account for my business?
+    answer: Visit a branch with your KYC documents and proof of your business, such as a GST registration or a shop and establishment certificate. A Current account has a minimum average monthly balance of Rs 25,000.
+    sources: [KB-POL-ACC-04]
+  - question: I forgot my net banking password. How do I reset it?
+    answer: Choose Forgot password on the sign-in page, enter your customer ID, and verify with the OTP sent to your registered mobile number and your debit card's expiry date. After 3 wrong attempts, access is locked for 24 hours unless you reset the password.
+    sources: [KB-POL-ACC-05]
   - question: How much interest does my savings account earn?
     answer: 3% per year on balances up to Rs 1 lakh and 3.5% per year above Rs 1 lakh, credited every quarter.
     sources: [KB-POL-ACC-04]

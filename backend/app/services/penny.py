@@ -7,10 +7,10 @@ decide instead:
 
     sensitive  OTP, PIN, card or account number shared  -> fixed safety warning (no AI)
     abusive    insult aimed at Penny                    -> calm fixed reply (no AI)
-    complaint  a banking problem                        -> empathy + one policy fact + ticket button
+    complaint  a banking problem                        -> empathy + policy steps + ticket button
     answered   a banking question the policy pages cover -> answer from the policy pages
     fallback   banking, but nothing reliable to say      -> ticket button
-    small_talk hi / thanks / "I like you"               -> warm reply, steered back to banking
+    small_talk hi / thanks / "my name is ..."           -> warm reply, steered back to banking
     off_topic  weather, cricket, homework...             -> friendly redirect
 
 Penny never creates tickets herself: she only suggests the Raise a Ticket button.
@@ -36,6 +36,7 @@ from app.services.triage import ALLOWED_INTENTS, INTENT_RULES
 
 CHAT_PROMPT_VERSION = "chat-v1"
 MIN_ANSWER_SCORE = 0.6  # policy match needed before Penny answers a question herself
+CLOSE_TO_BEST = 0.15  # other pages are only used if they match almost as well as the best
 
 # Problems (rather than questions) that need a person to look at the account.
 COMPLAINT_INTENTS = {
@@ -84,6 +85,7 @@ CITATION = re.compile(r"\s*\[KB-POL-[A-Z]+-\d{2}\]")
 class Classification:
     kind: ChatKind
     intent: str | None = None
+    search: str | None = None  # the AI's short English version of the message, for search
 
 
 def classify(text: str) -> Classification:
@@ -137,7 +139,9 @@ def understand(
         return rules, (None, None)
     intent = data.get("intent")
     intent = intent if intent in ALLOWED_INTENTS and intent != "other" else None
-    return Classification(kind, intent), (response.tokens_in, response.tokens_out)
+    search = data.get("english")
+    search = search.strip()[:300] if isinstance(search, str) and search.strip() else None
+    return Classification(kind, intent, search), (response.tokens_in, response.tokens_out)
 
 
 def reply(
@@ -171,11 +175,13 @@ def reply(
     else:
         if kind in (ChatKind.ANSWERED, ChatKind.COMPLAINT):
             with recorder.span("retrieval"):
-                found = get_retriever().search_policy(clean, result.intent, k=2)
+                # The English version finds the right page even for Hinglish, Hindi or slang.
+                found = get_retriever().search_policy(result.search or clean, result.intent, k=3)
+            best = found[0].score if found else 0
             passages = [
                 PolicyPassage(p.doc_id, p.title, p.text)
                 for p in found
-                if p.score >= MIN_ANSWER_SCORE
+                if p.score >= MIN_ANSWER_SCORE and p.score >= best - CLOSE_TO_BEST
             ]
             if kind == ChatKind.ANSWERED and not passages:
                 kind = ChatKind.FALLBACK  # nothing reliable to answer with

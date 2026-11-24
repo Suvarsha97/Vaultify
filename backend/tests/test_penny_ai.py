@@ -101,3 +101,51 @@ def test_otp_in_any_language_gets_the_safety_warning_and_never_reaches_the_ai(db
         response, provider = _ask(db_session, message, "answered", "card_enquiry")
         assert response.kind == ChatKind.SENSITIVE and provider.seen == []
         assert response.reply.startswith("For your safety")
+
+
+class RecordingRetriever:
+    """Returns set passages and remembers what Penny searched for."""
+
+    def __init__(self, scores):
+        from app.ai.retrieval import RetrievedPassage
+
+        self.queries = []
+        self.results = [
+            RetrievedPassage(
+                "policy_kb",
+                f"KB-POL-CARD-0{i + 1}",
+                f"Card page {i + 1}",
+                "Policy",
+                "- Block the card in the app.",
+                score,
+            )
+            for i, score in enumerate(scores)
+        ]
+
+    def search_policy(self, query, intent, k=3):
+        self.queries.append(query)
+        return self.results[:k]
+
+
+def test_the_english_version_of_the_message_is_used_to_search(db_session, monkeypatch):
+    retriever = RecordingRetriever([0.9])
+    monkeypatch.setattr(penny, "get_retriever", lambda: retriever)
+    provider = UnderstandingProvider(
+        json.dumps(
+            {
+                "kind": "complaint",
+                "intent": "lost_or_stolen_card",
+                "english": "My ATM card is lost. How do I block it immediately?",
+            }
+        )
+    )
+    response = penny.reply(db_session, "मेरा एटीएम कार्ड खो गया है", None, provider)
+    assert retriever.queries == ["My ATM card is lost. How do I block it immediately?"]
+    assert response.sources and response.kind == ChatKind.COMPLAINT
+
+
+def test_only_pages_almost_as_good_as_the_best_are_used(db_session, monkeypatch):
+    retriever = RecordingRetriever([0.95, 0.9, 0.65])
+    monkeypatch.setattr(penny, "get_retriever", lambda: retriever)
+    response, _ = _ask(db_session, "how do i block my card", "answered", "card_enquiry")
+    assert [s.id for s in response.sources] == ["KB-POL-CARD-01", "KB-POL-CARD-02"]

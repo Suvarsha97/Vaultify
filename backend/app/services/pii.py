@@ -122,6 +122,7 @@ def _known_name_recognizer(known_names: list[str]) -> PatternRecognizer:
 NOT_NAMES = frozenset(
     """
     mera meri mere mujhe mujhko main mai hum humara hamara apna apni apne aap aapka aapki tum
+    naam nam name
     tera teri yeh ye woh wo ise use iska uska kya kyu kyun kaise kab kahan kitna kitne kitni
     hai hain tha thi the ho hoga hogi hua hui hue gaya gayi gaye raha rahi rahe kar karo karna
     karke kiya kiye kijiye karein krna kr nahi nahin na mat bhi aur ya par pe se ko ka ki ke
@@ -148,6 +149,23 @@ SECRET_FALLBACK = re.compile(
 )
 
 
+# Names given in an introduction, in English or Hinglish: "my name is Snowie",
+# "mera naam Shruti hai". The language model misses lower-case or unusual names here.
+NAME_INTRO = re.compile(
+    r"\b(my name is|my name's|mera naam|mera nam|meraa naam)\s+"
+    r"([a-z][a-z.'-]*(?:\s+(?!(?:hai|he|h|and|aur|from|se)\b)[a-z][a-z.'-]*)?)",
+    re.IGNORECASE,
+)
+
+
+def _redact_introduced_names(text: str, counts: Counter) -> str:
+    def replace(match: re.Match) -> str:
+        counts["PERSON"] += 1
+        return f"{match.group(1)} <PERSON>"
+
+    return NAME_INTRO.sub(replace, text)
+
+
 def _redact_secret_codes(text: str, counts: Counter) -> str:
     def replace(match: re.Match) -> str:
         counts["SECRET_CODE"] += 1
@@ -167,6 +185,7 @@ def redact(text: str, known_names: list[str] | None = None) -> RedactionResult:
     # Codes first, so the language model cannot swallow them into a wrong entity type.
     counts: Counter = Counter()
     text = _redact_secret_codes(text, counts)
+    text = _redact_introduced_names(text, counts)
 
     analyzer, anonymizer = _engines()
     findings = analyzer.analyze(

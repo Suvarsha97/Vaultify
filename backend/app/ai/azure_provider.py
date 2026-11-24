@@ -55,7 +55,7 @@ class AzureProvider:
     def understand_chat(self, message: str) -> ProviderResponse:
         """What a chat message is about: {"kind": ..., "intent": ...} as JSON."""
         return self._complete(
-            prompts.understand_messages(message), max_tokens=60, temperature=0, json_mode=True
+            prompts.understand_messages(message), max_tokens=120, temperature=0, json_mode=True
         )
 
     # ---- one place that calls Azure and translates its errors ----

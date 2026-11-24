@@ -93,3 +93,9 @@ def test_hinglish_words_are_not_mistaken_for_names():
 def test_real_names_in_hinglish_are_still_hidden():
     result = redact("Rahul Sharma ne mujhe paise bheje")
     assert "Rahul" not in result.text and "<PERSON>" in result.text
+
+
+def test_names_given_in_an_introduction_are_hidden():
+    for message, name in [("mera naam snowie hai", "snowie"), ("My name is Asha", "Asha")]:
+        result = redact(message)
+        assert name not in result.text and "<PERSON>" in result.text, message
