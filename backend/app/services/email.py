@@ -52,6 +52,9 @@ def _build(message: Email) -> EmailMessage:
         (settings.email_from_name, settings.smtp_username or "no-reply@vaultify.local")
     )
     mail["To"] = message.to
+    reply_to = settings.email_reply_to or settings.smtp_username
+    if reply_to:
+        mail["Reply-To"] = reply_to  # customer replies reach the monitored support inbox
     mail.set_content(message.text)
     mail.add_alternative(message.html, subtype="html")
     return mail

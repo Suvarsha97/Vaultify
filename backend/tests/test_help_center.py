@@ -53,3 +53,16 @@ def test_api_lists_and_serves_categories():
 
 def test_unknown_category_is_404():
     assert client.get("/help/categories/crypto").status_code == 404
+
+
+def test_phishing_reports_go_to_the_monitored_support_inbox():
+    from pathlib import Path
+
+    from app.core.config import ROOT_DIR
+
+    for folder in ("policy_kb", "help_center"):
+        for path in Path(ROOT_DIR, "data", folder).glob("*.*"):
+            assert "report.phishing@vaultify.example" not in path.read_text(encoding="utf-8")
+    security = client.get("/help/categories/security").json()
+    text = " ".join(f["answer"] for f in security["faqs"])
+    assert "vaultify.support.agent@gmail.com" in text

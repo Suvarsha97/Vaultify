@@ -150,3 +150,13 @@ def test_a_failed_send_does_not_break_the_app(monkeypatch):
     email_service.send_quietly(
         [email_service.Email("x@gmail.com", "Hi", "text", "<p>html</p>", "test")]
     )  # no exception
+
+
+def test_emails_have_a_reply_to_the_support_inbox(monkeypatch):
+    from app.core.config import get_settings
+    from app.services.email import Email, _build
+
+    monkeypatch.setattr(get_settings(), "smtp_username", "vaultify.support.agent@gmail.com")
+    mail = _build(Email(to="a@gmail.com", kind="t", subject="s", text="t", html="<p>t</p>"))
+    assert mail["Reply-To"] == "vaultify.support.agent@gmail.com"
+    assert "Vaultify Support" in mail["From"]

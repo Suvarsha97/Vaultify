@@ -14,7 +14,7 @@ services:
   - name: Transaction alerts
     description: An SMS alert for every transaction, so you spot problems early.
   - name: Phishing reports
-    description: Forward suspicious messages to report.phishing@vaultify.example.
+    description: Forward suspicious messages to vaultify.support.agent@gmail.com.
 faqs:
   - question: I see a transaction I didn't make. What should I do?
     answer: Block your card in the app under Cards > Block card or call 1800-000-1234 straight away, then report each transaction you do not recognise. Change your net banking and app passwords.
@@ -29,7 +29,7 @@ faqs:
     answer: Block your card and change your passwords immediately, then call the fraud helpline on 1800-000-1234.
     sources: [KB-POL-SEC-01]
   - question: How do I report a suspicious email or message?
-    answer: Forward it to report.phishing@vaultify.example, and do not click any links in it.
+    answer: Forward it to vaultify.support.agent@gmail.com, and do not click any links in it.
     sources: [KB-POL-SEC-01]
   - question: How quickly will Vaultify respond to my ticket?
     answer: Urgent tickets such as fraud get a first response within 4 hours, 24x7. Other tickets get a first response within 1 to 2 working days, and you can track them under My Tickets.

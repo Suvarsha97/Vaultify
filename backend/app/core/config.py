@@ -71,6 +71,8 @@ class Settings(BaseSettings):
     smtp_username: str = ""  # the Gmail address that sends the emails
     smtp_password: str = ""  # its 16-character App Password (never commit it)
     email_from_name: str = "Vaultify Support"
+    # Where customer replies go. Empty = the sending address (one inbox for everything).
+    email_reply_to: str = ""
     email_outbox_dir: str = "data/outbox"
     app_base_url: str = "http://localhost:5173"  # links in emails point here
 
