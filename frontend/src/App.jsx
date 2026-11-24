@@ -15,7 +15,6 @@ import TraceExplorer from "./pages/agent/TraceExplorer.jsx";
 import CustomerHome from "./pages/customer/CustomerHome.jsx";
 import MyTickets from "./pages/customer/MyTickets.jsx";
 import RaiseTicket from "./pages/customer/RaiseTicket.jsx";
-import Support from "./pages/customer/Support.jsx";
 import TicketDetail from "./pages/customer/TicketDetail.jsx";
 import HelpCategory from "./pages/help/HelpCategory.jsx";
 import HelpCentre from "./pages/help/HelpCentre.jsx";
@@ -60,7 +59,7 @@ export default function App() {
           <Route path="/tickets/new" element={<RaiseTicket />} />
           <Route path="/my-tickets" element={<MyTickets />} />
           <Route path="/my-tickets/:ticketId" element={<TicketDetail />} />
-          <Route path="/support" element={<Support />} />
+          <Route path="/support" element={<Navigate to="/help" replace />} />
         </Route>
 
         {/* Signed-in support staff */}
