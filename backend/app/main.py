@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import agent, auth, chat, health, help, observability, tickets
 from app.core.config import get_settings
 from app.core.logging import setup_logging
+from app.core.security_headers import SecurityHeadersMiddleware
 from app.core.tracing import TRACE_HEADER, TraceIdMiddleware
 from app.db.migrate import migrate
 
@@ -38,6 +39,9 @@ app = FastAPI(
 
 # Every request gets a trace ID (added first, so it wraps everything else).
 app.add_middleware(TraceIdMiddleware)
+
+# Security headers on every response, including error responses.
+app.add_middleware(SecurityHeadersMiddleware)
 
 # Only the React app may call this API from a browser.
 app.add_middleware(
