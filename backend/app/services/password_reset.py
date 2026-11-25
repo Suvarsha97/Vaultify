@@ -55,7 +55,7 @@ def _owner(account: Customer | Agent):
 
 
 def create_token(
-    db: Session, email: str, kind: str = "customer"
+    db: Session, email: str, kind: str = "customer", minutes: int = LINK_MINUTES
 ) -> tuple[Customer | Agent, str] | None:
     """A new token for this email's account, or None (unknown email, or asked too recently).
 
@@ -87,7 +87,7 @@ def create_token(
             agent_code=account.agent_code if isinstance(account, Agent) else None,
             token_hash=_hash(token),
             created_at=_now(),
-            expires_at=_now() + timedelta(minutes=LINK_MINUTES),
+            expires_at=_now() + timedelta(minutes=minutes),
         )
     )
     db.commit()

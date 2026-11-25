@@ -27,6 +27,9 @@ EVENT_TYPES = {
     "password_reset_completed",
     "password_reset_failed",
     "malware_detected",
+    "staff_created",
+    "staff_updated",
+    "staff_deactivated",
 }
 
 

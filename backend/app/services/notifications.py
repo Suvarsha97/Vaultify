@@ -128,6 +128,32 @@ def password_reset_email(to: str, name: str, link: str, minutes: int) -> Email:
     )
 
 
+def staff_invite_email(to: str, name: str, link: str, hours: int) -> Email:
+    """A new staff account: the person chooses their own password with a single-use link."""
+    first = _first(name)
+    return Email(
+        to=to,
+        kind="staff_invite",
+        subject="You have been added to the Vaultify Support Portal",
+        text=(
+            f"Hi {first},\n\nAn administrator created a Vaultify Support Portal account for you.\n"
+            f"Open this link to choose your password (it works once, for {hours} hours):\n"
+            f"{link}\n\nThen sign in at {_link('/agent/signin')}."
+        ),
+        html=_layout(
+            "Welcome to the Vaultify Support Portal",
+            [
+                f"Hi {first},",
+                "An administrator created a Vaultify Support Portal account for you. Choose your "
+                f"password with the button below. It works <strong>once</strong>, for "
+                f"<strong>{hours} hours</strong>.",
+                "If you were not expecting this, you can ignore this email.",
+            ],
+            ("Choose my password", link),
+        ),
+    )
+
+
 def password_changed_email(to: str, name: str, signin_path: str = "/signin") -> Email:
     first = _first(name)
     return Email(

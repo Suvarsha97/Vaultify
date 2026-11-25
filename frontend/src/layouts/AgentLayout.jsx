@@ -1,10 +1,14 @@
 import {
   Activity,
+  BarChart3,
   Bell,
   LayoutDashboard,
   Lightbulb,
   ListChecks,
+  ScrollText,
   Search,
+  ShieldCheck,
+  Users,
   Waypoints,
 } from "lucide-react";
 import { useState } from "react";
@@ -20,6 +24,14 @@ const sections = [
   { to: "/agent/observability", label: "Observability", icon: Activity },
   { to: "/agent/traces", label: "Trace Explorer", icon: Waypoints },
   { to: "/agent/kb", label: "KB Suggestions", icon: Lightbulb },
+];
+
+// Shown to admins only (the server also refuses these pages to everyone else).
+const adminSections = [
+  { to: "/agent/admin/staff", label: "Staff", icon: Users },
+  { to: "/agent/admin/audit", label: "Audit Log", icon: ScrollText },
+  { to: "/agent/admin/security", label: "Security Events", icon: ShieldCheck },
+  { to: "/agent/admin/analytics", label: "Analytics", icon: BarChart3 },
 ];
 
 /** The Support Agent Portal: dark sidebar on the left, search bar on top. */
@@ -55,6 +67,21 @@ export default function AgentLayout() {
               {label}
             </NavLink>
           ))}
+          {user?.role === "admin" && (
+            <>
+              <div className="agent-nav-heading">Admin</div>
+              {adminSections.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className={({ isActive }) => `agent-nav-link${isActive ? " active" : ""}`}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  {label}
+                </NavLink>
+              ))}
+            </>
+          )}
         </nav>
         <div className="agent-me">
           <Avatar name={user?.display_name} size={38} />

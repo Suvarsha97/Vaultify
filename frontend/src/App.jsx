@@ -12,6 +12,11 @@ import Observability from "./pages/agent/Observability.jsx";
 import TicketQueue from "./pages/agent/TicketQueue.jsx";
 import TicketReview from "./pages/agent/TicketReview.jsx";
 import TraceExplorer from "./pages/agent/TraceExplorer.jsx";
+import AdminOnly from "./pages/admin/AdminOnly.jsx";
+import Analytics from "./pages/admin/Analytics.jsx";
+import AuditLog from "./pages/admin/AuditLog.jsx";
+import SecurityEvents from "./pages/admin/SecurityEvents.jsx";
+import StaffAdmin from "./pages/admin/StaffAdmin.jsx";
 import CustomerHome from "./pages/customer/CustomerHome.jsx";
 import MyTickets from "./pages/customer/MyTickets.jsx";
 import RaiseTicket from "./pages/customer/RaiseTicket.jsx";
@@ -79,6 +84,10 @@ export default function App() {
           <Route path="kb" element={<KbSuggestions />} />
           <Route path="observability" element={<Observability />} />
           <Route path="traces" element={<TraceExplorer />} />
+          <Route path="admin/staff" element={<AdminOnly><StaffAdmin /></AdminOnly>} />
+          <Route path="admin/audit" element={<AdminOnly><AuditLog /></AdminOnly>} />
+          <Route path="admin/security" element={<AdminOnly><SecurityEvents /></AdminOnly>} />
+          <Route path="admin/analytics" element={<AdminOnly><Analytics /></AdminOnly>} />
         </Route>
 
         <Route path="/index.html" element={<Navigate to="/" replace />} />
