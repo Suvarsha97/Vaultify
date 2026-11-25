@@ -1,7 +1,7 @@
 import { CircleCheck, CircleX, Paperclip } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, openProtectedFile } from "../../../api/client.js";
-import { EmptyState, ErrorBanner, Spinner, formatDateTime } from "../../../components/ui.jsx";
+import { EmptyState, ErrorBanner, Spinner, StatusPill, formatDateTime } from "../../../components/ui.jsx";
 import { AUDIT_LABEL, productLabel, sizeLabel } from "../../../constants.js";
 
 export function CustomerTab({ ticket }) {
@@ -24,6 +24,20 @@ export function CustomerTab({ ticket }) {
       <p className="muted small privacy-note">
         Personal data such as card numbers and OTPs was redacted before the AI or any agent saw it.
       </p>
+      {ticket.customer_cards?.length > 0 && (
+        <div className="card-panel">
+          <h3 className="small muted">Customer&apos;s cards (simulated, read-only)</h3>
+          <ul>
+            {ticket.customer_cards.map((c) => (
+              <li key={c.name}>
+                <span>{c.name}</span>
+                <StatusPill label={c.status[0].toUpperCase() + c.status.slice(1)} />
+              </li>
+            ))}
+          </ul>
+          <p className="muted small">Only an admin can block or unblock a card.</p>
+        </div>
+      )}
     </div>
   );
 }

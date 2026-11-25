@@ -2,6 +2,9 @@ import {
   Activity,
   BarChart3,
   Bell,
+  Shuffle,
+  UsersRound,
+  Wallet,
   LayoutGrid,
   LayoutDashboard,
   Lightbulb,
@@ -31,6 +34,9 @@ const sections = [
 const adminSections = [
   { to: "/agent/admin", label: "Overview", icon: LayoutGrid, end: true },
   { to: "/agent/admin/staff", label: "Staff", icon: Users },
+  { to: "/agent/admin/assignments", label: "Ticket Assignment", icon: Shuffle },
+  { to: "/agent/admin/customers", label: "Customers", icon: UsersRound },
+  { to: "/agent/admin/payment-cases", label: "Payment Cases", icon: Wallet },
   { to: "/agent/admin/audit", label: "Audit Log", icon: ScrollText },
   { to: "/agent/admin/security", label: "Security Events", icon: ShieldCheck },
   { to: "/agent/admin/analytics", label: "Analytics", icon: BarChart3 },
@@ -72,6 +78,12 @@ export default function AgentLayout() {
               {label}
             </NavLink>
           ))}
+          {user?.role === "lead" && (
+            <NavLink to="/agent/admin/assignments"
+              className={({ isActive }) => `agent-nav-link${isActive ? " active" : ""}`}>
+              <Shuffle size={18} aria-hidden="true" /> Ticket Assignment
+            </NavLink>
+          )}
           {user?.role === "admin" && (
             <>
               <div className="agent-nav-heading">Admin Portal</div>

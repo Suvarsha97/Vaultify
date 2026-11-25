@@ -82,7 +82,9 @@ export default function StaffAdmin() {
               <th>Code</th>
               <th>Role</th>
               <th>Specialist teams</th>
-              <th>Open tickets</th>
+              <th>Open</th>
+              <th>Pending</th>
+              <th>Resolved</th>
               <th>Status</th>
               <th aria-label="Actions" />
             </tr>
@@ -93,7 +95,7 @@ export default function StaffAdmin() {
                 <td>
                   <strong>{p.display_name}</strong>
                   {p.agent_code === user.user_id && <span className="muted small"> (you)</span>}
-                  <div className="muted small">{p.email}</div>
+                  <div className="muted small">{p.email}{p.phone ? ` · +91 ${p.phone}` : ""}</div>
                 </td>
                 <td className="mono small">{p.agent_code}</td>
                 <td>{ROLE_LABEL[p.role]}</td>
@@ -101,6 +103,8 @@ export default function StaffAdmin() {
                   {p.queues.length ? p.queues.map(queueLabel).join(", ") : <span className="muted">None</span>}
                 </td>
                 <td>{p.open_tickets}</td>
+                <td>{p.pending_tickets}</td>
+                <td>{p.resolved_tickets}</td>
                 <td>
                   {!p.is_active ? (
                     <span className="pill pill-neutral">Inactive</span>

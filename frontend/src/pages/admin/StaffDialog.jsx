@@ -19,6 +19,7 @@ export default function StaffDialog({ person, isMe, onClose, onSaved }) {
     email: person?.email || "",
     role: person?.role || "agent",
     queues: person?.queues || [],
+    phone: person?.phone || "",
   });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -45,6 +46,7 @@ export default function StaffDialog({ person, isMe, onClose, onSaved }) {
             body: {
               display_name: form.display_name,
               queues: form.queues,
+              phone: form.phone,
               ...(isMe ? {} : { role: form.role }),
             },
           })
@@ -77,6 +79,13 @@ export default function StaffDialog({ person, isMe, onClose, onSaved }) {
             <input type="email" required value={form.email} disabled={editing}
               placeholder="name@gmail.com"
               onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          </span>
+        </label>
+        <label className="field">
+          <span className="field-label">Work phone (optional)</span>
+          <span className="field-box">
+            <input inputMode="numeric" value={form.phone} placeholder="10-digit mobile number"
+              onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           </span>
         </label>
         <label className="field">

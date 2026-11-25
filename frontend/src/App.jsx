@@ -14,6 +14,10 @@ import TicketReview from "./pages/agent/TicketReview.jsx";
 import TraceExplorer from "./pages/agent/TraceExplorer.jsx";
 import AdminHome from "./pages/admin/AdminHome.jsx";
 import AdminOnly from "./pages/admin/AdminOnly.jsx";
+import AssignmentBoard from "./pages/admin/AssignmentBoard.jsx";
+import CustomerDetail from "./pages/admin/CustomerDetail.jsx";
+import Customers from "./pages/admin/Customers.jsx";
+import PaymentCases from "./pages/admin/PaymentCases.jsx";
 import Analytics from "./pages/admin/Analytics.jsx";
 import AuditLog from "./pages/admin/AuditLog.jsx";
 import SecurityEvents from "./pages/admin/SecurityEvents.jsx";
@@ -91,6 +95,11 @@ export default function App() {
           <Route path="traces" element={<TraceExplorer />} />
           <Route path="admin" element={<AdminOnly><AdminHome /></AdminOnly>} />
           <Route path="admin/staff" element={<AdminOnly><StaffAdmin /></AdminOnly>} />
+          <Route path="admin/customers" element={<AdminOnly><Customers /></AdminOnly>} />
+          <Route path="admin/customers/:customerId" element={<AdminOnly><CustomerDetail /></AdminOnly>} />
+          <Route path="admin/payment-cases" element={<AdminOnly><PaymentCases /></AdminOnly>} />
+          <Route path="admin/assignments"
+            element={<AdminOnly roles={["admin", "lead"]}><AssignmentBoard /></AdminOnly>} />
           <Route path="admin/audit" element={<AdminOnly><AuditLog /></AdminOnly>} />
           <Route path="admin/security" element={<AdminOnly><SecurityEvents /></AdminOnly>} />
           <Route path="admin/analytics" element={<AdminOnly><Analytics /></AdminOnly>} />

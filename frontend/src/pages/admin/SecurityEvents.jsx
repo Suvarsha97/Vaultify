@@ -9,6 +9,7 @@ const EVENTS = [
   "signup", "email_verified", "verification_failed",
   "password_reset_requested", "password_reset_completed", "password_reset_failed",
   "malware_detected", "staff_created", "staff_updated", "staff_deactivated",
+  "card_blocked", "card_unblocked", "step_up_failed",
 ];
 const OUTCOME_TONE = { success: "success", failure: "warning", blocked: "danger" };
 

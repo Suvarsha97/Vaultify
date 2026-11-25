@@ -1,9 +1,21 @@
-import { BarChart3, ListChecks, ScrollText, ShieldCheck, Users } from "lucide-react";
+import {
+  BarChart3,
+  ListChecks,
+  ScrollText,
+  ShieldCheck,
+  Shuffle,
+  Users,
+  UsersRound,
+  Wallet,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext.jsx";
 
 const TILES = [
   { to: "/agent/admin/staff", icon: Users, title: "Staff", text: "Add people, set roles and specialist teams, deactivate or unlock accounts." },
+  { to: "/agent/admin/assignments", icon: Shuffle, title: "Ticket Assignment", text: "Who works on which ticket, workloads, and reassigning tickets in bulk." },
+  { to: "/agent/admin/customers", icon: UsersRound, title: "Customers", text: "Customer profiles, simulated accounts and cards; block or unblock cards." },
+  { to: "/agent/admin/payment-cases", icon: Wallet, title: "Payment Cases", text: "Card and payment tickets, and recording how each case ended." },
   { to: "/agent/admin/analytics", icon: BarChart3, title: "Analytics", text: "Workload, outcomes, reopen and escalation rates, AI quality." },
   { to: "/agent/admin/audit", icon: ScrollText, title: "Audit Log", text: "Every AI and human action on every ticket." },
   { to: "/agent/admin/security", icon: ShieldCheck, title: "Security Events", text: "Sign-ins, lockouts, resets, malware detections and staff changes." },
