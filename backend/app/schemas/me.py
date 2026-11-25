@@ -60,6 +60,15 @@ class CardOut(BaseModel):
     benefits: list[str]
 
 
+class PaymentOut(BaseModel):
+    payment_id: int
+    payee: str
+    category: str
+    amount: Decimal
+    due_date: date
+    frequency: str
+
+
 class ProfileOut(BaseModel):
     customer_number: str
     full_name: str  # from registration
@@ -73,6 +82,7 @@ class ProfileOut(BaseModel):
     occupation: str
     accounts: list[AccountOut]
     cards: list[CardOut]
+    payments: list[PaymentOut] = []  # scheduled payments in the next 30 days
     simulated: bool = True
     notice: str = DEMO_NOTICE
 

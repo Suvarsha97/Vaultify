@@ -38,6 +38,8 @@ TOPICS = (
     "billing_cycle",
     "phone",
     "compare_cards",
+    "payments",
+    "alerts",
 )
 PROFILE_SOURCE_ID = "MY-PROFILE"
 SIGN_IN_REPLY = (
@@ -48,6 +50,12 @@ SIGN_IN_REPLY = (
 # A question about the customer's OWN details (not a general product question).
 _PERSONAL = re.compile(r"\b(my|mine|i|i'm|me|mera|meri|mere|mujhe)\b")
 _TOPIC_RULES = [
+    ("alerts", r"\b(alerts?|notifications?|warnings?)\b|\bshortfall\b"),
+    (
+        "payments",
+        r"\b(upcoming|next|scheduled|pending) (payments?|bills?|emis?)\b"
+        r"|\b(payments?|bills?)\b.*\b(due|coming up)\b|\bemi\b",
+    ),
     ("compare_cards", r"\b(difference between|compare|comparison|versus|vs)\b"),
     ("card_count", r"\bhow many cards?\b"),
     ("balance", r"\bbalance\b|how much (money )?(do i have|is (there )?in my)|kitna paisa"),
@@ -74,9 +82,10 @@ def account_topics(text: str) -> list[str]:
     """The profile topics a message asks about (empty if it is not about the customer's own
     details). Fixed rules: used when the AI is unavailable, and as a cross-check."""
     lowered = " ".join(text.lower().split())
-    if not _PERSONAL.search(lowered):
-        return []
     found = [topic for topic, pattern in _TOPIC_RULES if re.search(pattern, lowered)]
+    if not _PERSONAL.search(lowered):
+        # "What payments are due this week?" is personal even without "my": nothing else is.
+        found = [t for t in found if t in ("payments", "alerts")]
     if "compare_cards" in found and not re.search(r"\bcards?\b|" + "|".join(_TIERS), lowered):
         found.remove("compare_cards")  # "compare" alone is not about cards
     return found
@@ -147,6 +156,7 @@ def build_answer(
     cards: list[Card],
     topics: list[str],
     message: str,
+    db: Session | None = None,
 ) -> AccountAnswer:
     """Answer each topic from the saved data (templates only)."""
     chosen, missing = _select(cards, message)
@@ -155,6 +165,8 @@ def build_answer(
     explain: list[PolicyPassage] = []
     suggest_ticket = False
     topics = topics or ["balance", "cards"]
+    if "alerts" in topics:  # the alert itself already explains the payments involved
+        topics = [t for t in topics if t != "payments"]
 
     if missing:
         tiers = _join([t.title() for t in missing])
@@ -218,6 +230,10 @@ def build_answer(
         elif topic == "card_benefits":
             for c in chosen:
                 parts.append(f"Benefits of your {_name(c)}: {'; '.join(c.product.benefits)}.")
+        elif topic == "payments" and db is not None:
+            parts.append(_payments_text(db, profile.customer_id))
+        elif topic == "alerts" and db is not None:
+            parts.append(_alerts_text(db, profile.customer_id, message))
         elif topic == "compare_cards":
             explain = _comparison_facts(cards, chosen, message)
             parts.extend(
@@ -229,6 +245,50 @@ def build_answer(
         if part not in seen:
             seen.append(part)
     return AccountAnswer(" ".join(seen), explain, suggest_ticket)
+
+
+def _payments_text(db: Session, customer_id: int) -> str:
+    """Upcoming payments in the next 7 days, compared with the available balance."""
+    from app.services import financial_monitor
+
+    view = financial_monitor.outlook(db, customer_id)
+    if not view.due:
+        return "You have no scheduled payments in the next 7 days."
+    items = "; ".join(
+        f"{p.payee} {inr(p.amount)} on {p.due_date.strftime('%d %b').lstrip('0')}" for p in view.due
+    )
+    text = (
+        f"In the next 7 days you have {inr(view.total_due)} of payments due: {items}. "
+        f"Your available balance is {inr(view.available)}."
+    )
+    if view.shortfall > 0:
+        text += (
+            f" That is {inr(view.shortfall)} short, so please add funds before the first "
+            "payment to avoid a failed payment."
+        )
+    return text
+
+
+def _alerts_text(db: Session, customer_id: int, message: str = "") -> str:
+    """The alert the customer asks about, in full: its message already holds the exact
+    figures, worked out by the financial monitor's fixed rules."""
+    from app.services import customer_notifications, financial_monitor
+
+    financial_monitor.check(db, customer_id)
+    notes = customer_notifications.for_customer(db, customer_id, limit=20)
+    if not notes:
+        return "You have no alerts right now."
+    # The alert the customer named ("Explain my alert: <title>"), else the most important
+    # unread one (critical first), else the newest.
+    lowered = message.lower()
+    named = [n for n in notes if n.title.lower() in lowered]
+    rank = {"critical": 0, "warning": 1, "info": 2}
+    unread = [n for n in notes if n.read_at is None]
+    if named:
+        chosen = named[0]
+    else:
+        chosen = min(unread, key=lambda n: rank.get(str(n.severity), 3)) if unread else notes[0]
+    return f'About your alert "{chosen.title}": {chosen.message}'
 
 
 def _comparison_facts(cards: list[Card], chosen: list[Card], message: str) -> list[PolicyPassage]:
@@ -268,5 +328,5 @@ def answer_for(db: Session, customer_id: int, topics: list[str], message: str) -
     customer = db.get(Customer, customer_id)
     profile = ensure_profile(db, customer)
     return build_answer(
-        profile, accounts_of(db, customer_id), cards_of(db, customer_id), topics, message
+        profile, accounts_of(db, customer_id), cards_of(db, customer_id), topics, message, db
     )

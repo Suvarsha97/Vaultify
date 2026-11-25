@@ -126,11 +126,13 @@ bank in India, and decide what kind of message it is. Return ONLY a JSON object:
      "fallback"   - about banking, but too unclear to know what the customer needs
      "account_query" - the customer asks about THEIR OWN Vaultify details: balance, which
                     cards they have, card status, expiry, card benefits, credit limit,
-                    billing cycle, registered phone number, how many cards, or comparing
-                    their cards. (A problem such as "my card is declined" is a "complaint".)
+                    billing cycle, registered phone number, how many cards, comparing
+                    their cards, their upcoming payments or bills, or an alert they received.
+                    (A problem such as "my card is declined" is a "complaint".)
   "intent": the closest label below for "answered" and "complaint" messages, else "other"
   "topics": for "account_query" only, a list from: balance, cards, card_count, card_status,
-            card_expiry, card_benefits, credit_limit, billing_cycle, phone, compare_cards
+            card_expiry, card_benefits, credit_limit, billing_cycle, phone, compare_cards,
+            payments, alerts
   "english": the message rewritten as one short, clear English sentence (used to search the
              policy pages), for example "How do I block my lost debit card?"
 

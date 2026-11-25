@@ -16,7 +16,7 @@ const ACCOUNT_STARTERS = [
   "What is my account balance?",
   "Is my debit card active?",
   "What are the benefits of my cards?",
-  "How do I activate my new card?",
+  "What payments are due this week?",
 ];
 
 /** Penny, bottom-right on customer and public pages.
@@ -39,6 +39,17 @@ export default function PennyLauncher() {
     return () => window.removeEventListener("vaultify:open-penny", openPenny);
   }, []);
 
+  // "Ask Penny about this" (e.g. on an alert): open the chat and send that question.
+  const sendRef = useRef(null);
+  useEffect(() => {
+    const ask = (event) => {
+      setOpen(true);
+      if (event.detail) sendRef.current?.(event.detail);
+    };
+    window.addEventListener("vaultify:ask-penny", ask);
+    return () => window.removeEventListener("vaultify:ask-penny", ask);
+  }, []);
+
   useEffect(() => {
     if (open) inputRef.current?.focus();
   }, [open]);
@@ -47,6 +58,7 @@ export default function PennyLauncher() {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, busy]);
 
+  sendRef.current = (message) => send(message);
   async function send(message) {
     const clean = message.trim();
     if (!clean || busy) return;

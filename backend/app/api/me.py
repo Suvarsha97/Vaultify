@@ -1,6 +1,7 @@
 """The signed-in customer's own data. The customer always comes from the sign-in token:
 no route here accepts a customer ID, so nobody can ask for someone else's data."""
 
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, status
@@ -14,10 +15,11 @@ from app.schemas.me import (
     CardOut,
     NotificationList,
     NotificationOut,
+    PaymentOut,
     ProfileOut,
     ProfileUpdate,
 )
-from app.services import audit, customer_notifications
+from app.services import audit, customer_notifications, financial_monitor
 from app.services.profiles import ensure_profile
 from app.services.profiles.generator import accounts_of, cards_of
 
@@ -29,6 +31,9 @@ ProfileOwner = Annotated[CurrentUser, require("profile.view_own")]
 
 @router.get("/notifications", response_model=NotificationList)
 def my_notifications(user: Me, db: DbSession) -> NotificationList:
+    """The customer's alerts, after checking for new ones (fixed rules, no duplicates)."""
+    financial_monitor.check(db, user.customer_id)
+    db.commit()
     items = customer_notifications.for_customer(db, user.customer_id)
     return NotificationList(
         items=[NotificationOut.model_validate(n) for n in items],
@@ -52,6 +57,8 @@ def _profile_out(db, customer: Customer) -> ProfileOut:
     profile = ensure_profile(db, customer)  # created once, the first time it is needed
     accounts = accounts_of(db, customer.customer_id)
     cards = cards_of(db, customer.customer_id)
+    financial_monitor.check(db, customer.customer_id)  # also rolls monthly payments forward
+    payments = financial_monitor.upcoming(db, customer.customer_id, date.today(), 30)
     db.commit()  # keeps any card that just turned "expired"
     return ProfileOut(
         customer_number=profile.customer_number,
@@ -98,6 +105,17 @@ def _profile_out(db, customer: Customer) -> ProfileOut:
             )
             for c in cards
         ],
+        payments=[
+            PaymentOut(
+                payment_id=p.payment_id,
+                payee=p.payee,
+                category=p.category.value,
+                amount=p.amount,
+                due_date=p.due_date,
+                frequency=p.frequency.value,
+            )
+            for p in payments
+        ],
     )
 
 
@@ -130,3 +148,12 @@ def update_my_profile(body: ProfileUpdate, user: ProfileOwner, db: DbSession) ->
         )
     db.commit()
     return _profile_out(db, customer)
+
+
+@router.post("/notifications/read-all", response_model=NotificationList)
+def read_all_notifications(user: Me, db: DbSession) -> NotificationList:
+    for note in customer_notifications.for_customer(db, user.customer_id, limit=200):
+        customer_notifications.mark_read(db, user.customer_id, note.notification_id)
+    db.commit()
+    items = customer_notifications.for_customer(db, user.customer_id)
+    return NotificationList(items=[NotificationOut.model_validate(n) for n in items], unread=0)

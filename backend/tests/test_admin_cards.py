@@ -63,6 +63,12 @@ def card_ticket(db_session, customer) -> Ticket:
     )
 
 
+def _events_for(db, event_type, card):
+    """Security events of one type about this card only (other data may be present)."""
+    events = db.query(SecurityEvent).filter_by(event_type=event_type).all()
+    return [e for e in events if (e.details or {}).get("card_id") == card.card_id]
+
+
 def _block(client, headers, card_id, **body):
     return client.post(
         f"/admin/cards/{card_id}/block", json={"reason": "lost", **body}, headers=headers
@@ -97,10 +103,14 @@ def test_blocking_changes_status_logs_audits_and_emails(
     assert re.fullmatch(r"•••• •••• •••• \d{4}", response.json()["masked_number"])
     action = db_session.query(CardAction).filter_by(card_id=card.card_id).one()
     assert action.from_status == CardStatus.ACTIVE and action.to_status == CardStatus.BLOCKED
-    audit = db_session.query(AuditEvent).filter_by(action=AuditAction.CARD_BLOCKED).one()
+    audit = (
+        db_session.query(AuditEvent)
+        .filter_by(action=AuditAction.CARD_BLOCKED, entity_id=str(card.card_id))
+        .one()
+    )
     assert audit.entity_type == "card" and audit.entity_id == str(card.card_id)
     assert card.last4 not in str(audit.details)
-    assert db_session.query(SecurityEvent).filter_by(event_type="card_blocked").count() == 1
+    assert len(_events_for(db_session, "card_blocked", card)) == 1
     mail = read_outbox(email_outbox, "card_blocked")[0]
     assert mail["to"] == customer.email and card.last4 not in mail["text"]
 
@@ -146,7 +156,7 @@ def test_unblocking_needs_the_admins_password(client, admin_headers, card, card_
     )
     assert wrong.status_code == 403
     assert db_session.get(Card, card.card_id).status == CardStatus.BLOCKED
-    assert db_session.query(SecurityEvent).filter_by(event_type="step_up_failed").count() == 1
+    assert len(_events_for(db_session, "step_up_failed", card)) == 1
     missing = client.post(
         f"/admin/cards/{card.card_id}/unblock",
         json={"note": "No ticket given here.", "admin_password": TEST_PASSWORD},
@@ -167,7 +177,7 @@ def test_a_card_blocked_as_lost_needs_its_ticket_resolved_first(
     db_session.flush()
     done = _unblock(client, admin_headers, card.card_id, **body)
     assert done.status_code == 200 and done.json()["status"] == "active"
-    unblock = db_session.query(CardAction).filter_by(action="unblock").one()
+    unblock = db_session.query(CardAction).filter_by(action="unblock", card_id=card.card_id).one()
     assert unblock.verified and unblock.ticket_id == card_ticket.ticket_id
     assert read_outbox(email_outbox, "card_unblocked")
 

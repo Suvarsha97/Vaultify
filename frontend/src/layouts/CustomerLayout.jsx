@@ -18,17 +18,27 @@ const links = [
 export default function CustomerLayout() {
   const location = useLocation();
   const [waiting, setWaiting] = useState(0);
+  const [unread, setUnread] = useState(0);
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
-    // The bell shows how many tickets are waiting for the customer to reply.
+    const again = () => setRefresh((n) => n + 1);
+    window.addEventListener("vaultify:notifications-changed", again);
+    return () => window.removeEventListener("vaultify:notifications-changed", again);
+  }, []);
+
+  useEffect(() => {
+    // The bell: tickets waiting for the customer's reply, plus unread alerts.
     api("/tickets/mine")
       .then((tickets) => setWaiting(tickets.filter((t) => t.action_required).length))
       .catch(() => {});
-  }, [location.pathname]);
+    api("/me/notifications").then((data) => setUnread(data.unread)).catch(() => {});
+  }, [location.pathname, refresh]);
 
-  const bellLabel = waiting
-    ? `${waiting} ticket${waiting > 1 ? "s" : ""} need${waiting > 1 ? "" : "s"} your reply`
-    : "No tickets need your reply";
+  const total = waiting + unread;
+  const bellLabel = total
+    ? `${total} notification${total > 1 ? "s" : ""}: ${waiting} ticket repl${waiting === 1 ? "y" : "ies"}, ${unread} unread alert${unread === 1 ? "" : "s"}`
+    : "No new notifications";
 
   return (
     <div className="app-shell">
@@ -57,10 +67,10 @@ export default function CustomerLayout() {
             <Link to="/tickets/new" className="btn btn-primary nav-create">
               <Plus size={18} aria-hidden="true" /> Raise a Ticket
             </Link>
-            <Link to="/my-tickets" className="icon-button bell" aria-label={bellLabel}
+            <Link to="/notifications" className="icon-button bell" aria-label={bellLabel}
               title={bellLabel}>
               <Bell size={20} />
-              {waiting > 0 && <span className="bell-count">{waiting}</span>}
+              {total > 0 && <span className="bell-count">{total}</span>}
             </Link>
             <UserMenu />
             <MobileMenu links={links}>

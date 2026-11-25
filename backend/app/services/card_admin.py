@@ -23,11 +23,13 @@ from app.db.enums import (
     CardBlockReason,
     CardStatus,
     EntityType,
+    NotificationSeverity,
     PaymentOutcome,
     TicketStatus,
 )
 from app.db.models import Agent, Card, CardAction, Customer, Ticket
 from app.services import audit, security_log
+from app.services.customer_notifications import notify
 
 # Tickets that count as card or payment cases.
 CARD_PAYMENT_PRODUCTS = {"cards", "payments"}
@@ -107,6 +109,25 @@ def _record(
             "verified": verified,
         },
         ticket_id=ticket.ticket_id if ticket else None,
+    )
+    db.flush()  # the action gets its ID (used to keep its notification unique)
+    blocked = action == CardActionType.BLOCK
+    notify(
+        db,
+        card.customer_id,
+        "card_status",
+        NotificationSeverity.WARNING if blocked else NotificationSeverity.INFO,
+        f"Your {card.product.name} was {'blocked' if blocked else 'unblocked'}",
+        (
+            f"The Vaultify team blocked your {card.product.name}"
+            + (f" (reason: {reason.value.replace('_', ' ')})" if reason else "")
+            + ". If you didn't expect this, please raise a ticket."
+            if blocked
+            else f"Your {card.product.name} is active again. You can use it as usual."
+        ),
+        f"card_action:{entry.action_id}",
+        "card",
+        card.card_id,
     )
     return entry
 

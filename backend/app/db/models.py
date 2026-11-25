@@ -52,6 +52,8 @@ from app.db.enums import (
     KbIndex,
     KbSuggestionStatus,
     NotificationSeverity,
+    PaymentCategory,
+    PaymentFrequency,
     Priority,
     Product,
     ProfileSource,
@@ -544,4 +546,27 @@ class CardAction(Base):
     note: Mapped[str | None] = mapped_column(Text)
     ticket_id: Mapped[str | None] = mapped_column(ForeignKey("tickets.ticket_id"))
     verified: Mapped[bool] = mapped_column(Boolean, default=False)  # password re-entered
+    created_at: Mapped[datetime] = utc_now_column()
+
+
+class ScheduledPayment(Base):
+    """An upcoming (simulated) payment from a customer's account: a card bill, EMI, rent,
+    utility bill... The financial monitor compares them with the available balance."""
+
+    __tablename__ = "scheduled_payments"
+    __table_args__ = (CheckConstraint("amount > 0", name="ck_scheduled_payments_amount_positive"),)
+
+    payment_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.customer_id", ondelete="CASCADE"), index=True
+    )
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("bank_accounts.account_id", ondelete="CASCADE")
+    )
+    card_id: Mapped[int | None] = mapped_column(ForeignKey("cards.card_id", ondelete="CASCADE"))
+    payee: Mapped[str] = mapped_column(String(80))
+    category: Mapped[PaymentCategory] = mapped_column(db_enum(PaymentCategory))
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    due_date: Mapped[date] = mapped_column(Date, index=True)
+    frequency: Mapped[PaymentFrequency] = mapped_column(db_enum(PaymentFrequency))
     created_at: Mapped[datetime] = utc_now_column()

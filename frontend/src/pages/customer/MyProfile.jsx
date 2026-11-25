@@ -1,5 +1,6 @@
 import {
   Briefcase,
+  CalendarClock,
   CalendarDays,
   CreditCard,
   Landmark,
@@ -151,6 +152,31 @@ export default function MyProfile() {
             </article>
           ))}
         </div>
+      </section>
+
+      <section className="card profile-section">
+        <h2><CalendarClock size={20} aria-hidden="true" /> Upcoming payments (next 30 days)</h2>
+        {profile.payments.length === 0 ? (
+          <p className="muted">No scheduled payments in the next 30 days.</p>
+        ) : (
+          <table className="queue-table payments-table">
+            <thead><tr><th>Due</th><th>Payment</th><th>Repeats</th><th className="amount">Amount</th></tr></thead>
+            <tbody>
+              {profile.payments.map((p) => (
+                <tr key={p.payment_id}>
+                  <td className="nowrap">{longDate(p.due_date)}</td>
+                  <td>{p.payee}</td>
+                  <td className="muted">{p.frequency === "monthly" ? "Monthly" : "Once"}</td>
+                  <td className="amount">{money(p.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <p className="muted small">
+          Vaultify checks these against your <strong>available</strong> balance and alerts you
+          if money may run short.
+        </p>
       </section>
 
       {editing && (

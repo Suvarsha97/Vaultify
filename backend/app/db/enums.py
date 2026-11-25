@@ -215,6 +215,20 @@ class PaymentOutcome(StrEnum):
     NO_FAULT_FOUND = "no_fault_found"
 
 
+class PaymentCategory(StrEnum):
+    CARD_BILL = "card_bill"
+    EMI = "emi"
+    RENT = "rent"
+    UTILITY = "utility"
+    INSURANCE = "insurance"
+    SUBSCRIPTION = "subscription"
+
+
+class PaymentFrequency(StrEnum):
+    ONCE = "once"
+    MONTHLY = "monthly"
+
+
 class IncomeBand(StrEnum):
     LOW = "low"
     MEDIUM = "medium"

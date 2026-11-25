@@ -161,6 +161,11 @@ def ensure_profile(
         if BY_CODE[card.product_code]["kind"] == "debit":
             card.account_id = account.account_id
         db.add(card)
+    db.flush()  # the cards get their IDs, for their bills
+    from app.services.profiles.payments import build_payments
+
+    for payment in build_payments(profile, account, cards, date.today()):
+        db.add(payment)
     audit.record(
         db,
         None,
