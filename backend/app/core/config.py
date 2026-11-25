@@ -30,6 +30,17 @@ class Settings(BaseSettings):
     login_max_failures: int = 5  # wrong passwords in a row before the account is locked
     login_lock_minutes: int = 15
 
+    # ---------- Smart incident detection ----------
+    # A suspected incident: at least INCIDENT_MIN_TICKETS similar tickets from at least
+    # INCIDENT_MIN_CUSTOMERS different customers within INCIDENT_WINDOW_MINUTES. Similarity is
+    # the cosine of the tickets' embeddings; calibrate it for your embedding model with
+    # python -m app.eval.incident_calibration before relying on it.
+    incidents_enabled: bool = True
+    incident_window_minutes: int = 30
+    incident_similarity: float = 0.80
+    incident_min_tickets: int = 5
+    incident_min_customers: int = 5
+
     # ---------- AI ----------
     # Ask the AI for a persona when a demo banking profile is created (only with Azure).
     profile_ai_enabled: bool = True

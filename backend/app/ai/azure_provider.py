@@ -58,6 +58,12 @@ class AzureProvider:
             prompts.persona_messages(options), max_tokens=250, temperature=0.9, json_mode=True
         )
 
+    def summarize_incident(self, texts: list[str]) -> ProviderResponse:
+        """Title, description, common complaints and a suggested reply, as JSON."""
+        return self._complete(
+            prompts.incident_messages(texts), max_tokens=500, temperature=0.2, json_mode=True
+        )
+
     def understand_chat(self, message: str) -> ProviderResponse:
         """What a chat message is about: {"kind": ..., "intent": ...} as JSON."""
         return self._complete(

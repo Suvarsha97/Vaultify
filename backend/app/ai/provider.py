@@ -80,3 +80,7 @@ class AIProvider(Protocol):
     def suggest_persona(self, options: dict) -> ProviderResponse:
         """Return JSON for a demo customer persona, choosing only from options' lists."""
         ...
+
+    def summarize_incident(self, texts: list[str]) -> ProviderResponse:
+        """Return JSON describing what several (redacted) tickets have in common."""
+        ...

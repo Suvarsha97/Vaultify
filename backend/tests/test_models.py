@@ -24,6 +24,9 @@ EXPECTED_TABLES = {
     "cards",
     "card_actions",
     "scheduled_payments",
+    "ticket_embeddings",
+    "incidents",
+    "incident_tickets",
 }
 
 

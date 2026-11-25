@@ -114,6 +114,7 @@ class RunType(StrEnum):
     DRAFT = "draft"
     CHAT = "chat"
     PROFILE = "profile"  # the AI suggests a demo customer persona (once per customer)
+    INCIDENT = "incident"  # the AI summarises a suspected incident (never confirms one)
 
 
 class RunStatus(StrEnum):
@@ -215,6 +216,15 @@ class PaymentOutcome(StrEnum):
     NO_FAULT_FOUND = "no_fault_found"
 
 
+class IncidentStatus(StrEnum):
+    """Only people move an incident on: the AI never confirms an outage."""
+
+    SUSPECTED = "suspected"  # found by the similarity rules, waiting for review
+    CONFIRMED = "confirmed"  # a lead or admin confirmed it: an active incident
+    RESOLVED = "resolved"
+    DISMISSED = "dismissed"  # reviewed: not a real incident
+
+
 class PaymentCategory(StrEnum):
     CARD_BILL = "card_bill"
     EMI = "emi"
@@ -284,6 +294,12 @@ class AuditAction(StrEnum):
     CARD_BLOCKED = "CARD_BLOCKED"
     CARD_UNBLOCKED = "CARD_UNBLOCKED"
     PAYMENT_OUTCOME_RECORDED = "PAYMENT_OUTCOME_RECORDED"
+    INCIDENT_DETECTED = "INCIDENT_DETECTED"
+    INCIDENT_LINKED = "INCIDENT_LINKED"
+    INCIDENT_CONFIRMED = "INCIDENT_CONFIRMED"
+    INCIDENT_DISMISSED = "INCIDENT_DISMISSED"
+    INCIDENT_RESOLVED = "INCIDENT_RESOLVED"
+    INCIDENT_RESPONSE_APPROVED = "INCIDENT_RESPONSE_APPROVED"
     KB_SUGGESTION_CREATED = "KB_SUGGESTION_CREATED"
     KB_SUGGESTION_PROMOTED = "KB_SUGGESTION_PROMOTED"
     KB_SUGGESTION_DISCARDED = "KB_SUGGESTION_DISCARDED"

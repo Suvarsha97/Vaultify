@@ -27,7 +27,7 @@ from app.schemas.ticket import (
     TicketCreate,
     TicketCreated,
 )
-from app.services import lifecycle
+from app.services import incident_engine, lifecycle
 from app.services.attachments import (
     InfectedFileError,
     ensure_scanned,
@@ -108,6 +108,8 @@ def raise_ticket(
     background.add_task(
         send_quietly, [ticket_received_email(ticket), *staff_emails(db, ticket, "new")]
     )
+    # Many customers with the same problem? Checked after the reply (never delays it).
+    background.add_task(incident_engine.process_ticket_safely, ticket.ticket_id)
     return TicketCreated(
         ticket_id=ticket.ticket_id,
         status_label=CUSTOMER_STATUS_LABEL[ticket.status],

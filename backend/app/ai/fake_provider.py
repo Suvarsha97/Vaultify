@@ -178,6 +178,9 @@ class FakeProvider:
             reply, _estimate_tokens(turn.message) + 200, _estimate_tokens(reply)
         )
 
+    def summarize_incident(self, texts: list[str]) -> ProviderResponse:
+        return _fake_incident(self, texts)
+
     def suggest_persona(self, options: dict) -> ProviderResponse:
         """A persona built by the rules, returned as the AI would (JSON), for tests."""
         from app.services.profiles.persona import rule_persona  # avoids a circular import
@@ -187,6 +190,20 @@ class FakeProvider:
             return ProviderResponse('{"city": "Atlantis", "income_band": "billionaire"}', 300, 20)
         persona = rule_persona(int(options.get("variation", 0)))
         return ProviderResponse(persona.model_dump_json(), 300, 80)
+
+
+def _fake_incident(self, texts: list[str]) -> ProviderResponse:
+    """A plain summary built from the tickets themselves (the stand-in AI, for tests)."""
+    self._maybe_fail()
+    first = texts[0].split(".")[0][:80] if texts else "A common problem"
+    summary = {
+        "title": f"Several customers report: {first}"[:100],
+        "description": f"{len(texts)} customers reported a similar problem recently.",
+        "common_complaints": "; ".join(t[:60] for t in texts[:3]),
+        "suggested_response": "We are aware that some customers are facing this problem and "
+        "our team is working on it. We will update you as soon as it is fixed.",
+    }
+    return ProviderResponse(json.dumps(summary), 400, 120)
 
 
 def _policy_facts(turn: ChatTurn) -> list[str]:

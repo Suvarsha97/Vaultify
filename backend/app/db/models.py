@@ -27,7 +27,7 @@ from sqlalchemy import (
     Uuid,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, REAL
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -48,6 +48,7 @@ from app.db.enums import (
     EditLevel,
     EntityType,
     ErrorCategory,
+    IncidentStatus,
     IncomeBand,
     KbIndex,
     KbSuggestionStatus,
@@ -86,6 +87,7 @@ def utc_now_column(**kwargs) -> Mapped[datetime]:
 
 # Numbers used in ticket IDs: VLT-2026-4001, VLT-2026-4002, ...
 ticket_number_seq = Sequence("ticket_number_seq", start=4001, metadata=Base.metadata)
+incident_number_seq = Sequence("incident_number_seq", start=1, metadata=Base.metadata)
 
 
 # ---------------------------------------------------------------------------
@@ -570,3 +572,66 @@ class ScheduledPayment(Base):
     due_date: Mapped[date] = mapped_column(Date, index=True)
     frequency: Mapped[PaymentFrequency] = mapped_column(db_enum(PaymentFrequency))
     created_at: Mapped[datetime] = utc_now_column()
+
+
+# ---------------------------------------------------------------------------
+# Smart incident detection
+# ---------------------------------------------------------------------------
+class TicketEmbedding(Base):
+    """The embedding of a ticket's redacted subject and description (for similarity)."""
+
+    __tablename__ = "ticket_embeddings"
+
+    ticket_id: Mapped[str] = mapped_column(
+        ForeignKey("tickets.ticket_id", ondelete="CASCADE"), primary_key=True
+    )
+    model: Mapped[str] = mapped_column(String(80))
+    vector: Mapped[list[float]] = mapped_column(ARRAY(REAL))
+    created_at: Mapped[datetime] = utc_now_column(index=True)
+
+
+class Incident(Base):
+    """Many customers reporting the same problem. Found by fixed similarity rules, described
+    by the AI, and only ever confirmed, dismissed or resolved by a person."""
+
+    __tablename__ = "incidents"
+
+    incident_id: Mapped[str] = mapped_column(String(20), primary_key=True)  # INC-2026-0001
+    status: Mapped[IncidentStatus] = mapped_column(
+        db_enum(IncidentStatus), default=IncidentStatus.SUSPECTED, index=True
+    )
+    title: Mapped[str] = mapped_column(String(160))
+    description: Mapped[str] = mapped_column(Text)
+    common_complaints: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(40))  # the most common product
+    centroid: Mapped[list[float]] = mapped_column(ARRAY(REAL))
+    embedding_model: Mapped[str] = mapped_column(String(80))
+    ticket_count: Mapped[int] = mapped_column(Integer, default=0)
+    suggested_response: Mapped[str] = mapped_column(Text)  # AI draft: never sent as is
+    approved_response: Mapped[str | None] = mapped_column(Text)  # the only text customers see
+    response_approved_by: Mapped[str | None] = mapped_column(ForeignKey("agents.agent_code"))
+    response_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ai_run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("ai_runs.run_id"))
+    detected_at: Mapped[datetime] = utc_now_column(index=True)
+    confirmed_by: Mapped[str | None] = mapped_column(ForeignKey("agents.agent_code"))
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_by: Mapped[str | None] = mapped_column(ForeignKey("agents.agent_code"))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    dismissed_by: Mapped[str | None] = mapped_column(ForeignKey("agents.agent_code"))
+    dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class IncidentTicket(Base):
+    """A ticket linked to an incident. The ticket itself is never changed or closed."""
+
+    __tablename__ = "incident_tickets"
+
+    incident_id: Mapped[str] = mapped_column(
+        ForeignKey("incidents.incident_id", ondelete="CASCADE"), primary_key=True
+    )
+    ticket_id: Mapped[str] = mapped_column(
+        ForeignKey("tickets.ticket_id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    similarity: Mapped[float | None] = mapped_column(Float)
+    linked_by: Mapped[str] = mapped_column(String(20))  # "system" or a staff code
+    linked_at: Mapped[datetime] = utc_now_column()
