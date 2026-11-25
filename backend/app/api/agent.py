@@ -21,7 +21,7 @@ from app.db.enums import (
     RunStatus,
     TicketStatus,
 )
-from app.db.models import AiFeedback, AuditEvent, KbSuggestion, Ticket
+from app.db.models import AiFeedback, AuditEvent, KbSuggestion, SecurityEvent, Ticket
 from app.schemas.agent import (
     AgentTicketDetail,
     AuditEventOut,
@@ -35,6 +35,7 @@ from app.schemas.agent import (
     QueuePage,
     RunOut,
     RunWithTrace,
+    SecurityEventOut,
     SourceOut,
 )
 from app.schemas.ticket import AgentAction, AgentActionType, AttachmentOut, FeedbackCreate
@@ -416,3 +417,25 @@ def review_kb_suggestion(
     )
     db.commit()
     return suggestion
+
+
+# ---------------------------------------------------------------------------
+# Security event log (admin only)
+# ---------------------------------------------------------------------------
+@router.get("/security-events", response_model=list[SecurityEventOut])
+def security_events(
+    user: AdminUser,
+    db: DbSession,
+    event_type: Annotated[str | None, Query(max_length=40)] = None,
+    outcome: Annotated[str | None, Query(pattern="^(success|failure|blocked)$")] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[SecurityEvent]:
+    """Newest first: sign-ins, failures, lockouts, resets and sign-outs."""
+    query = select(SecurityEvent).order_by(
+        SecurityEvent.created_at.desc(), SecurityEvent.event_id.desc()
+    )
+    if event_type:
+        query = query.where(SecurityEvent.event_type == event_type)
+    if outcome:
+        query = query.where(SecurityEvent.outcome == outcome)
+    return list(db.scalars(query.limit(limit)))

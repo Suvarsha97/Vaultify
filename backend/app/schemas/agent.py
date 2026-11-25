@@ -180,3 +180,18 @@ class KbSuggestionOut(_FromDb):
     reviewed_by: str | None
     created_at: datetime
     reviewed_at: datetime | None
+
+
+class SecurityEventOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    event_id: int
+    created_at: datetime
+    event_type: str
+    outcome: str
+    actor_type: str
+    actor_code: str | None
+    email_masked: str | None
+    ip_address: str | None
+    trace_id: str | None
+    details: dict

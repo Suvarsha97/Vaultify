@@ -323,3 +323,23 @@ class KbSuggestion(Base):
     reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("agents.agent_code"))
     created_at: Mapped[datetime] = utc_now_column()
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SecurityEvent(Base):
+    """Sign-in and account security events, for the admin's audit view.
+
+    Never holds passwords, codes or tokens; emails are stored masked (pr***@gmail.com).
+    """
+
+    __tablename__ = "security_events"
+
+    event_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    created_at: Mapped[datetime] = utc_now_column(index=True)
+    event_type: Mapped[str] = mapped_column(String(40), index=True)  # e.g. login_failed
+    outcome: Mapped[str] = mapped_column(String(20))  # success | failure | blocked
+    actor_type: Mapped[str] = mapped_column(String(20))  # customer | staff | unknown
+    actor_code: Mapped[str | None] = mapped_column(String(40), index=True)
+    email_masked: Mapped[str | None] = mapped_column(String(254))
+    ip_address: Mapped[str | None] = mapped_column(String(64))
+    trace_id: Mapped[str | None] = mapped_column(String(32))
+    details: Mapped[dict] = mapped_column(JSONB, default=dict)

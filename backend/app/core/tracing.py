@@ -20,6 +20,8 @@ TRACE_HEADER = "X-Trace-Id"
 _VALID_TRACE_ID = re.compile(r"^[0-9a-f]{32}$")  # same format as OpenTelemetry trace IDs
 
 trace_id_var: ContextVar[str | None] = ContextVar("trace_id", default=None)
+# The caller's IP address, for the security event log (sign-ins, resets, lockouts).
+client_ip_var: ContextVar[str | None] = ContextVar("client_ip", default=None)
 logger = get_logger("vaultify.http")
 
 
@@ -40,6 +42,7 @@ class TraceIdMiddleware(BaseHTTPMiddleware):
         incoming = request.headers.get(TRACE_HEADER, "").lower()
         trace_id = incoming if _VALID_TRACE_ID.match(incoming) else new_trace_id()
         token = trace_id_var.set(trace_id)
+        ip_token = client_ip_var.set(request.client.host if request.client else None)
         started = time.perf_counter()
 
         try:
@@ -79,6 +82,7 @@ class TraceIdMiddleware(BaseHTTPMiddleware):
             )
         finally:
             trace_id_var.reset(token)
+            client_ip_var.reset(ip_token)
 
         response.headers[TRACE_HEADER] = trace_id
         return response

@@ -27,7 +27,7 @@ from app.schemas.auth import (
     VerificationStarted,
     VerifyEmailRequest,
 )
-from app.services import login_guard, password_reset, verification
+from app.services import login_guard, password_reset, security_log, verification
 from app.services.email import EmailError, send_email, send_quietly
 from app.services.notifications import (
     password_changed_email,
@@ -103,6 +103,7 @@ def sign_up(body: SignUpRequest, db: DbSession) -> VerificationStarted:
         db.add(customer)
     db.flush()
     started = _send_code(db, customer)
+    security_log.record(db, "signup", "success", customer)
     logger.info("customer signed up", extra={"event": "auth_signup", "status": "pending"})
     return started
 
@@ -123,6 +124,7 @@ def verify_email(
     problem = verification.check_code(customer, body.code)
     if problem:
         db.commit()  # keep the attempt count
+        security_log.record(db, "verification_failed", "failure", customer)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, problem)
 
     customer.email_verified = True
@@ -130,6 +132,7 @@ def verify_email(
     customer.verification_expires_at = None
     db.commit()
     background.add_task(send_quietly, [welcome_email(customer.email, customer.full_name)])
+    security_log.record(db, "email_verified", "success", customer)
     logger.info("email verified", extra={"event": "auth_verify", "status": "success"})
     return _token_response(
         TokenData(
@@ -184,6 +187,14 @@ def forgot_password(
 ) -> MessageResponse:
     """Email a reset link. The answer is identical whether or not the account exists."""
     created = password_reset.create_token(db, body.email)
+    security_log.record(
+        db,
+        "password_reset_requested",
+        "success",
+        created[0] if created else None,
+        body.email,
+        {"email_sent": bool(created)},
+    )
     if created:
         customer, token = created
         link = password_reset.reset_link(token)
@@ -223,7 +234,9 @@ def reset_password(
     try:
         account = password_reset.reset_password(db, body.token, body.password)
     except password_reset.ResetError as error:  # raised before anything is changed
+        security_log.record(db, "password_reset_failed", "failure", details={"reason": str(error)})
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
+    security_log.record(db, "password_reset_completed", "success", account)
     staff = isinstance(account, Agent)
     background.add_task(
         send_quietly,
@@ -243,9 +256,15 @@ def reset_password(
 def customer_login(body: LoginRequest, db: DbSession) -> TokenResponse:
     """The customer Sign In screen. Locked for a while after repeated wrong passwords."""
     customer = _find_customer(db, body.email)
-    login_guard.ensure_not_locked(customer, body.email)
+    try:
+        login_guard.ensure_not_locked(customer, body.email)
+    except HTTPException:
+        security_log.record(db, "login_blocked", "blocked", customer, body.email)
+        raise
     if not verify_password(body.password, customer.password_hash if customer else None):
         locked = login_guard.record_failure(db, customer, body.email)
+        event = "account_locked" if locked else "login_failed"
+        security_log.record(db, event, "failure", customer, body.email)
         logger.warning(
             "login failed",
             extra={"event": "auth_login", "status": "locked" if locked else "failed"},
@@ -253,7 +272,11 @@ def customer_login(body: LoginRequest, db: DbSession) -> TokenResponse:
         raise BAD_LOGIN
     login_guard.record_success(db, customer)
     if not customer.email_verified:  # only said after the right password was given
+        security_log.record(
+            db, "login_failed", "failure", customer, details={"reason": "unverified"}
+        )
         raise NOT_VERIFIED
+    security_log.record(db, "login_success", "success", customer)
     return _token_response(
         TokenData(
             "customer",
@@ -271,17 +294,25 @@ def customer_login(body: LoginRequest, db: DbSession) -> TokenResponse:
 def agent_login(body: LoginRequest, db: DbSession) -> TokenResponse:
     """The Support Agent Portal sign-in screen. Locked after repeated wrong passwords."""
     agent = db.scalar(select(Agent).where(func.lower(Agent.email) == body.email.lower()))
-    login_guard.ensure_not_locked(agent, body.email)
+    try:
+        login_guard.ensure_not_locked(agent, body.email)
+    except HTTPException:
+        security_log.record(db, "login_blocked", "blocked", agent, body.email, {"portal": "staff"})
+        raise
     if not verify_password(body.password, agent.password_hash if agent else None):
         locked = login_guard.record_failure(db, agent, body.email)
+        event = "account_locked" if locked else "login_failed"
+        security_log.record(db, event, "failure", agent, body.email, {"portal": "staff"})
         logger.warning(
             "agent login failed",
             extra={"event": "auth_login", "status": "locked" if locked else "failed"},
         )
         raise BAD_LOGIN
     if not agent.is_active:
+        security_log.record(db, "login_failed", "failure", agent, details={"reason": "inactive"})
         raise BAD_LOGIN
     login_guard.record_success(db, agent)
+    security_log.record(db, "login_success", "success", agent, details={"portal": "staff"})
     return _token_response(
         TokenData(
             "agent",
@@ -315,6 +346,7 @@ def sign_out_everywhere(user: AnyUser, db: DbSession) -> MessageResponse:
     )
     account.token_version = (account.token_version or 0) + 1
     db.commit()
+    security_log.record(db, "logout_all", "success", account)
     logger.info("signed out everywhere", extra={"event": "auth_logout_all", "status": "success"})
     return MessageResponse(message="You have been signed out on every device.")
 
@@ -330,6 +362,14 @@ def agent_forgot_password(
 ) -> MessageResponse:
     """Forgot password for agents and admins: the same rules and the same generic answer."""
     created = password_reset.create_token(db, body.email, kind="agent")
+    security_log.record(
+        db,
+        "password_reset_requested",
+        "success",
+        created[0] if created else None,
+        body.email,
+        {"email_sent": bool(created), "portal": "staff"},
+    )
     if created:
         agent, token = created
         link = password_reset.reset_link(token, kind="agent")
