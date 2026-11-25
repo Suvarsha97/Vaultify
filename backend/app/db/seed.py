@@ -13,7 +13,7 @@ import random
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import inspect, text
+from sqlalchemy import inspect, select, text
 
 from app.core.security import hash_password
 from app.db import models  # noqa: F401  (registers the tables)
@@ -52,6 +52,7 @@ from app.db.models import (
 )
 from app.db.session import SessionLocal, engine
 from app.services.lifecycle import default_queue
+from app.services.profiles import ensure_profile
 
 DEMO_PASSWORD = "Vaultify@123"  # every demo customer and agent uses this password
 MODEL_ID = "gpt-4o"
@@ -1066,6 +1067,11 @@ def seed() -> None:
         highest = max(row[0] for row in TICKETS)
         db.execute(text("SELECT setval('ticket_number_seq', :n)"), {"n": highest})
         db.commit()
+
+        # Every demo customer gets a simulated banking profile (repeatable for demos).
+        verified = select(Customer).where(Customer.email_verified.is_(True))
+        for customer in db.scalars(verified).all():
+            ensure_profile(db, customer)
 
     print("Seed complete:")
     print(f"  customers : {len(CUSTOMERS)}")

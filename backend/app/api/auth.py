@@ -35,6 +35,7 @@ from app.services.notifications import (
     verification_email,
     welcome_email,
 )
+from app.services.profiles import ensure_profile
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 logger = get_logger("vaultify.auth")
@@ -133,6 +134,11 @@ def verify_email(
     db.commit()
     background.add_task(send_quietly, [welcome_email(customer.email, customer.full_name)])
     security_log.record(db, "email_verified", "success", customer)
+    try:
+        ensure_profile(db, customer)  # the simulated banking profile, created once
+    except Exception:  # never block a sign-up: /me/profile creates it later if needed
+        db.rollback()
+        logger.exception("profile creation failed", extra={"event": "profile_create"})
     logger.info("email verified", extra={"event": "auth_verify", "status": "success"})
     return _token_response(
         TokenData(

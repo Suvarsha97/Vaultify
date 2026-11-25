@@ -18,6 +18,10 @@ EXPECTED_TABLES = {
     "password_reset_tokens",
     "security_events",
     "notifications",
+    "card_products",
+    "customer_profiles",
+    "bank_accounts",
+    "cards",
 }
 
 

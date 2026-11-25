@@ -15,6 +15,8 @@ from app.core.logging import setup_logging
 from app.core.security_headers import SecurityHeadersMiddleware
 from app.core.tracing import TRACE_HEADER, TraceIdMiddleware
 from app.db.migrate import migrate
+from app.db.session import SessionLocal
+from app.services.profiles.catalog import ensure_catalog
 
 settings = get_settings()
 setup_logging(settings.log_level)
@@ -25,6 +27,9 @@ async def lifespan(_app: FastAPI):
     """Apply any new database migrations. Existing tables and data are kept."""
     try:
         migrate()
+        with SessionLocal() as db:  # the fixed card catalog (idempotent)
+            ensure_catalog(db)
+            db.commit()
     except Exception:  # database not reachable yet: /health/ready reports it
         pass
     yield

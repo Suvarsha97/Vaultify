@@ -1,13 +1,15 @@
-import { ChevronDown, LogOut, MonitorSmartphone } from "lucide-react";
+import { ChevronDown, LogOut, MonitorSmartphone, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { api } from "../api/client.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { Avatar } from "./ui.jsx";
 
-/** The avatar in the top-right corner, with the sign-out options. */
+/** The avatar in the top-right corner: My Profile (customers) and the sign-out options. */
 export default function UserMenu({ dark = false }) {
   const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -50,6 +52,12 @@ export default function UserMenu({ dark = false }) {
             <span>{user.email}</span>
             <span className="user-menu-role">{user.role}</span>
           </div>
+          {user.kind === "customer" && (
+            <button className="user-menu-item" role="menuitem"
+              onClick={() => { setOpen(false); navigate("/profile"); }}>
+              <UserRound size={16} aria-hidden="true" /> My Profile
+            </button>
+          )}
           <button className="user-menu-item" role="menuitem" onClick={handleSignOut}>
             <LogOut size={16} aria-hidden="true" /> Sign out
           </button>

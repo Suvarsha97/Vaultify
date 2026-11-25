@@ -4,18 +4,23 @@ Each class below becomes one PostgreSQL table.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
+    Date,
     DateTime,
     Enum,
     Float,
     ForeignKey,
     Integer,
+    Numeric,
     Sequence,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -27,19 +32,27 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.db.enums import (
+    AccountStatus,
+    AccountType,
     ActorType,
     AgentRole,
     AuditAction,
+    CardKind,
+    CardNetwork,
+    CardStatus,
+    CardTier,
     ConfidenceLevel,
     DraftType,
     EditLevel,
     EntityType,
     ErrorCategory,
+    IncomeBand,
     KbIndex,
     KbSuggestionStatus,
     NotificationSeverity,
     Priority,
     Product,
+    ProfileSource,
     RunStatus,
     RunType,
     Sentiment,
@@ -395,3 +408,113 @@ class Notification(Base):
     dedupe_key: Mapped[str] = mapped_column(String(120))
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = utc_now_column(index=True)
+
+
+# ---------------------------------------------------------------------------
+# Simulated banking profile (demo data: never real accounts or real cards)
+# ---------------------------------------------------------------------------
+class CardProduct(Base):
+    """The card catalog: fixed products with fixed benefits (see services/profiles/catalog)."""
+
+    __tablename__ = "card_products"
+
+    product_code: Mapped[str] = mapped_column(String(20), primary_key=True)
+    name: Mapped[str] = mapped_column(String(60))
+    kind: Mapped[CardKind] = mapped_column(db_enum(CardKind))
+    tier: Mapped[CardTier] = mapped_column(db_enum(CardTier))
+    network: Mapped[CardNetwork] = mapped_column(db_enum(CardNetwork))
+    benefits: Mapped[list] = mapped_column(JSONB, default=list)
+    min_limit: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    max_limit: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    annual_fee: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
+
+
+class CustomerProfile(Base):
+    """One per customer. Name and email stay on Customer (from registration); everything
+    here is simulated demo data, created once and then only changed by the customer."""
+
+    __tablename__ = "customer_profiles"
+
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.customer_id", ondelete="CASCADE"), primary_key=True
+    )
+    customer_number: Mapped[str] = mapped_column(String(16), unique=True)  # VLTC-100123
+    phone: Mapped[str] = mapped_column(String(15))  # demo number: never called or texted
+    date_of_birth: Mapped[date] = mapped_column(Date)
+    address_line: Mapped[str] = mapped_column(String(160))
+    city: Mapped[str] = mapped_column(String(60))
+    state: Mapped[str] = mapped_column(String(60))
+    pincode: Mapped[str] = mapped_column(String(6))
+    occupation: Mapped[str] = mapped_column(String(60))
+    income_band: Mapped[IncomeBand] = mapped_column(db_enum(IncomeBand))
+    generated_by: Mapped[ProfileSource] = mapped_column(db_enum(ProfileSource))
+    ai_run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("ai_runs.run_id"))
+    created_at: Mapped[datetime] = utc_now_column()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class BankAccount(Base):
+    """A simulated bank account. Only the last 4 digits of the number are ever stored."""
+
+    __tablename__ = "bank_accounts"
+    __table_args__ = (
+        UniqueConstraint("customer_id", "account_type"),
+        CheckConstraint(
+            "balance >= 0 AND available_balance >= 0 AND available_balance <= balance",
+            name="ck_bank_accounts_balances_valid",
+        ),
+    )
+
+    account_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.customer_id", ondelete="CASCADE"), index=True
+    )
+    account_type: Mapped[AccountType] = mapped_column(db_enum(AccountType))
+    number_last4: Mapped[str] = mapped_column(String(4))
+    ifsc: Mapped[str] = mapped_column(String(11))
+    branch_name: Mapped[str] = mapped_column(String(80))
+    balance: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    available_balance: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    opened_on: Mapped[date] = mapped_column(Date)
+    status: Mapped[AccountStatus] = mapped_column(
+        db_enum(AccountStatus), default=AccountStatus.ACTIVE
+    )
+
+
+class Card(Base):
+    """A simulated card. No full card number, CVV or PIN exists anywhere in Vaultify:
+    only the last 4 digits are stored, so they can never leak."""
+
+    __tablename__ = "cards"
+    __table_args__ = (
+        CheckConstraint("expiry_month BETWEEN 1 AND 12", name="ck_cards_expiry_month_valid"),
+        CheckConstraint(
+            "credit_limit IS NULL OR (available_credit >= 0 AND available_credit <= credit_limit)",
+            name="ck_cards_credit_valid",
+        ),
+    )
+
+    card_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.customer_id", ondelete="CASCADE"), index=True
+    )
+    account_id: Mapped[int | None] = mapped_column(
+        ForeignKey("bank_accounts.account_id", ondelete="CASCADE")
+    )
+    product_code: Mapped[str] = mapped_column(ForeignKey("card_products.product_code"))
+    last4: Mapped[str] = mapped_column(String(4))
+    cardholder_name: Mapped[str] = mapped_column(String(120))
+    expiry_month: Mapped[int] = mapped_column(SmallInteger)
+    expiry_year: Mapped[int] = mapped_column(SmallInteger)
+    status: Mapped[CardStatus] = mapped_column(db_enum(CardStatus), default=CardStatus.ACTIVE)
+    blocked_reason: Mapped[str | None] = mapped_column(String(30))
+    credit_limit: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    available_credit: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    billing_cycle_day: Mapped[int | None] = mapped_column(SmallInteger)
+    payment_due_day: Mapped[int | None] = mapped_column(SmallInteger)
+    issued_on: Mapped[date] = mapped_column(Date)
+    status_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    product: Mapped[CardProduct] = relationship(lazy="joined")

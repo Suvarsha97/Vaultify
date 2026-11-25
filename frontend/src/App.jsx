@@ -19,6 +19,7 @@ import AuditLog from "./pages/admin/AuditLog.jsx";
 import SecurityEvents from "./pages/admin/SecurityEvents.jsx";
 import StaffAdmin from "./pages/admin/StaffAdmin.jsx";
 import CustomerHome from "./pages/customer/CustomerHome.jsx";
+import MyProfile from "./pages/customer/MyProfile.jsx";
 import MyTickets from "./pages/customer/MyTickets.jsx";
 import RaiseTicket from "./pages/customer/RaiseTicket.jsx";
 import TicketDetail from "./pages/customer/TicketDetail.jsx";
@@ -68,6 +69,7 @@ export default function App() {
           <Route path="/home" element={<CustomerHome />} />
           <Route path="/tickets/new" element={<RaiseTicket />} />
           <Route path="/my-tickets" element={<MyTickets />} />
+          <Route path="/profile" element={<MyProfile />} />
           <Route path="/my-tickets/:ticketId" element={<TicketDetail />} />
           <Route path="/support" element={<Navigate to="/help" replace />} />
         </Route>

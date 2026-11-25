@@ -155,6 +155,53 @@ class ActorType(StrEnum):
     ADMIN = "admin"
 
 
+# ---------- Simulated banking profile (demo data only) ----------
+class AccountType(StrEnum):
+    SAVINGS = "savings"
+    CURRENT = "current"
+
+
+class AccountStatus(StrEnum):
+    ACTIVE = "active"
+    FROZEN = "frozen"
+    CLOSED = "closed"
+
+
+class CardKind(StrEnum):
+    DEBIT = "debit"
+    CREDIT = "credit"
+
+
+class CardTier(StrEnum):
+    CLASSIC = "classic"
+    GOLD = "gold"
+    PLATINUM = "platinum"
+    PREMIUM = "premium"
+
+
+class CardNetwork(StrEnum):
+    VISA = "visa"
+    MASTERCARD = "mastercard"
+    RUPAY = "rupay"
+
+
+class CardStatus(StrEnum):
+    ACTIVE = "active"
+    BLOCKED = "blocked"
+    EXPIRED = "expired"
+
+
+class IncomeBand(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class ProfileSource(StrEnum):
+    AI = "ai"  # persona suggested by the AI, then checked and completed by the rules
+    RULES = "rules"  # created by the rules alone (also the fallback when the AI fails)
+
+
 class EntityType(StrEnum):
     """What an audit entry is about (most entries are about a ticket)."""
 
@@ -194,6 +241,8 @@ class AuditAction(StrEnum):
     ASSIGNED = "ASSIGNED"
     REOPENED = "REOPENED"
     RESOLUTION_CONFIRMED = "RESOLUTION_CONFIRMED"
+    PROFILE_CREATED = "PROFILE_CREATED"
+    PROFILE_UPDATED = "PROFILE_UPDATED"
     KB_SUGGESTION_CREATED = "KB_SUGGESTION_CREATED"
     KB_SUGGESTION_PROMOTED = "KB_SUGGESTION_PROMOTED"
     KB_SUGGESTION_DISCARDED = "KB_SUGGESTION_DISCARDED"
