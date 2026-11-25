@@ -1,32 +1,19 @@
-"""Create (or recreate) all Vaultify tables.
+"""Create or update all Vaultify tables (kept for older instructions).
 
 Run from the backend folder:
-    python -m app.db.init_db           create any missing tables
-    python -m app.db.init_db --reset   drop everything and create fresh (deletes data!)
+    python -m app.db.init_db     the same as: python -m app.db.migrate
 """
-
-import argparse
 
 from sqlalchemy import inspect
 
-from app.db import models  # noqa: F401  (importing registers every table on Base)
-from app.db.base import Base
+from app.db.migrate import current_revision, migrate
 from app.db.session import engine
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Create the Vaultify tables.")
-    parser.add_argument("--reset", action="store_true", help="drop all tables first")
-    args = parser.parse_args()
-
-    if args.reset:
-        Base.metadata.drop_all(engine)
-        print("Dropped all tables.")
-
-    Base.metadata.create_all(engine)
-
+    result = migrate()
     table_names = sorted(inspect(engine).get_table_names())
-    print(f"{len(table_names)} tables ready:")
+    print(f"Database {result} (revision {current_revision()}). {len(table_names)} tables:")
     for name in table_names:
         print(f"  - {name}")
 

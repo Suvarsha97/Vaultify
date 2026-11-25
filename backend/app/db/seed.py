@@ -36,6 +36,7 @@ from app.db.enums import (
     SpanStatus,
     TicketStatus,
 )
+from app.db.migrate import stamp_head
 from app.db.models import (
     Agent,
     AiFeedback,
@@ -635,6 +636,7 @@ SAFE_ACK = (
 def seed() -> None:
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
+    stamp_head()  # the fresh schema is the latest one: mark it so migrations skip it
 
     with SessionLocal() as db:
         password_hash = hash_password(DEMO_PASSWORD)

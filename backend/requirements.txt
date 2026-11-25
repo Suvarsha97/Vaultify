@@ -38,3 +38,6 @@ huggingface_hub>=0.24
 openai>=1.50
 # ---------- Vector search ----------
 numpy>=1.26
+
+# ---------- Database migrations ----------
+alembic>=1.13

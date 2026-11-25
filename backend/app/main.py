@@ -8,15 +8,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.exc import SQLAlchemyError
 
 from app.api import agent, auth, chat, health, help, observability, tickets
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.core.tracing import TRACE_HEADER, TraceIdMiddleware
-from app.db import models  # noqa: F401  (registers every table)
-from app.db.base import Base
-from app.db.session import engine
+from app.db.migrate import migrate
 
 settings = get_settings()
 setup_logging(settings.log_level)
@@ -24,11 +21,11 @@ setup_logging(settings.log_level)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Create any NEW tables (e.g. after an update). Existing tables and data are untouched."""
+    """Apply any new database migrations. Existing tables and data are kept."""
     try:
-        Base.metadata.create_all(engine)
-    except SQLAlchemyError:
-        pass  # database not reachable yet: /health/ready reports it
+        migrate()
+    except Exception:  # database not reachable yet: /health/ready reports it
+        pass
     yield
 
 
