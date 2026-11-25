@@ -128,6 +128,38 @@ def password_reset_email(to: str, name: str, link: str, minutes: int) -> Email:
     )
 
 
+def card_status_email(to: str, name: str, card_name: str, blocked: bool, reason: str = "") -> Email:
+    """Tell a customer their (simulated) card was blocked or unblocked by Vaultify."""
+    first = _first(name)
+    what = "blocked" if blocked else "unblocked"
+    why = f" Reason: {reason}." if reason else ""
+    advice = (
+        "If you did not expect this, please raise a support ticket or call 1800-000-1000."
+        if blocked
+        else "You can use your card again. If you did not ask for this, call 1800-000-1000."
+    )
+    return Email(
+        to=to,
+        kind=f"card_{what}",
+        subject=f"Your Vaultify {card_name} has been {what}",
+        text=(
+            f"Hi {first},\n\nYour {card_name} has been {what} by the Vaultify team.{why}\n"
+            f"{advice}\n\n(Vaultify is a demo bank: this card is simulated.)"
+        ),
+        html=_layout(
+            f"Your card has been {what}",
+            [
+                f"Hi {first},",
+                f"Your <strong>{card_name}</strong> has been <strong>{what}</strong> by the "
+                f"Vaultify team.{why}",
+                advice,
+                "<em>Vaultify is a demo bank: this card is simulated.</em>",
+            ],
+            ("View my cards", _link("/profile")),
+        ),
+    )
+
+
 def staff_invite_email(to: str, name: str, link: str, hours: int) -> Email:
     """A new staff account: the person chooses their own password with a single-use link."""
     first = _first(name)

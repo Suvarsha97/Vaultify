@@ -22,6 +22,7 @@ EXPECTED_TABLES = {
     "customer_profiles",
     "bank_accounts",
     "cards",
+    "card_actions",
 }
 
 

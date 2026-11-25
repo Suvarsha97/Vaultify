@@ -37,6 +37,8 @@ from app.db.enums import (
     ActorType,
     AgentRole,
     AuditAction,
+    CardActionType,
+    CardBlockReason,
     CardKind,
     CardNetwork,
     CardStatus,
@@ -139,6 +141,7 @@ class Agent(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[AgentRole] = mapped_column(db_enum(AgentRole), default=AgentRole.AGENT)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    phone: Mapped[str | None] = mapped_column(String(15))  # optional work contact number
     # Brute-force protection: wrong passwords in a row, and the lock that follows.
     failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -518,3 +521,27 @@ class Card(Base):
     status_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     product: Mapped[CardProduct] = relationship(lazy="joined")
+
+
+class CardAction(Base):
+    """History of admin actions on a simulated card (block, unblock), with the reason, the
+    linked ticket and whether the admin re-confirmed their password."""
+
+    __tablename__ = "card_actions"
+
+    action_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    card_id: Mapped[int] = mapped_column(
+        ForeignKey("cards.card_id", ondelete="CASCADE"), index=True
+    )
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.customer_id", ondelete="CASCADE"), index=True
+    )
+    admin_code: Mapped[str] = mapped_column(ForeignKey("agents.agent_code"))
+    action: Mapped[CardActionType] = mapped_column(db_enum(CardActionType))
+    from_status: Mapped[CardStatus] = mapped_column(db_enum(CardStatus))
+    to_status: Mapped[CardStatus] = mapped_column(db_enum(CardStatus))
+    reason: Mapped[CardBlockReason | None] = mapped_column(db_enum(CardBlockReason))
+    note: Mapped[str | None] = mapped_column(Text)
+    ticket_id: Mapped[str | None] = mapped_column(ForeignKey("tickets.ticket_id"))
+    verified: Mapped[bool] = mapped_column(Boolean, default=False)  # password re-entered
+    created_at: Mapped[datetime] = utc_now_column()

@@ -41,7 +41,7 @@ from app.schemas.agent import (
     StaffMember,
 )
 from app.schemas.ticket import AgentAction, AgentActionType, AttachmentOut, FeedbackCreate
-from app.services import lifecycle
+from app.services import card_admin, lifecycle
 from app.services.email import send_quietly
 from app.services.notifications import ticket_update_email
 from app.services.ticket_pipeline import reanalyse_ticket
@@ -168,6 +168,7 @@ def _detail(ticket: Ticket, db=None, user=None) -> AgentTicketDetail:
         reopen_count=ticket.reopen_count or 0,
         can_act=can_act,
         can_claim=can_claim,
+        customer_cards=card_admin.card_summaries(db, ticket.customer_id) if db else [],
     )
 
 

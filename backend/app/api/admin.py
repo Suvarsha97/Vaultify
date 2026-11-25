@@ -10,9 +10,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
-from app.api.deps import AdminUser, DbSession
+from app.api.deps import AdminUser, CurrentUser, DbSession
+from app.core.permissions import require
 from app.core.security import hash_password
 from app.db.enums import (
     AGENT_STATUS_LABEL,
@@ -20,23 +21,51 @@ from app.db.enums import (
     ActorType,
     AgentRole,
     AuditAction,
+    CardStatus,
     RunStatus,
     TicketStatus,
 )
-from app.db.models import Agent, AiRun, AuditEvent, SecurityEvent, Ticket
+from app.db.models import (
+    Agent,
+    AiRun,
+    AuditEvent,
+    BankAccount,
+    Card,
+    CardAction,
+    Customer,
+    CustomerProfile,
+    SecurityEvent,
+    Ticket,
+)
 from app.schemas.admin import (
+    AdminAccountOut,
+    AdminCardOut,
     AgentWorkload,
     Analytics,
+    AssignmentBoard,
+    AssignmentRow,
     AuditPage,
     AuditRow,
+    BlockCardRequest,
+    BulkAssignRequest,
+    BulkAssignResult,
+    CardActionOut,
     CountRow,
+    CustomerDetail,
+    CustomerPage,
+    CustomerRow,
+    CustomerTicketRow,
+    PaymentCaseRow,
+    PaymentOutcomeRequest,
     StaffCreate,
     StaffOut,
     StaffUpdate,
+    UnblockCardRequest,
+    WorkloadRow,
 )
-from app.services import password_reset, security_log
+from app.services import card_admin, lifecycle, password_reset, security_log
 from app.services.email import send_quietly
-from app.services.notifications import staff_invite_email
+from app.services.notifications import card_status_email, staff_invite_email
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -44,6 +73,8 @@ INVITE_HOURS = 24
 S = TicketStatus
 OPEN = (S.MANUAL_TRIAGE, S.DRAFT_READY, S.INFO_REQUESTED, S.INFO_RECEIVED, S.ESCALATED, S.REOPENED)
 DONE = (S.APPROVED, S.REJECTED, S.CLOSED)
+# Open tickets that wait for staff (not for the customer's reply).
+WAITING_FOR_STAFF = (S.MANUAL_TRIAGE, S.DRAFT_READY, S.INFO_RECEIVED, S.ESCALATED, S.REOPENED)
 
 
 def _now() -> datetime:
@@ -51,13 +82,23 @@ def _now() -> datetime:
 
 
 def _staff_out(db, agent: Agent) -> StaffOut:
-    open_count = db.scalar(
-        select(func.count(Ticket.ticket_id)).where(
-            Ticket.assigned_agent_code == agent.agent_code, Ticket.status.in_(OPEN)
-        )
-    )
+    count = func.count(Ticket.ticket_id)
+    mine = Ticket.assigned_agent_code == agent.agent_code
     out = StaffOut.model_validate(agent)
-    out.open_tickets = open_count or 0
+    out.open_tickets = db.scalar(select(count).where(mine, Ticket.status.in_(OPEN))) or 0
+    out.pending_tickets = (
+        db.scalar(select(count).where(mine, Ticket.status.in_(WAITING_FOR_STAFF))) or 0
+    )
+    out.resolved_tickets = (
+        db.scalar(
+            select(count).where(
+                Ticket.reviewer_code == agent.agent_code,
+                Ticket.status.in_(DONE),
+                Ticket.resolved_at.is_not(None),
+            )
+        )
+        or 0
+    )
     return out
 
 
@@ -124,6 +165,7 @@ def create_staff(
         password_hash=hash_password(secrets.token_urlsafe(32)),
         role=body.role,
         queues=[queue.value for queue in body.queues],
+        phone=body.phone or None,
     )
     db.add(agent)
     db.commit()
@@ -173,6 +215,9 @@ def update_staff(agent_code: str, body: StaffUpdate, user: AdminUser, db: DbSess
             released = _release_tickets(db, agent, user.user_id)
             if released:
                 changes["tickets_released"] = released
+    if body.phone is not None and (body.phone or None) != agent.phone:
+        changes["phone"] = "changed"  # the number itself is not written to the log
+        agent.phone = body.phone or None
     if body.unlock and (agent.locked_until or agent.failed_logins):
         agent.locked_until, agent.failed_logins = None, 0
         changes["unlocked"] = True
@@ -348,3 +393,417 @@ def analytics(user: AdminUser, db: DbSession) -> Analytics:
             SecurityEvent.created_at >= now - timedelta(days=7),
         ),
     )
+
+
+# ---------------------------------------------------------------------------
+# Customer Management (admin only): simulated profiles, accounts and cards
+# ---------------------------------------------------------------------------
+CustomersViewer = Annotated[CurrentUser, require("customers.view")]
+CardManager = Annotated[CurrentUser, require("cards.manage")]
+OutcomeRecorder = Annotated[CurrentUser, require("payments.record_outcome")]
+Assigner = Annotated[CurrentUser, require("tickets.assign_any")]
+
+
+def _is_card_payment():
+    return or_(
+        Ticket.product.in_(card_admin.CARD_PAYMENT_PRODUCTS),
+        Ticket.intent.in_(card_admin.CARD_PAYMENT_INTENTS),
+    )
+
+
+@router.get("/customers", response_model=CustomerPage)
+def list_customers(
+    user: CustomersViewer,
+    db: DbSession,
+    search: Annotated[str | None, Query(max_length=100)] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 25,
+) -> CustomerPage:
+    """Registered (verified) customers, newest first; search by name, email or customer ID."""
+    filters = [Customer.email_verified.is_(True)]
+    if search:
+        pattern = f"%{search.strip()}%"
+        filters.append(
+            or_(
+                Customer.full_name.ilike(pattern),
+                Customer.email.ilike(pattern),
+                CustomerProfile.customer_number.ilike(pattern),
+            )
+        )
+    base = select(Customer, CustomerProfile.customer_number).outerjoin(
+        CustomerProfile, CustomerProfile.customer_id == Customer.customer_id
+    )
+    total = db.scalar(select(func.count()).select_from(base.where(*filters).subquery()))
+    rows = db.execute(
+        base.where(*filters)
+        .order_by(Customer.created_at.desc(), Customer.customer_id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).all()
+    items = []
+    for customer, number in rows:
+        cid = customer.customer_id
+        cards = db.scalar(select(func.count(Card.card_id)).where(Card.customer_id == cid)) or 0
+        blocked = db.scalar(
+            select(func.count(Card.card_id)).where(
+                Card.customer_id == cid, Card.status == CardStatus.BLOCKED
+            )
+        )
+        open_tickets = db.scalar(
+            select(func.count(Ticket.ticket_id)).where(
+                Ticket.customer_id == cid, Ticket.status.in_(OPEN)
+            )
+        )
+        complaints = db.scalar(
+            select(func.count(Ticket.ticket_id)).where(
+                Ticket.customer_id == cid, _is_card_payment()
+            )
+        )
+        items.append(
+            CustomerRow(
+                customer_id=cid,
+                customer_number=number,
+                full_name=customer.full_name,
+                email=customer.email,
+                cards=cards,
+                blocked_cards=blocked or 0,
+                open_tickets=open_tickets or 0,
+                card_payment_tickets=complaints or 0,
+                created_at=customer.created_at,
+            )
+        )
+    return CustomerPage(items=items, total=total or 0, page=page, page_size=page_size)
+
+
+def _card_out(card: Card) -> AdminCardOut:
+    return AdminCardOut(
+        card_id=card.card_id,
+        name=card.product.name,
+        kind=card.product.kind.value,
+        tier=card.product.tier.value,
+        network=card.product.network.value,
+        masked_number=f"•••• •••• •••• {card.last4}",
+        expiry=f"{card.expiry_month:02d}/{card.expiry_year % 100:02d}",
+        status=card.status.value,
+        blocked_reason=card.blocked_reason,
+        credit_limit=card.credit_limit,
+        available_credit=card.available_credit,
+    )
+
+
+@router.get("/customers/{customer_id}", response_model=CustomerDetail)
+def customer_detail(customer_id: int, user: CustomersViewer, db: DbSession) -> CustomerDetail:
+    """One customer: profile, accounts, cards (masked), tickets and card actions."""
+    from app.services.profiles.generator import accounts_of, cards_of
+
+    customer = db.get(Customer, customer_id)
+    if customer is None or not customer.email_verified:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Customer not found")
+    profile = db.get(CustomerProfile, customer_id)
+    accounts: list[BankAccount] = accounts_of(db, customer_id)
+    cards = cards_of(db, customer_id)
+    db.commit()  # keeps any card that just turned "expired"
+    tickets = db.scalars(
+        select(Ticket).where(Ticket.customer_id == customer_id).order_by(Ticket.created_at.desc())
+    ).all()
+    names = {c.card_id: c.product.name for c in cards}
+    actions = db.scalars(
+        select(CardAction)
+        .where(CardAction.customer_id == customer_id)
+        .order_by(CardAction.created_at.desc(), CardAction.action_id.desc())
+    ).all()
+    address = (
+        f"{profile.address_line}, {profile.city}, {profile.state} {profile.pincode}"
+        if profile
+        else None
+    )
+    return CustomerDetail(
+        customer_id=customer_id,
+        customer_number=profile.customer_number if profile else None,
+        full_name=customer.full_name,
+        email=customer.email,
+        phone=profile.phone if profile else None,
+        date_of_birth=profile.date_of_birth if profile else None,
+        address=address,
+        occupation=profile.occupation if profile else None,
+        accounts=[
+            AdminAccountOut(
+                account_type=a.account_type.value,
+                masked_number=f"XXXX XXXX {a.number_last4}",
+                ifsc=a.ifsc,
+                branch_name=a.branch_name,
+                balance=a.balance,
+                available_balance=a.available_balance,
+                status=a.status.value,
+            )
+            for a in accounts
+        ],
+        cards=[_card_out(c) for c in cards],
+        tickets=[
+            CustomerTicketRow(
+                ticket_id=t.ticket_id,
+                subject=t.subject,
+                product=str(t.product),
+                priority=str(t.priority),
+                status_label=AGENT_STATUS_LABEL[t.status],
+                assigned_agent_name=t.assigned_agent.display_name if t.assigned_agent else None,
+                card_or_payment=card_admin.is_card_payment_case(t),
+                created_at=t.created_at,
+            )
+            for t in tickets
+        ],
+        card_actions=[
+            CardActionOut(
+                action_id=a.action_id,
+                card_name=names.get(a.card_id, "Card"),
+                action=a.action.value,
+                from_status=a.from_status.value,
+                to_status=a.to_status.value,
+                reason=a.reason.value if a.reason else None,
+                note=a.note,
+                ticket_id=a.ticket_id,
+                admin_code=a.admin_code,
+                verified=a.verified,
+                created_at=a.created_at,
+            )
+            for a in actions
+        ],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Card operations (admin only, simulated cards): block and unblock
+# ---------------------------------------------------------------------------
+def _get_card(db, card_id: int) -> Card:
+    # Lock the card row first (two admins can never change the same card at once), then
+    # load it with its product details.
+    db.execute(select(Card.card_id).where(Card.card_id == card_id).with_for_update())
+    card = db.get(Card, card_id)
+    if card is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Card not found")
+    return card
+
+
+@router.post("/cards/{card_id}/block", response_model=AdminCardOut)
+def block_card(
+    card_id: int,
+    body: BlockCardRequest,
+    user: CardManager,
+    db: DbSession,
+    background: BackgroundTasks,
+) -> AdminCardOut:
+    card = _get_card(db, card_id)
+    try:
+        card_admin.block_card(db, user, card, body.reason, body.note, body.ticket_id)
+    except card_admin.CardRuleError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
+    customer = card_admin.customer_of(db, card)
+    reason = body.reason.value.replace("_", " ")
+    background.add_task(
+        send_quietly,
+        [card_status_email(customer.email, customer.full_name, card.product.name, True, reason)],
+    )
+    return _card_out(card)
+
+
+@router.post("/cards/{card_id}/unblock", response_model=AdminCardOut)
+def unblock_card(
+    card_id: int,
+    body: UnblockCardRequest,
+    user: CardManager,
+    db: DbSession,
+    background: BackgroundTasks,
+) -> AdminCardOut:
+    card = _get_card(db, card_id)
+    try:
+        card_admin.unblock_card(db, user, card, body.ticket_id, body.note, body.admin_password)
+    except card_admin.VerificationError as error:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(error)) from error
+    except card_admin.CardRuleError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
+    customer = card_admin.customer_of(db, card)
+    background.add_task(
+        send_quietly,
+        [card_status_email(customer.email, customer.full_name, card.product.name, False)],
+    )
+    return _card_out(card)
+
+
+# ---------------------------------------------------------------------------
+# Payment-related support cases (admin only)
+# ---------------------------------------------------------------------------
+@router.get("/payment-cases", response_model=list[PaymentCaseRow])
+def payment_cases(
+    user: CustomersViewer,
+    db: DbSession,
+    view: Annotated[str, Query(pattern="^(open|all)$")] = "open",
+    limit: Annotated[int, Query(ge=1, le=200)] = 100,
+) -> list[PaymentCaseRow]:
+    """Card and payment tickets, with the latest outcome an admin recorded."""
+    filters = [_is_card_payment()]
+    if view == "open":
+        filters.append(Ticket.status.in_(OPEN))
+    tickets = db.scalars(
+        select(Ticket).where(*filters).order_by(Ticket.created_at.desc()).limit(limit)
+    ).all()
+    rows = []
+    for t in tickets:
+        latest = db.scalar(
+            select(AuditEvent)
+            .where(
+                AuditEvent.ticket_id == t.ticket_id,
+                AuditEvent.action == AuditAction.PAYMENT_OUTCOME_RECORDED,
+            )
+            .order_by(AuditEvent.created_at.desc(), AuditEvent.audit_id.desc())
+            .limit(1)
+        )
+        rows.append(
+            PaymentCaseRow(
+                ticket_id=t.ticket_id,
+                customer_id=t.customer_id,
+                customer_name=t.customer_name,
+                subject=t.subject,
+                product=str(t.product),
+                intent=t.intent,
+                priority=str(t.priority),
+                status_label=AGENT_STATUS_LABEL[t.status],
+                assigned_agent_name=t.assigned_agent.display_name if t.assigned_agent else None,
+                latest_outcome=latest.details.get("outcome") if latest else None,
+                created_at=t.created_at,
+            )
+        )
+    return rows
+
+
+@router.post("/tickets/{ticket_id}/payment-outcome", response_model=PaymentCaseRow)
+def record_payment_outcome(
+    ticket_id: str, body: PaymentOutcomeRequest, user: OutcomeRecorder, db: DbSession
+) -> PaymentCaseRow:
+    """Record how a card or payment case ended (simulated: no real money moves)."""
+    ticket = db.get(Ticket, ticket_id)
+    if ticket is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Ticket not found")
+    try:
+        card_admin.record_payment_outcome(db, user, ticket, body.outcome, body.note)
+    except card_admin.CardRuleError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
+    return PaymentCaseRow(
+        ticket_id=ticket.ticket_id,
+        customer_id=ticket.customer_id,
+        customer_name=ticket.customer_name,
+        subject=ticket.subject,
+        product=str(ticket.product),
+        intent=ticket.intent,
+        priority=str(ticket.priority),
+        status_label=AGENT_STATUS_LABEL[ticket.status],
+        assigned_agent_name=ticket.assigned_agent.display_name if ticket.assigned_agent else None,
+        latest_outcome=body.outcome.value,
+        created_at=ticket.created_at,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Ticket Assignment board (admins and leads)
+# ---------------------------------------------------------------------------
+@router.get("/assignments", response_model=AssignmentBoard)
+def assignment_board(
+    user: Assigner,
+    db: DbSession,
+    agent: Annotated[str | None, Query(max_length=20)] = None,
+    unassigned: bool = False,
+    view: Annotated[str, Query(pattern="^(open|all)$")] = "open",
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 25,
+) -> AssignmentBoard:
+    """Every ticket with its assigned agent, plus each person's open workload."""
+    filters = []
+    if view == "open":
+        filters.append(Ticket.status.in_(OPEN))
+    if unassigned:
+        filters.append(Ticket.assigned_agent_code.is_(None))
+    elif agent:
+        filters.append(Ticket.assigned_agent_code == agent)
+    total = db.scalar(select(func.count(Ticket.ticket_id)).where(*filters)) or 0
+    tickets = db.scalars(
+        select(Ticket)
+        .where(*filters)
+        .order_by(Ticket.updated_at.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).all()
+    workload = [
+        WorkloadRow(
+            agent_code=a.agent_code,
+            display_name=a.display_name,
+            open=db.scalar(
+                select(func.count(Ticket.ticket_id)).where(
+                    Ticket.assigned_agent_code == a.agent_code, Ticket.status.in_(OPEN)
+                )
+            )
+            or 0,
+        )
+        for a in db.scalars(
+            select(Agent).where(Agent.is_active.is_(True)).order_by(Agent.display_name)
+        )
+    ]
+    unassigned_open = db.scalar(
+        select(func.count(Ticket.ticket_id)).where(
+            Ticket.assigned_agent_code.is_(None), Ticket.status.in_(OPEN)
+        )
+    )
+    return AssignmentBoard(
+        items=[
+            AssignmentRow(
+                ticket_id=t.ticket_id,
+                customer_name=t.customer_name,
+                subject=t.subject,
+                priority=str(t.priority),
+                status=t.status.value,
+                status_label=AGENT_STATUS_LABEL[t.status],
+                assigned_agent_code=t.assigned_agent_code,
+                assigned_agent_name=t.assigned_agent.display_name if t.assigned_agent else None,
+                specialist_queue_label=lifecycle.queue_label(t.specialist_queue),
+                updated_at=t.updated_at,
+            )
+            for t in tickets
+        ],
+        total=total,
+        page=page,
+        page_size=page_size,
+        unassigned_open=unassigned_open or 0,
+        workload=workload,
+    )
+
+
+@router.post("/assignments/bulk", response_model=BulkAssignResult)
+def bulk_assign(body: BulkAssignRequest, user: Assigner, db: DbSession) -> BulkAssignResult:
+    """Assign (or unassign) several tickets at once. The same rules as one at a time:
+    no closed tickets, active staff only, and escalated tickets only to their team."""
+    from app.api.agent import _assign
+
+    target = None
+    if body.agent_code:
+        target = db.get(Agent, body.agent_code)
+        if target is None or not target.is_active:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown or inactive staff")
+    updated, skipped = [], {}
+    for ticket_id in dict.fromkeys(body.ticket_ids):  # each ticket once, in order
+        ticket = db.get(Ticket, ticket_id, with_for_update=True)
+        if ticket is None:
+            skipped[ticket_id] = "not found"
+            continue
+        if ticket.status == S.CLOSED:
+            skipped[ticket_id] = "closed"
+            continue
+        if (
+            target is not None
+            and ticket.status == S.ESCALATED
+            and str(ticket.specialist_queue) not in (target.queues or [])
+            and not lifecycle.is_manager(target.role.value)
+        ):
+            skipped[ticket_id] = f"{target.display_name} is not in that specialist team"
+            continue
+        _assign(db, ticket, body.agent_code, user.user_id)
+        updated.append(ticket_id)
+    db.commit()
+    return BulkAssignResult(updated=updated, skipped=skipped)

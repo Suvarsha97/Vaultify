@@ -192,6 +192,29 @@ class CardStatus(StrEnum):
     EXPIRED = "expired"
 
 
+class CardBlockReason(StrEnum):
+    LOST = "lost"
+    STOLEN = "stolen"
+    FRAUD_SUSPECTED = "fraud_suspected"
+    CUSTOMER_REQUEST = "customer_request"
+    OTHER = "other"
+
+
+class CardActionType(StrEnum):
+    BLOCK = "block"
+    UNBLOCK = "unblock"
+
+
+class PaymentOutcome(StrEnum):
+    """How an admin closed a payment or card case (simulated: no real money moves)."""
+
+    REFUND_INITIATED = "refund_initiated"
+    CHARGEBACK_RAISED = "chargeback_raised"
+    CARD_REPLACED = "card_replaced"
+    MERCHANT_CONTACTED = "merchant_contacted"
+    NO_FAULT_FOUND = "no_fault_found"
+
+
 class IncomeBand(StrEnum):
     LOW = "low"
     MEDIUM = "medium"
@@ -244,6 +267,9 @@ class AuditAction(StrEnum):
     RESOLUTION_CONFIRMED = "RESOLUTION_CONFIRMED"
     PROFILE_CREATED = "PROFILE_CREATED"
     PROFILE_UPDATED = "PROFILE_UPDATED"
+    CARD_BLOCKED = "CARD_BLOCKED"
+    CARD_UNBLOCKED = "CARD_UNBLOCKED"
+    PAYMENT_OUTCOME_RECORDED = "PAYMENT_OUTCOME_RECORDED"
     KB_SUGGESTION_CREATED = "KB_SUGGESTION_CREATED"
     KB_SUGGESTION_PROMOTED = "KB_SUGGESTION_PROMOTED"
     KB_SUGGESTION_DISCARDED = "KB_SUGGESTION_DISCARDED"

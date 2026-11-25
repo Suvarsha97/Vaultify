@@ -146,6 +146,18 @@ class AgentTicketDetail(BaseModel):
     reopen_count: int = 0
     can_act: bool = True
     can_claim: bool = False
+    # The customer's simulated cards: names and statuses only (no numbers), so agents can
+    # answer card questions. Only admins can block or unblock a card.
+    customer_cards: list["TicketCard"] = []
+
+
+class TicketCard(BaseModel):
+    name: str
+    kind: str
+    status: str
+
+
+AgentTicketDetail.model_rebuild()  # TicketCard is defined after it
 
 
 class StaffMember(BaseModel):

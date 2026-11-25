@@ -30,6 +30,9 @@ EVENT_TYPES = {
     "staff_created",
     "staff_updated",
     "staff_deactivated",
+    "card_blocked",
+    "card_unblocked",
+    "step_up_failed",
 }
 
 
