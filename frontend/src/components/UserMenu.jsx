@@ -1,10 +1,11 @@
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, LogOut, MonitorSmartphone } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { api } from "../api/client.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { Avatar } from "./ui.jsx";
 
-/** The avatar in the top-right corner, with a Sign out option. */
-export default function UserMenu() {
+/** The avatar in the top-right corner, with the sign-out options. */
+export default function UserMenu({ dark = false }) {
   const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
@@ -24,9 +25,19 @@ export default function UserMenu() {
     signOut();
   }
 
+  // Ends every session on every device (e.g. after using a shared computer).
+  async function handleSignOutEverywhere() {
+    setOpen(false);
+    try {
+      await api("/auth/logout-all", { method: "POST" });
+    } finally {
+      signOut();
+    }
+  }
+
   if (!user) return null;
   return (
-    <div className="user-menu" ref={menuRef}>
+    <div className={`user-menu${dark ? " user-menu-dark" : ""}`} ref={menuRef}>
       <button className="user-menu-button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <Avatar name={user.display_name} size={34} />
         <span className="user-menu-name">{user.display_name.split(" ")[0]}</span>
@@ -41,6 +52,9 @@ export default function UserMenu() {
           </div>
           <button className="user-menu-item" role="menuitem" onClick={handleSignOut}>
             <LogOut size={16} aria-hidden="true" /> Sign out
+          </button>
+          <button className="user-menu-item" role="menuitem" onClick={handleSignOutEverywhere}>
+            <MonitorSmartphone size={16} aria-hidden="true" /> Sign out of all devices
           </button>
         </div>
       )}

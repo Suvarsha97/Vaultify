@@ -88,6 +88,8 @@ class Customer(Base):
     # Brute-force protection: wrong passwords in a row, and the lock that follows.
     failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Raised on a password reset or "sign out everywhere": every older token stops working.
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     tickets: Mapped[list["Ticket"]] = relationship(back_populates="customer")
 
@@ -119,6 +121,8 @@ class Agent(Base):
     # Brute-force protection: wrong passwords in a row, and the lock that follows.
     failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Raised on a password reset or "sign out everywhere": every older token stops working.
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = utc_now_column()
 
 

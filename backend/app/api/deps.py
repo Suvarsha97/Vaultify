@@ -53,15 +53,15 @@ def get_current_user(credentials: BearerCredentials, db: DbSession) -> CurrentUs
 
     if token.kind == "customer":
         customer = db.get(Customer, int(token.user_id))
-        if customer is None:
-            raise NOT_LOGGED_IN
+        if customer is None or token.version != (customer.token_version or 0):
+            raise NOT_LOGGED_IN  # deleted, or signed out everywhere (e.g. after a reset)
         return CurrentUser(
             "customer", token.user_id, "customer", customer.full_name, customer.email
         )
 
     if token.kind == "agent":
         agent = db.get(Agent, token.user_id)
-        if agent is None or not agent.is_active:
+        if agent is None or not agent.is_active or token.version != (agent.token_version or 0):
             raise NOT_LOGGED_IN
         return CurrentUser(
             "agent", agent.agent_code, agent.role.value, agent.display_name, agent.email

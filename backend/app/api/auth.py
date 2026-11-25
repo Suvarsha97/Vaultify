@@ -132,7 +132,13 @@ def verify_email(
     background.add_task(send_quietly, [welcome_email(customer.email, customer.full_name)])
     logger.info("email verified", extra={"event": "auth_verify", "status": "success"})
     return _token_response(
-        TokenData("customer", str(customer.customer_id), "customer", customer.full_name)
+        TokenData(
+            "customer",
+            str(customer.customer_id),
+            "customer",
+            customer.full_name,
+            customer.token_version or 0,
+        )
     )
 
 
@@ -239,7 +245,13 @@ def customer_login(body: LoginRequest, db: DbSession) -> TokenResponse:
     if not customer.email_verified:  # only said after the right password was given
         raise NOT_VERIFIED
     return _token_response(
-        TokenData("customer", str(customer.customer_id), "customer", customer.full_name)
+        TokenData(
+            "customer",
+            str(customer.customer_id),
+            "customer",
+            customer.full_name,
+            customer.token_version or 0,
+        )
     )
 
 
@@ -261,7 +273,13 @@ def agent_login(body: LoginRequest, db: DbSession) -> TokenResponse:
         raise BAD_LOGIN
     login_guard.record_success(db, agent)
     return _token_response(
-        TokenData("agent", agent.agent_code, agent.role.value, agent.display_name)
+        TokenData(
+            "agent",
+            agent.agent_code,
+            agent.role.value,
+            agent.display_name,
+            agent.token_version or 0,
+        )
     )
 
 
@@ -275,3 +293,17 @@ def me(user: AnyUser) -> MeResponse:
         display_name=user.display_name,
         email=user.email,
     )
+
+
+@router.post("/logout-all", response_model=MessageResponse)
+def sign_out_everywhere(user: AnyUser, db: DbSession) -> MessageResponse:
+    """Sign out of all devices: every token issued so far, including this one, stops working."""
+    account = (
+        db.get(Customer, user.customer_id)
+        if user.kind == "customer"
+        else db.get(Agent, user.user_id)
+    )
+    account.token_version = (account.token_version or 0) + 1
+    db.commit()
+    logger.info("signed out everywhere", extra={"event": "auth_logout_all", "status": "success"})
+    return MessageResponse(message="You have been signed out on every device.")

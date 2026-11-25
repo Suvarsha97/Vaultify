@@ -37,6 +37,7 @@ class TokenData:
     user_id: str  # customer_id as text, or agent_code
     role: str  # customer, agent, lead or admin
     name: str
+    version: int = 0  # the account's session version: raising it signs out old tokens
 
 
 def create_access_token(data: TokenData) -> tuple[str, int]:
@@ -48,6 +49,7 @@ def create_access_token(data: TokenData) -> tuple[str, int]:
         "sub": f"{data.kind}:{data.user_id}",
         "role": data.role,
         "name": data.name,
+        "ver": data.version,
         "iat": now,
         "exp": now + lifetime,
     }
@@ -60,6 +62,12 @@ def decode_access_token(token: str) -> TokenData | None:
     try:
         payload = jwt.decode(token, get_settings().jwt_secret, algorithms=[JWT_ALGORITHM])
         kind, user_id = payload["sub"].split(":", 1)
-        return TokenData(kind=kind, user_id=user_id, role=payload["role"], name=payload["name"])
+        return TokenData(
+            kind=kind,
+            user_id=user_id,
+            role=payload["role"],
+            name=payload["name"],
+            version=int(payload.get("ver", 0)),
+        )
     except (jwt.PyJWTError, KeyError, ValueError):
         return None
