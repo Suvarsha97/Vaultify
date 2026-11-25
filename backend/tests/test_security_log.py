@@ -18,15 +18,20 @@ def fresh_counters():
     login_guard.reset_unknown()
 
 
-def _events(db, event_type):
-    return db.query(SecurityEvent).filter_by(event_type=event_type).all()
+def _events(db, event_type, actor_code=None):
+    """Events of one type, oldest first; optionally only one person's (other data in the
+    database, e.g. from using the app, must never confuse a test)."""
+    query = db.query(SecurityEvent).filter_by(event_type=event_type)
+    if actor_code is not None:
+        query = query.filter_by(actor_code=str(actor_code))
+    return query.order_by(SecurityEvent.event_id).all()
 
 
 def test_successful_and_failed_sign_ins_are_recorded(client, customer, db_session):
     client.post("/auth/login", json={"email": customer.email, "password": WRONG})
     login(client, "/auth/login", customer.email)
-    failed = _events(db_session, "login_failed")[-1]
-    success = _events(db_session, "login_success")[-1]
+    failed = _events(db_session, "login_failed", customer.customer_id)[-1]
+    success = _events(db_session, "login_success", customer.customer_id)[-1]
     assert failed.outcome == "failure" and failed.actor_code == str(customer.customer_id)
     assert success.actor_type == "customer" and success.trace_id
     assert success.email_masked == security_log.mask_email(customer.email)
@@ -58,7 +63,8 @@ def test_password_reset_and_sign_out_everywhere_are_recorded(
     client.post("/auth/reset-password", json={"token": token, "password": "Green#Valley58"})
     headers = login(client, "/auth/login", customer.email, "Green#Valley58")
     client.post("/auth/logout-all", headers=headers)
-    assert _events(db_session, "password_reset_requested")[-1].details == {"email_sent": True}
+    requested = _events(db_session, "password_reset_requested", customer.customer_id)
+    assert requested[-1].details == {"email_sent": True}
     assert _events(db_session, "password_reset_completed")
     assert _events(db_session, "password_reset_failed")  # the reused link
     assert _events(db_session, "logout_all")

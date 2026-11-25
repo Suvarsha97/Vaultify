@@ -11,6 +11,7 @@ from app.ai.provider import CUSTOMER_PLACEHOLDER, ChatTurn, DraftRequest
 TRIAGE_VERSION = "triage-azure-v2"  # v2: fuller label meanings after error analysis
 DRAFT_VERSION = "draft-azure-v1"
 CHAT_VERSION = "chat-azure-v3"  # v3: English search text, introductions, fewer boilerplate lines
+PROFILE_VERSION = "profile-azure-v1"
 
 # Short descriptions so the model picks the right label (same meaning as the labelling guide).
 INTENT_GUIDE = {
@@ -198,3 +199,42 @@ def chat_messages(turn: ChatTurn) -> list[dict]:
         f"{_policy_block(turn.policy)}\n\n<message>\n{turn.message}\n</message>"
     )
     return [{"role": "system", "content": CHAT_SYSTEM}, {"role": "user", "content": user}]
+
+
+# ---------------------------------------------------------------------------
+# Demo customer persona (simulated banking profile)
+# ---------------------------------------------------------------------------
+PERSONA_SYSTEM = """You create ONE realistic but entirely fictional Indian retail-banking
+customer for the Vaultify demo bank. It is demo data only: no real person, no real details.
+
+Reply with JSON only, exactly these keys:
+{"city": str, "street": str, "house_number": int, "occupation": str,
+ "income_band": "low"|"medium"|"high", "age": int, "account_type": "savings"|"current",
+ "debit_card": str, "credit_cards": [str], "phone": str}
+
+Rules (the bank checks every one and rejects the persona if any is broken):
+- city: exactly one of the given cities.
+- street: a plausible street or society name in that city, letters and spaces only
+  (no house number, no flat number).
+- house_number: 1 to 999.
+- income_band, then occupation: exactly one occupation listed for that income band.
+- age: 21 to 70; at least 25 for the high band. Make it fit the occupation.
+- account_type: "current" only for business owners, otherwise "savings".
+- debit_card: exactly one code allowed for the income band.
+- credit_cards: 0 to 2 different codes allowed for the income band (students and the low
+  band usually have 0 or 1).
+- phone: a random 10-digit Indian mobile number starting with 6, 7, 8 or 9; avoid easy
+  patterns such as repeated or sequential digits. It is a demo number.
+- Use the "inspiration" values as a starting point for variety; change them only if they
+  make the persona unrealistic."""
+
+
+def persona_messages(options: dict) -> list[dict]:
+    """The prompt for one persona. options holds only the allowed lists and a little
+    random inspiration: never the customer's name, email or any other personal data."""
+    import json
+
+    return [
+        {"role": "system", "content": PERSONA_SYSTEM},
+        {"role": "user", "content": json.dumps(options, ensure_ascii=False)},
+    ]

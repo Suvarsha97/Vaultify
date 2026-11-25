@@ -176,6 +176,16 @@ class FakeProvider:
             reply, _estimate_tokens(turn.message) + 200, _estimate_tokens(reply)
         )
 
+    def suggest_persona(self, options: dict) -> ProviderResponse:
+        """A persona built by the rules, returned as the AI would (JSON), for tests."""
+        from app.services.profiles.persona import rule_persona  # avoids a circular import
+
+        self._maybe_fail()
+        if self.mode == "invalid_output":
+            return ProviderResponse('{"city": "Atlantis", "income_band": "billionaire"}', 300, 20)
+        persona = rule_persona(int(options.get("variation", 0)))
+        return ProviderResponse(persona.model_dump_json(), 300, 80)
+
 
 def _policy_facts(turn: ChatTurn) -> list[str]:
     if not turn.policy:

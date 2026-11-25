@@ -97,12 +97,22 @@ class Persona(BaseModel):
             raise ValueError("city is not in the list")
         return value
 
+    @field_validator("street")
+    @classmethod
+    def plain_street_name(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if not re.fullmatch(r"[A-Za-z][A-Za-z .'-]{2,79}", value):
+            raise ValueError("street must be a plain street name")
+        return value
+
     @field_validator("phone")
     @classmethod
     def mobile_format(cls, value: str) -> str:
         digits = re.sub(r"\D", "", value)[-10:]
         if not PHONE.match(digits):
             raise ValueError("phone must be a 10-digit Indian mobile number")
+        if len(set(digits)) < 4 or digits[1:] in "0123456789876543210":
+            raise ValueError("phone looks like a pattern, not a demo number")
         return digits
 
     @model_validator(mode="after")
@@ -141,8 +151,16 @@ def rule_persona(seed: int) -> Persona:
         account_type=AccountType.CURRENT if business else AccountType.SAVINGS,
         debit_card=rng.choice(sorted(DEBIT_FOR_BAND[band])),
         credit_cards=rng.sample(credit_options, k=min(credit_count, len(credit_options))),
-        phone=str(rng.choice([6, 7, 8, 9])) + "".join(str(rng.randint(0, 9)) for _ in range(9)),
+        phone=_demo_phone(rng),
     )
+
+
+def _demo_phone(rng: random.Random) -> str:
+    """A random 10-digit demo mobile number that passes the persona's own checks."""
+    while True:
+        phone = str(rng.choice([6, 7, 8, 9])) + "".join(str(rng.randint(0, 9)) for _ in range(9))
+        if len(set(phone)) >= 4 and phone[1:] not in "0123456789876543210":
+            return phone
 
 
 def date_of_birth(age: int, rng: random.Random, today: date) -> date:

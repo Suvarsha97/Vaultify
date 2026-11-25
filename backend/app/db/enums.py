@@ -113,6 +113,7 @@ class RunType(StrEnum):
     TRIAGE = "triage"
     DRAFT = "draft"
     CHAT = "chat"
+    PROFILE = "profile"  # the AI suggests a demo customer persona (once per customer)
 
 
 class RunStatus(StrEnum):

@@ -52,6 +52,12 @@ class AzureProvider:
     def chat_reply(self, turn: ChatTurn) -> ProviderResponse:
         return self._complete(prompts.chat_messages(turn), max_tokens=200, temperature=0.6)
 
+    def suggest_persona(self, options: dict) -> ProviderResponse:
+        """A demo customer persona as JSON (no personal data is ever sent)."""
+        return self._complete(
+            prompts.persona_messages(options), max_tokens=250, temperature=0.9, json_mode=True
+        )
+
     def understand_chat(self, message: str) -> ProviderResponse:
         """What a chat message is about: {"kind": ..., "intent": ...} as JSON."""
         return self._complete(

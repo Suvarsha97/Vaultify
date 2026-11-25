@@ -1,6 +1,6 @@
 """Create a customer's simulated banking profile exactly once, and keep it.
 
-    persona (rules now; AI in Phase 2)  ->  validated  ->  numbers by the rules  ->  saved
+    persona (AI, checked; or the rules)  ->  numbers by the rules  ->  saved
 
 The numbers (balances, limits, dates, IFSC, last 4 digits) always come from these rules,
 never from an AI, so they are always valid. A profile is created once per customer:
@@ -15,6 +15,8 @@ from decimal import ROUND_DOWN, Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.provider import AIProvider
+from app.core.config import get_settings
 from app.db.enums import AuditAction, CardStatus, EntityType, IncomeBand, ProfileSource
 from app.db.models import BankAccount, Card, Customer, CustomerProfile
 from app.services import audit
@@ -102,13 +104,39 @@ def _card(customer: Customer, code: str, rng: random.Random, today: date) -> Car
     return card
 
 
+def _default_provider() -> AIProvider | None:
+    """The AI for personas: only the real Azure model (the stand-in AI is for tests)."""
+    settings = get_settings()
+    if not settings.profile_ai_enabled or settings.ai_provider != "azure":
+        return None
+    from app.ai.factory import get_provider
+
+    return get_provider()
+
+
 def ensure_profile(
-    db: Session, customer: Customer, persona: Persona | None = None
+    db: Session,
+    customer: Customer,
+    persona: Persona | None = None,
+    provider: AIProvider | None = None,
+    use_ai: bool = True,
 ) -> CustomerProfile:
-    """The customer's profile, created now if this is the first time. Commits."""
+    """The customer's profile, created now if this is the first time. Commits.
+
+    The AI (if configured) suggests the persona; if it fails or breaks a rule, the rules
+    create it instead. Either way the profile is created exactly once."""
     existing = db.get(CustomerProfile, customer.customer_id)
     if existing:
         return existing
+
+    run = None
+    if persona is None and use_ai:
+        provider = provider or _default_provider()
+        if provider is not None:
+            from app.services.profiles.ai_persona import suggest_persona
+
+            persona, run = suggest_persona(db, provider)  # asked before the lock: can be slow
+
     # Lock the customer row: a second request waits here, then finds the profile.
     db.execute(
         select(Customer.customer_id)
@@ -123,6 +151,9 @@ def ensure_profile(
     source = ProfileSource.AI if persona else ProfileSource.RULES
     persona = persona or rule_persona(customer.customer_id)
     profile, account, cards = build_profile(customer, persona, source, date.today())
+    if run is not None:
+        db.flush()  # the AI run gets its ID
+        profile.ai_run_id = run.run_id
     db.add(profile)
     db.add(account)
     db.flush()  # the account gets its ID, for the debit card
@@ -136,7 +167,11 @@ def ensure_profile(
         AuditAction.PROFILE_CREATED,
         EntityType.CUSTOMER,
         customer.customer_id,
-        details={"source": source.value, "cards": len(cards)},
+        details={
+            "source": source.value,
+            "cards": len(cards),
+            "ai_run": str(run.run_id) if run is not None else None,
+        },
     )
     db.commit()
     return profile

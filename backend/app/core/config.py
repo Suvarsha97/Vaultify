@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     login_lock_minutes: int = 15
 
     # ---------- AI ----------
+    # Ask the AI for a persona when a demo banking profile is created (only with Azure).
+    profile_ai_enabled: bool = True
     ai_provider: str = "fake"  # "fake" now; "azure" once credentials arrive
     fake_ai_mode: str = "normal"  # normal | slow | timeout | quota | invalid_output
     fake_slow_seconds: float = 9.0  # how long "slow" mode waits

@@ -76,3 +76,7 @@ class AIProvider(Protocol):
     def chat_reply(self, turn: ChatTurn) -> ProviderResponse:
         """Reply as Penny: short, warm, and only using facts from turn.policy."""
         ...
+
+    def suggest_persona(self, options: dict) -> ProviderResponse:
+        """Return JSON for a demo customer persona, choosing only from options' lists."""
+        ...
