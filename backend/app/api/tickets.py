@@ -1,10 +1,13 @@
 """Customer ticket endpoints: raise a ticket, My Tickets, ticket detail, provide more info.
 
+Uploaded files are quarantined and scanned for malware; only clean files can be opened.
+
 Customers never see priority, AI analysis, drafts or internal statuses: only the
 customer-facing status label and the reply an agent has approved.
 """
 
 import re
+from datetime import datetime, timezone
 from typing import Annotated
 from urllib.parse import quote
 
@@ -22,10 +25,16 @@ from app.schemas.ticket import (
     TicketCreate,
     TicketCreated,
 )
+from app.services.attachments import (
+    InfectedFileError,
+    ensure_scanned,
+    record_infection,
+    store_upload,
+)
 from app.services.email import send_quietly
 from app.services.notifications import staff_emails, ticket_received_email
 from app.services.pii import redact
-from app.services.storage import delete_stored, read_stored, save_upload, validate_uploads
+from app.services.storage import delete_stored, read_stored, validate_uploads
 from app.services.ticket_pipeline import create_ticket, reanalyse_ticket
 from app.services.workflow import ensure_transition
 
@@ -136,7 +145,8 @@ def provide_information(
     saved_paths = []
     try:
         for upload in uploads:
-            path = save_upload(ticket.ticket_id, upload)
+            # Quarantine -> malware scan -> released only if clean (see services/attachments).
+            path, scan_status, scan_detail = store_upload(ticket.ticket_id, upload)
             saved_paths.append(path)
             db.add(
                 TicketAttachment(
@@ -145,6 +155,9 @@ def provide_information(
                     content_type=upload.content_type,
                     size_bytes=len(upload.data),
                     storage_path=path,
+                    scan_status=scan_status,
+                    scan_result=scan_detail or None,
+                    scanned_at=datetime.now(timezone.utc) if scan_status == "clean" else None,
                 )
             )
             db.add(
@@ -168,6 +181,18 @@ def provide_information(
         db.flush()
         reanalyse_ticket(db, ticket)  # the AI refreshes its analysis and draft
         db.commit()
+    except InfectedFileError as infected:
+        # The infected file stays isolated in quarantine; nothing else from this request is kept.
+        db.rollback()
+        for path in saved_paths:
+            delete_stored(path)
+        record_infection(db, ticket.ticket_id, infected.file_name, infected.signature)
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            f"'{infected.file_name}' failed our security check and was not accepted. "
+            "Please do not send this file again. If you think this is a mistake, "
+            "contact us on 1800-000-1000.",
+        ) from infected
     except Exception:
         db.rollback()
         for path in saved_paths:  # do not leave orphan files behind
@@ -183,13 +208,26 @@ def provide_information(
 def download_attachment(
     ticket_id: str, attachment_id: int, user: AnyUser, db: DbSession
 ) -> Response:
-    """Download an attachment: the ticket's own customer, or any support staff."""
+    """Download an attachment: the ticket's own customer, or any support staff.
+
+    Only files that passed the malware scan can be opened, by anyone."""
     ticket = db.get(Ticket, ticket_id)
     if ticket is None or (user.kind == "customer" and ticket.customer_id != user.customer_id):
         raise TICKET_NOT_FOUND
     attachment = db.get(TicketAttachment, attachment_id)
     if attachment is None or attachment.ticket_id != ticket_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Attachment not found")
+    scan_status = ensure_scanned(db, attachment)  # a pending file is scanned again now
+    if scan_status == "pending":
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This file is still being checked for viruses. Please try again in a few minutes.",
+        )
+    if scan_status != "clean":
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "This file was blocked by our security checks and cannot be opened.",
+        )
     data = read_stored(attachment.storage_path)
     if data is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "The file is no longer available")

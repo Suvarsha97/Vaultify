@@ -28,6 +28,13 @@ export function CustomerTab({ ticket }) {
   );
 }
 
+/** The malware-scan result next to each file. Only "Scanned" files can be opened. */
+export function ScanBadge({ status }) {
+  if (status === "clean") return <span className="scan-badge scan-clean">✓ Scanned</span>;
+  if (status === "infected") return <span className="scan-badge scan-blocked">Blocked: threat found</span>;
+  return <span className="scan-badge scan-pending">Security check pending</span>;
+}
+
 export function AttachmentsTab({ ticket }) {
   const [error, setError] = useState(null);
   if (ticket.attachments.length === 0) {
@@ -40,11 +47,16 @@ export function AttachmentsTab({ ticket }) {
         {ticket.attachments.map((a) => (
           <li key={a.attachment_id}>
             <Paperclip size={16} aria-hidden="true" />
-            <button className="link-button" onClick={() =>
-              openProtectedFile(`/tickets/${ticket.ticket_id}/attachments/${a.attachment_id}`)
-                .catch(setError)}>
-              {a.file_name}
-            </button>
+            {a.scan_status === "infected" ? (
+              <span>{a.file_name}</span>
+            ) : (
+              <button className="link-button" onClick={() =>
+                openProtectedFile(`/tickets/${ticket.ticket_id}/attachments/${a.attachment_id}`)
+                  .catch(setError)}>
+                {a.file_name}
+              </button>
+            )}
+            <ScanBadge status={a.scan_status} />
             <span className="muted small">
               {sizeLabel(a.size_bytes)} · {formatDateTime(a.uploaded_at)}
             </span>

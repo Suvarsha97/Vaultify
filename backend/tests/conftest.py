@@ -44,6 +44,18 @@ def local_file_storage():
 
 
 @pytest.fixture(scope="session", autouse=True)
+def clean_scanner():
+    """Tests never need a real ClamAV: every file scans clean unless a test says otherwise
+    (see tests/test_malware_scan.py)."""
+    from app.services import malware_scan
+
+    real = malware_scan.scan_bytes
+    malware_scan.scan_bytes = lambda data: malware_scan.ScanResult("clean")
+    yield
+    malware_scan.scan_bytes = real
+
+
+@pytest.fixture(scope="session", autouse=True)
 def no_rate_limits():
     """Tests sign in hundreds of times from one address: rate limits are tested separately."""
     settings = get_settings()

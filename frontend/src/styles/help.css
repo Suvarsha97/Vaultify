@@ -186,3 +186,9 @@ button.nav-link { border: 0; background: none; cursor: pointer; font: inherit; }
 }
 
 .home-overview-single { grid-template-columns: 1fr; }
+
+/* ---------- Malware scan badges on attachments ---------- */
+.scan-badge { display: inline-block; margin: 0 6px; padding: 1px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; }
+.scan-clean { background: #e3f4e8; color: #1e7a3c; }
+.scan-pending { background: #fff3d6; color: #9a6200; }
+.scan-blocked { background: #fbe4e4; color: #b42318; }

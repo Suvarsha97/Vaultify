@@ -223,6 +223,12 @@ class TicketAttachment(Base):
     content_type: Mapped[str] = mapped_column(String(100))  # image/png, application/pdf, video/mp4
     size_bytes: Mapped[int] = mapped_column(Integer)
     storage_path: Mapped[str] = mapped_column(String(500))
+    # Malware scan: pending (in quarantine, not downloadable), clean, or infected (blocked).
+    scan_status: Mapped[str] = mapped_column(
+        String(20), default="pending", server_default="pending"
+    )
+    scan_result: Mapped[str | None] = mapped_column(String(200))  # signature or scan problem
+    scanned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     uploaded_at: Mapped[datetime] = utc_now_column()
 
     ticket: Mapped[Ticket] = relationship(back_populates="attachments")

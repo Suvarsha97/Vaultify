@@ -64,6 +64,12 @@ class Settings(BaseSettings):
     azure_storage_connection_string: str = ""
     blob_container_attachments: str = "attachments"
     blob_container_quarantine: str = "quarantine"
+    # Malware scanning: "clamav" (the ClamAV daemon) or "disabled". Without a working
+    # scanner, uploads stay in quarantine and nobody can download them.
+    malware_scanner: str = "clamav"
+    clamav_host: str = "localhost"
+    clamav_port: int = 3310
+    scan_timeout_seconds: int = 30
 
     # ---- Accounts ----
     # Email domains allowed for every account (comma-separated), e.g. "gmail.com".

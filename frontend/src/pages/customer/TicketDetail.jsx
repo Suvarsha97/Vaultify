@@ -15,6 +15,7 @@ import { api, openProtectedFile } from "../../api/client.js";
 import { ErrorBanner, PageLoader, StatusPill, formatDateTime } from "../../components/ui.jsx";
 import { productLabel, sizeLabel } from "../../constants.js";
 import ProvideInfoModal from "./ProvideInfoModal.jsx";
+import { ScanBadge } from "../agent/review/OtherTabs.jsx";
 
 /** One ticket, as the customer sees it: details, any request from the agent, and the reply. */
 export default function TicketDetail() {
@@ -110,9 +111,14 @@ export default function TicketDetail() {
                   <ul className="attachment-list">
                     {ticket.attachments.map((a) => (
                       <li key={a.attachment_id}>
-                        <button className="link-button" onClick={() => download(a)}>
-                          {a.file_name}
-                        </button>
+                        {a.scan_status === "infected" ? (
+                          <span>{a.file_name}</span>
+                        ) : (
+                          <button className="link-button" onClick={() => download(a)}>
+                            {a.file_name}
+                          </button>
+                        )}
+                        <ScanBadge status={a.scan_status} />
                         <span className="muted small">{sizeLabel(a.size_bytes)}</span>
                       </li>
                     ))}

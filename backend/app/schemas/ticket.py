@@ -78,6 +78,7 @@ class AttachmentOut(BaseModel):
     content_type: str
     size_bytes: int
     uploaded_at: datetime
+    scan_status: str = "clean"  # pending | clean | infected: only clean files can be opened
 
 
 class CustomerTicketSummary(BaseModel):

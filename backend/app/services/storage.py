@@ -31,6 +31,7 @@ from app.core.config import ROOT_DIR, get_settings
 MAX_FILES = 5
 CHUNK = 1024 * 1024  # read uploads 1 MB at a time
 BLOB_PREFIX = "blob:"  # storage references that live in Azure Blob Storage
+QUARANTINE_DIR = "_quarantine"  # local quarantine folder inside data/uploads
 
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 # Extension -> the type Vaultify stores, plus the types a browser may declare for it.
@@ -196,20 +197,33 @@ def _new_name(ticket_id: str, file_name: str) -> str:
     return f"{ticket_id}/{uuid.uuid4().hex}{Path(file_name).suffix.lower()}"
 
 
-def save_upload(ticket_id: str, upload: ValidatedUpload) -> str:
-    """Store the file under a random name; return its storage reference."""
+def save_upload(ticket_id: str, upload: ValidatedUpload, quarantine: bool = False) -> str:
+    """Store the file under a random name; return its storage reference.
+
+    quarantine=True puts it in the quarantine area, where nothing can be downloaded."""
+    settings = get_settings()
     name = _new_name(ticket_id, upload.file_name)
     if using_blob_storage():
-        container = get_settings().blob_container_attachments
+        container = (
+            settings.blob_container_quarantine
+            if quarantine
+            else settings.blob_container_attachments
+        )
         _container(container).upload_blob(name, upload.data, overwrite=False)
         return f"{BLOB_PREFIX}{container}/{name}"
-    path = upload_root() / name
+    path = upload_root() / (f"{QUARANTINE_DIR}/{name}" if quarantine else name)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(upload.data)
     try:
         return path.relative_to(ROOT_DIR).as_posix()
     except ValueError:
         return path.as_posix()  # an upload folder outside the project (used in tests)
+
+
+def is_quarantined(storage_path: str) -> bool:
+    if storage_path.startswith(BLOB_PREFIX):
+        return storage_path.startswith(f"{BLOB_PREFIX}{get_settings().blob_container_quarantine}/")
+    return f"/{QUARANTINE_DIR}/" in f"/{storage_path}"
 
 
 def _blob_parts(reference: str) -> tuple[str, str] | None:
