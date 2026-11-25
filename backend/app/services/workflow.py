@@ -17,8 +17,13 @@ ALLOWED_TRANSITIONS: dict[TicketStatus, frozenset[TicketStatus]] = {
         {S.APPROVED, S.REJECTED, S.ESCALATED, S.INFO_REQUESTED, S.DRAFT_READY, S.MANUAL_TRIAGE}
     ),
     S.ESCALATED: frozenset({S.APPROVED, S.REJECTED, S.INFO_REQUESTED}),
-    S.REJECTED: frozenset({S.CLOSED}),  # a rejected ticket can only be closed
-    S.APPROVED: frozenset({S.CLOSED}),
+    # Resolved or rejected: the customer may reopen it (within a time limit), or it closes.
+    S.REJECTED: frozenset({S.CLOSED, S.REOPENED}),
+    S.APPROVED: frozenset({S.CLOSED, S.REOPENED}),
+    # A reopened ticket is handled like one with new information from the customer.
+    S.REOPENED: frozenset(
+        {S.APPROVED, S.REJECTED, S.ESCALATED, S.INFO_REQUESTED, S.DRAFT_READY, S.CLOSED}
+    ),
     S.CLOSED: frozenset(),  # final
 }
 

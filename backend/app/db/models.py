@@ -41,6 +41,7 @@ from app.db.enums import (
     RunType,
     Sentiment,
     SpanStatus,
+    SpecialistQueue,
     TicketStatus,
 )
 
@@ -127,6 +128,8 @@ class Agent(Base):
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Raised on a password reset or "sign out everywhere": every older token stops working.
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Specialist queues this person works on (escalated tickets), e.g. ["fraud_disputes"].
+    queues: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")
     created_at: Mapped[datetime] = utc_now_column()
 
 
@@ -175,12 +178,19 @@ class Ticket(Base):
 
     # Status and time (UTC)
     status: Mapped[TicketStatus] = mapped_column(db_enum(TicketStatus), index=True)
+    # Who is working on it, and (when escalated) which specialist queue owns it.
+    assigned_agent_code: Mapped[str | None] = mapped_column(
+        ForeignKey("agents.agent_code"), index=True
+    )
+    specialist_queue: Mapped[SpecialistQueue | None] = mapped_column(db_enum(SpecialistQueue))
+    reopen_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = utc_now_column(index=True)
     updated_at: Mapped[datetime] = utc_now_column(onupdate=func.now())
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     customer: Mapped[Customer] = relationship(back_populates="tickets")
+    assigned_agent: Mapped[Agent | None] = relationship(foreign_keys=[assigned_agent_code])
     sources: Mapped[list["TicketSource"]] = relationship(back_populates="ticket")
     attachments: Mapped[list["TicketAttachment"]] = relationship(back_populates="ticket")
     audit_events: Mapped[list["AuditEvent"]] = relationship(

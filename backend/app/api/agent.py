@@ -21,9 +21,10 @@ from app.db.enums import (
     RunStatus,
     TicketStatus,
 )
-from app.db.models import AiFeedback, AuditEvent, KbSuggestion, SecurityEvent, Ticket
+from app.db.models import Agent, AiFeedback, AuditEvent, KbSuggestion, SecurityEvent, Ticket
 from app.schemas.agent import (
     AgentTicketDetail,
+    AssignRequest,
     AuditEventOut,
     DashboardStats,
     FeedbackOut,
@@ -37,8 +38,10 @@ from app.schemas.agent import (
     RunWithTrace,
     SecurityEventOut,
     SourceOut,
+    StaffMember,
 )
 from app.schemas.ticket import AgentAction, AgentActionType, AttachmentOut, FeedbackCreate
+from app.services import lifecycle
 from app.services.email import send_quietly
 from app.services.notifications import ticket_update_email
 from app.services.ticket_pipeline import reanalyse_ticket
@@ -58,9 +61,10 @@ OPEN_STATUSES = (
     S.INFO_REQUESTED,
     S.INFO_RECEIVED,
     S.ESCALATED,
+    S.REOPENED,
 )
 # Waiting for a staff decision (the dashboard's "Pending Review").
-PENDING_STATUSES = (S.MANUAL_TRIAGE, S.DRAFT_READY, S.INFO_RECEIVED, S.ESCALATED)
+PENDING_STATUSES = (S.MANUAL_TRIAGE, S.DRAFT_READY, S.INFO_RECEIVED, S.ESCALATED, S.REOPENED)
 PRIORITY_ORDER = case(
     {Priority.P1: 1, Priority.P2: 2, Priority.P3: 3, Priority.P4: 4}, value=Ticket.priority
 )
@@ -87,8 +91,38 @@ def _audit(db, ticket_id: str, actor: str, action: AuditAction, details: dict | 
     )
 
 
-def _detail(ticket: Ticket) -> AgentTicketDetail:
+def _require_can_act(db, user, ticket: Ticket) -> None:
+    """Agents only change tickets that are theirs, unassigned, or in their specialist queue."""
+    if lifecycle.can_act(db, user.user_id, user.role, ticket):
+        return
+    if ticket.assigned_agent_code:
+        owner = ticket.assigned_agent.display_name if ticket.assigned_agent else "another agent"
+        detail = f"This ticket is assigned to {owner}."
+    else:
+        detail = (
+            f"Only the {lifecycle.queue_label(ticket.specialist_queue)} team can work on this "
+            "escalated ticket."
+        )
+    raise HTTPException(status.HTTP_403_FORBIDDEN, detail)
+
+
+def _assign(db, ticket: Ticket, to: str | None, by: str, automatic: bool = False) -> None:
+    if ticket.assigned_agent_code == to:
+        return
+    _audit(
+        db,
+        ticket.ticket_id,
+        by,
+        AuditAction.ASSIGNED,
+        {"from": ticket.assigned_agent_code, "to": to, "automatic": automatic},
+    )
+    ticket.assigned_agent_code = to
+
+
+def _detail(ticket: Ticket, db=None, user=None) -> AgentTicketDetail:
     latest_run = ticket.ai_runs[-1] if ticket.ai_runs else None
+    can_act = lifecycle.can_act(db, user.user_id, user.role, ticket) if user else True
+    can_claim = lifecycle.can_claim(db, user.user_id, user.role, ticket) if user else False
     return AgentTicketDetail(
         ticket_id=ticket.ticket_id,
         status=ticket.status,
@@ -125,7 +159,15 @@ def _detail(ticket: Ticket) -> AgentTicketDetail:
         ],
         latest_run=RunOut.model_validate(latest_run) if latest_run else None,
         reviewer_code=ticket.reviewer_code,
-        allowed_actions=allowed_actions(ticket.status),
+        allowed_actions=allowed_actions(ticket.status) if can_act else [],
+        assigned_agent_code=ticket.assigned_agent_code,
+        assigned_agent_name=ticket.assigned_agent.display_name if ticket.assigned_agent else None,
+        specialist_queue=ticket.specialist_queue,
+        specialist_queue_label=lifecycle.queue_label(ticket.specialist_queue),
+        suggested_queue=lifecycle.default_queue(ticket),
+        reopen_count=ticket.reopen_count or 0,
+        can_act=can_act,
+        can_claim=can_claim,
     )
 
 
@@ -135,6 +177,7 @@ def _detail(ticket: Ticket) -> AgentTicketDetail:
 @router.get("/dashboard", response_model=DashboardStats)
 def dashboard(user: AgentUser, db: DbSession) -> DashboardStats:
     """The numbers at the top of the agent dashboard."""
+    lifecycle.close_stale(db)  # resolved/rejected tickets past the reopen period
     today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     count = func.count(Ticket.ticket_id)
     total = db.scalar(select(count))
@@ -163,6 +206,7 @@ def ticket_queue(
     db: DbSession,
     priority: Priority | None = None,
     view: Annotated[str, Query(pattern="^(open|all)$")] = "open",
+    scope: Annotated[str, Query(pattern="^(all|mine|unassigned|my_queues)$")] = "all",
     search: Annotated[str | None, Query(max_length=100)] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 10,
@@ -171,6 +215,14 @@ def ticket_queue(
     filters = []
     if view == "open":
         filters.append(Ticket.status.in_(OPEN_STATUSES))
+    if scope == "mine":
+        filters.append(Ticket.assigned_agent_code == user.user_id)
+    elif scope == "unassigned":
+        filters.append(Ticket.assigned_agent_code.is_(None))
+    elif scope == "my_queues":
+        queues = lifecycle.staff_queues(db, user.user_id)
+        filters.append(Ticket.status == S.ESCALATED)
+        filters.append(Ticket.specialist_queue.in_(queues or ["-"]))
     if search:
         pattern = f"%{search.strip()}%"
         filters.append(
@@ -211,6 +263,8 @@ def ticket_queue(
             status=t.status,
             status_label=AGENT_STATUS_LABEL[t.status],
             updated_at=t.updated_at,
+            assigned_agent_name=t.assigned_agent.display_name if t.assigned_agent else None,
+            specialist_queue_label=lifecycle.queue_label(t.specialist_queue),
         )
         for t in tickets
     ]
@@ -223,7 +277,7 @@ def ticket_queue(
 @router.get("/tickets/{ticket_id}", response_model=AgentTicketDetail)
 def ticket_review(ticket_id: str, user: AgentUser, db: DbSession) -> AgentTicketDetail:
     """Everything the review screen shows: AI analysis, sources, draft and provenance."""
-    return _detail(_get_ticket(db, ticket_id))
+    return _detail(_get_ticket(db, ticket_id), db, user)
 
 
 @router.get("/tickets/{ticket_id}/audit", response_model=list[AuditEventOut])
@@ -254,6 +308,7 @@ def act_on_ticket(
 ) -> AgentTicketDetail:
     """Approve, reject, escalate, request information or close a ticket."""
     ticket = _get_ticket(db, ticket_id, lock=True)
+    _require_can_act(db, user, ticket)
     target = ACTION_TO_STATUS[body.action]
     try:
         ensure_transition(ticket.status, target)
@@ -286,7 +341,17 @@ def act_on_ticket(
         ticket.resolved_at = now
         _audit(db, ticket_id, agent, AuditAction.REJECTED, {"reason": body.reason})
     elif body.action == AgentActionType.ESCALATE:
-        _audit(db, ticket_id, agent, AuditAction.ESCALATED, {"reason": body.reason})
+        # The ticket moves to a specialist queue; a queue member (or a lead) picks it up.
+        queue = body.queue or lifecycle.default_queue(ticket)
+        ticket.specialist_queue = queue
+        _audit(
+            db,
+            ticket_id,
+            agent,
+            AuditAction.ESCALATED,
+            {"reason": body.reason, "queue": queue.value},
+        )
+        _assign(db, ticket, None, agent)
     elif body.action == AgentActionType.REQUEST_INFO:
         ticket.info_request_message = body.info_request_message
         _audit(db, ticket_id, agent, AuditAction.INFO_REQUESTED)
@@ -294,6 +359,8 @@ def act_on_ticket(
         ticket.closed_at = now
         _audit(db, ticket_id, agent, AuditAction.CLOSED)
 
+    if body.action != AgentActionType.ESCALATE and not ticket.assigned_agent_code:
+        _assign(db, ticket, agent, agent, automatic=True)  # whoever acts first owns it
     ticket.status = target
     ticket.reviewer_code = agent
     db.commit()
@@ -301,29 +368,88 @@ def act_on_ticket(
     update = ticket_update_email(ticket)  # every action here is a customer-visible update
     if update:
         background.add_task(send_quietly, [update])
-    return _detail(ticket)
+    return _detail(ticket, db, user)
 
 
 @router.post("/tickets/{ticket_id}/redraft", response_model=AgentTicketDetail)
 def redraft(ticket_id: str, user: AgentUser, db: DbSession) -> AgentTicketDetail:
-    """Ask the AI for a fresh analysis and draft for a ticket in manual triage."""
+    """Ask the AI for a fresh analysis and draft (manual triage, or a reopened ticket)."""
     ticket = _get_ticket(db, ticket_id, lock=True)
-    if ticket.status != S.MANUAL_TRIAGE:
+    _require_can_act(db, user, ticket)
+    if ticket.status not in (S.MANUAL_TRIAGE, S.REOPENED):
         raise HTTPException(
-            status.HTTP_409_CONFLICT, "Only tickets in manual triage can be redrafted"
+            status.HTTP_409_CONFLICT, "Only tickets in manual triage or reopened can be redrafted"
         )
     run = reanalyse_ticket(db, ticket)
     if run.status == RunStatus.FAILED:  # keep the status; the failed run is still recorded
         db.commit()
         db.refresh(ticket)
-        return _detail(ticket)
+        return _detail(ticket, db, user)
     target = S.MANUAL_TRIAGE if ticket.draft_type == DraftType.SAFE_ACK else S.DRAFT_READY
+    if ticket.status == S.REOPENED and target == S.MANUAL_TRIAGE:
+        target = S.REOPENED  # no usable draft: it stays reopened for the agent to answer
     if target != ticket.status:
         ensure_transition(ticket.status, target)
         ticket.status = target
     db.commit()
     db.refresh(ticket)
-    return _detail(ticket)
+    return _detail(ticket, db, user)
+
+
+# ---------------------------------------------------------------------------
+# Ownership: claiming and assigning tickets
+# ---------------------------------------------------------------------------
+@router.get("/staff", response_model=list[StaffMember])
+def staff(user: AgentUser, db: DbSession) -> list[StaffMember]:
+    """Active staff and their specialist queues (for the Assign list)."""
+    people = db.scalars(select(Agent).where(Agent.is_active.is_(True)).order_by(Agent.display_name))
+    return [
+        StaffMember(
+            agent_code=a.agent_code,
+            display_name=a.display_name,
+            role=a.role.value,
+            queues=list(a.queues or []),
+        )
+        for a in people
+    ]
+
+
+@router.post("/tickets/{ticket_id}/assign", response_model=AgentTicketDetail)
+def assign_ticket(
+    ticket_id: str, body: AssignRequest, user: AgentUser, db: DbSession
+) -> AgentTicketDetail:
+    """Agents take a ticket for themselves; leads and admins assign anyone (or nobody)."""
+    ticket = _get_ticket(db, ticket_id, lock=True)
+    if ticket.status == S.CLOSED:
+        raise HTTPException(status.HTTP_409_CONFLICT, "A closed ticket cannot be assigned")
+    manager = lifecycle.is_manager(user.role)
+    if not manager:
+        if body.agent_code != user.user_id or not lifecycle.can_claim(
+            db, user.user_id, user.role, ticket
+        ):
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                "Agents can only take unassigned tickets for themselves. "
+                "Ask a lead or admin to reassign.",
+            )
+    if body.agent_code is not None:
+        target = db.get(Agent, body.agent_code)
+        if target is None or not target.is_active:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown or inactive staff")
+        if (
+            ticket.status == S.ESCALATED
+            and str(ticket.specialist_queue) not in (target.queues or [])
+            and not lifecycle.is_manager(target.role.value)
+        ):
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                f"{target.display_name} is not in the "
+                f"{lifecycle.queue_label(ticket.specialist_queue)} team.",
+            )
+    _assign(db, ticket, body.agent_code, user.user_id)
+    db.commit()
+    db.refresh(ticket)
+    return _detail(ticket, db, user)
 
 
 # ---------------------------------------------------------------------------

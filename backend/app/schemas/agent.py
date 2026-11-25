@@ -50,6 +50,8 @@ class QueueItem(BaseModel):
     status: TicketStatus
     status_label: str
     updated_at: datetime
+    assigned_agent_name: str | None = None
+    specialist_queue_label: str | None = None
 
 
 class QueuePage(BaseModel):
@@ -135,6 +137,28 @@ class AgentTicketDetail(BaseModel):
     latest_run: RunOut | None
     reviewer_code: str | None
     allowed_actions: list[AgentActionType]
+    # Ownership: who is working on it, the specialist queue, what this user may do
+    assigned_agent_code: str | None = None
+    assigned_agent_name: str | None = None
+    specialist_queue: str | None = None
+    specialist_queue_label: str | None = None
+    suggested_queue: str | None = None  # pre-selected when escalating
+    reopen_count: int = 0
+    can_act: bool = True
+    can_claim: bool = False
+
+
+class StaffMember(BaseModel):
+    """A support staff member, for the assignment list."""
+
+    agent_code: str
+    display_name: str
+    role: str
+    queues: list[str]
+
+
+class AssignRequest(BaseModel):
+    agent_code: str | None = Field(default=None, max_length=20)  # None = unassign
 
 
 class AuditEventOut(_FromDb):

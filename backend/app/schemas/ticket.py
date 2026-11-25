@@ -5,7 +5,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.db.enums import EditLevel, Priority, Product
+from app.db.enums import EditLevel, Priority, Product, SpecialistQueue
 
 
 class TicketCreate(BaseModel):
@@ -39,6 +39,7 @@ class AgentAction(BaseModel):
     info_request_message: str | None = Field(default=None, max_length=1000)
     reason: str | None = Field(default=None, max_length=500)
     new_priority: Priority | None = None  # agent may change the priority
+    queue: SpecialistQueue | None = None  # escalation: the specialist queue (default: suggested)
 
     @model_validator(mode="after")
     def check_required_fields(self) -> "AgentAction":
@@ -101,3 +102,14 @@ class CustomerTicketDetail(CustomerTicketSummary):
     response: str | None  # the approved reply from Vaultify
     customer_note: str | None
     attachments: list[AttachmentOut]
+    can_reopen: bool = False  # a resolved or rejected ticket, within the reopen period
+    reopen_until: datetime | None = None
+    can_confirm: bool = False  # a resolved ticket: "This solved my issue" closes it
+
+
+class ReopenRequest(BaseModel):
+    """The customer reopens a resolved or rejected ticket, saying why."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    reason: str = Field(min_length=10, max_length=500)

@@ -218,6 +218,13 @@ def ticket_update_email(ticket: Ticket) -> Email | None:
     if update is None:
         return None
     subject, sentence, button = update
+    if ticket.status == TicketStatus.ESCALATED and ticket.specialist_queue:
+        from app.services.lifecycle import queue_label
+
+        sentence = (
+            f"Your ticket has been passed to our {queue_label(ticket.specialist_queue)} "
+            "specialist team, who will look into it with priority."
+        )
     first = _first(ticket.customer_name)
     url = _link(f"/my-tickets/{ticket.ticket_id}")
     status = CUSTOMER_STATUS_LABEL[ticket.status]
@@ -251,13 +258,20 @@ def staff_addresses(db: Session) -> list[str]:
 
 
 def staff_emails(db: Session, ticket: Ticket, event: str) -> list[Email]:
-    """event: 'new' (ticket raised) or 'info' (the customer sent requested information)."""
+    """event: 'new' (ticket raised), 'info' (the customer sent requested information) or
+    'reopened' (the customer reopened a resolved or rejected ticket)."""
     url = _link(f"/agent/tickets/{ticket.ticket_id}")
+    recipients = staff_addresses(db)
     if event == "new":
         subject = f"New {ticket.priority.value} ticket {ticket.ticket_id}"
         sentence = (
             f"A new ticket was raised and is waiting for review (priority {ticket.priority.value})."
         )
+    elif event == "reopened":
+        subject = f"Customer reopened ticket {ticket.ticket_id}"
+        sentence = "The customer has reopened this ticket and explained why. Please review it."
+        if ticket.assigned_agent and ticket.assigned_agent.is_active:
+            recipients = [ticket.assigned_agent.email]  # back to the person who handled it
     else:
         subject = f"Customer replied on ticket {ticket.ticket_id}"
         sentence = "The customer has sent the information you requested. The AI has re-analysed it."
@@ -276,5 +290,5 @@ def staff_emails(db: Session, ticket: Ticket, event: str) -> list[Email]:
                 ("Review the ticket", url),
             ),
         )
-        for address in staff_addresses(db)
+        for address in recipients
     ]

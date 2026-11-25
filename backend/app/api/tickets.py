@@ -1,4 +1,5 @@
-"""Customer ticket endpoints: raise a ticket, My Tickets, ticket detail, provide more info.
+"""Customer ticket endpoints: raise a ticket, My Tickets, ticket detail, provide more info,
+reopen a resolved or rejected ticket, and confirm a resolution.
 
 Uploaded files are quarantined and scanned for malware; only clean files can be opened.
 
@@ -22,9 +23,11 @@ from app.schemas.ticket import (
     AttachmentOut,
     CustomerTicketDetail,
     CustomerTicketSummary,
+    ReopenRequest,
     TicketCreate,
     TicketCreated,
 )
+from app.services import lifecycle
 from app.services.attachments import (
     InfectedFileError,
     ensure_scanned,
@@ -45,7 +48,12 @@ CITATION = re.compile(r"\s*\[KB-POL-[A-Z]+-\d{2}\]")
 
 TICKET_NOT_FOUND = HTTPException(status.HTTP_404_NOT_FOUND, "Ticket not found")
 # Statuses where the customer can read the team's answer (a reply or a rejection reason).
-RESOLVED = (TicketStatus.APPROVED, TicketStatus.CLOSED, TicketStatus.REJECTED)
+RESOLVED = (
+    TicketStatus.APPROVED,
+    TicketStatus.CLOSED,
+    TicketStatus.REJECTED,
+    TicketStatus.REOPENED,  # the earlier answer stays visible while it is looked at again
+)
 
 
 def _own_ticket(db, ticket_id: str, customer_id: int) -> Ticket:
@@ -83,6 +91,9 @@ def _detail(ticket: Ticket) -> CustomerTicketDetail:
         attachments=[
             AttachmentOut.model_validate(a, from_attributes=True) for a in ticket.attachments
         ],
+        can_reopen=lifecycle.can_reopen(ticket),
+        reopen_until=lifecycle.reopen_until(ticket),
+        can_confirm=ticket.status == TicketStatus.APPROVED,
     )
 
 
@@ -107,6 +118,7 @@ def raise_ticket(
 @router.get("/mine", response_model=list[CustomerTicketSummary])
 def my_tickets(user: CustomerUser, db: DbSession) -> list[dict]:
     """My Tickets, newest activity first."""
+    lifecycle.close_stale(db)  # resolved/rejected tickets past the reopen period
     tickets = db.scalars(
         select(Ticket)
         .where(Ticket.customer_id == user.customer_id)
@@ -238,3 +250,62 @@ def download_attachment(
         media_type=attachment.content_type,
         headers={"Content-Disposition": disposition},
     )
+
+
+@router.post("/{ticket_id}/reopen", response_model=CustomerTicketDetail)
+def reopen_ticket(
+    ticket_id: str,
+    body: ReopenRequest,
+    user: CustomerUser,
+    db: DbSession,
+    background: BackgroundTasks,
+) -> CustomerTicketDetail:
+    """Reopen a resolved or rejected ticket within the reopen period, saying why."""
+    ticket = _own_ticket(db, ticket_id, user.customer_id)
+    if not lifecycle.can_reopen(ticket):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This ticket can no longer be reopened. Please raise a new ticket.",
+        )
+    reason = redact(body.reason, known_names=[ticket.customer_name]).text
+    ensure_transition(ticket.status, TicketStatus.REOPENED)
+    ticket.status = TicketStatus.REOPENED
+    ticket.reopen_count = (ticket.reopen_count or 0) + 1
+    ticket.customer_note = reason
+    ticket.resolved_at = None
+    db.add(
+        AuditEvent(
+            ticket_id=ticket_id,
+            actor_type=ActorType.CUSTOMER,
+            actor_code=str(user.customer_id),
+            action=AuditAction.REOPENED,
+            details={"reason": reason, "times": ticket.reopen_count},
+        )
+    )
+    db.commit()
+    db.refresh(ticket)
+    background.add_task(send_quietly, staff_emails(db, ticket, "reopened"))
+    return _detail(ticket)
+
+
+@router.post("/{ticket_id}/confirm", response_model=CustomerTicketDetail)
+def confirm_resolution(ticket_id: str, user: CustomerUser, db: DbSession) -> CustomerTicketDetail:
+    """The customer confirms a resolved ticket ("This solved my issue"), which closes it."""
+    ticket = _own_ticket(db, ticket_id, user.customer_id)
+    if ticket.status != TicketStatus.APPROVED:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Only a resolved ticket can be confirmed")
+    ensure_transition(ticket.status, TicketStatus.CLOSED)
+    ticket.status = TicketStatus.CLOSED
+    ticket.closed_at = datetime.now(timezone.utc)
+    db.add(
+        AuditEvent(
+            ticket_id=ticket_id,
+            actor_type=ActorType.CUSTOMER,
+            actor_code=str(user.customer_id),
+            action=AuditAction.RESOLUTION_CONFIRMED,
+            details={},
+        )
+    )
+    db.commit()
+    db.refresh(ticket)
+    return _detail(ticket)

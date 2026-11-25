@@ -34,6 +34,7 @@ from app.db.enums import (
     RunType,
     Sentiment,
     SpanStatus,
+    SpecialistQueue,
     TicketStatus,
 )
 from app.db.migrate import stamp_head
@@ -50,6 +51,7 @@ from app.db.models import (
     TraceEvent,
 )
 from app.db.session import SessionLocal, engine
+from app.services.lifecycle import default_queue
 
 DEMO_PASSWORD = "Vaultify@123"  # every demo customer and agent uses this password
 MODEL_ID = "gpt-4o"
@@ -656,6 +658,7 @@ def seed() -> None:
                     email=email,
                     password_hash=password_hash,
                     role=role,
+                    queues=[queue.value for queue in SpecialistQueue],
                 )
             )
         db.flush()  # assigns customer_id values
@@ -870,6 +873,7 @@ def seed() -> None:
 
             t += timedelta(minutes=45)
             if status == TicketStatus.ESCALATED:
+                ticket.specialist_queue = default_queue(ticket)
                 audit(
                     db,
                     ticket_id,

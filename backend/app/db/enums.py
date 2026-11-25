@@ -14,7 +14,8 @@ class TicketStatus(StrEnum):
     INFO_RECEIVED = "info_received"  # customer replied with a note / attachments
     ESCALATED = "escalated"
     REJECTED = "rejected"  # rejected by an agent (final; the customer sees the reason)
-    APPROVED = "approved"  # reply sent to the customer
+    APPROVED = "approved"  # reply sent to the customer (the customer sees "Resolved")
+    REOPENED = "reopened"  # the customer reopened a resolved or rejected ticket
     CLOSED = "closed"  # final
 
 
@@ -27,8 +28,10 @@ CUSTOMER_STATUS_LABEL = {
     TicketStatus.ESCALATED: "Escalated",
     TicketStatus.REJECTED: "Rejected",
     TicketStatus.APPROVED: "Resolved",
+    TicketStatus.REOPENED: "Reopened",
     TicketStatus.CLOSED: "Closed",
 }
+
 
 # What support staff see in the queue and review screen for each internal status.
 AGENT_STATUS_LABEL = {
@@ -38,8 +41,26 @@ AGENT_STATUS_LABEL = {
     TicketStatus.INFO_RECEIVED: "Info Received",
     TicketStatus.ESCALATED: "Escalated",
     TicketStatus.REJECTED: "Rejected",
-    TicketStatus.APPROVED: "Approved",
+    TicketStatus.APPROVED: "Resolved",
+    TicketStatus.REOPENED: "Reopened",
     TicketStatus.CLOSED: "Closed",
+}
+
+
+class SpecialistQueue(StrEnum):
+    """Specialist teams that handle escalated tickets (queues, not separate logins)."""
+
+    FRAUD_DISPUTES = "fraud_disputes"
+    CARDS_PAYMENTS = "cards_payments"
+    LENDING = "lending"
+    ACCOUNTS_INVESTMENTS = "accounts_investments"
+
+
+SPECIALIST_QUEUE_LABEL = {
+    SpecialistQueue.FRAUD_DISPUTES: "Fraud & Disputes",
+    SpecialistQueue.CARDS_PAYMENTS: "Cards & Payments",
+    SpecialistQueue.LENDING: "Loans & Mortgages",
+    SpecialistQueue.ACCOUNTS_INVESTMENTS: "Accounts & Investments",
 }
 
 
@@ -153,6 +174,9 @@ class AuditAction(StrEnum):
     REJECTED = "REJECTED"
     ESCALATED = "ESCALATED"
     CLOSED = "CLOSED"
+    ASSIGNED = "ASSIGNED"
+    REOPENED = "REOPENED"
+    RESOLUTION_CONFIRMED = "RESOLUTION_CONFIRMED"
     KB_SUGGESTION_CREATED = "KB_SUGGESTION_CREATED"
     KB_SUGGESTION_PROMOTED = "KB_SUGGESTION_PROMOTED"
     KB_SUGGESTION_DISCARDED = "KB_SUGGESTION_DISCARDED"
