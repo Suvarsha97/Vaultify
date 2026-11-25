@@ -53,6 +53,7 @@ const PILL_TONE = {
   "Info Received": "success",
   "Manual Triage": "danger",
   Escalated: "danger",
+  Reopened: "warning",
   Rejected: "danger",
   Closed: "neutral",
 };

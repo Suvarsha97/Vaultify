@@ -9,10 +9,13 @@ import {
   RefreshCw,
   Send,
   Upload,
+  UserCheck,
+  Users,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../api/client.js";
+import { useAuth } from "../../auth/AuthContext.jsx";
 import {
   ErrorBanner,
   PageLoader,
@@ -49,6 +52,9 @@ export default function TicketReview() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0); // bump to reload the audit and trace tabs
+  const [staff, setStaff] = useState([]);
+  const { user } = useAuth();
+  const manager = ["lead", "admin"].includes(user?.role);
 
   const show = useCallback((data) => {
     setTicket(data);
@@ -58,6 +64,15 @@ export default function TicketReview() {
   useEffect(() => {
     api(`/agent/tickets/${ticketId}`).then(show).catch(setError);
   }, [ticketId, show]);
+
+  // Leads and admins can (re)assign tickets, so they need the staff list.
+  useEffect(() => {
+    if (manager) api("/agent/staff").then(setStaff).catch(() => setStaff([]));
+  }, [manager]);
+
+  function assign(agentCode, message) {
+    return simple(`/agent/tickets/${ticketId}/assign`, message, { agent_code: agentCode || null });
+  }
 
   async function act(body, message) {
     const updated = await api(`/agent/tickets/${ticketId}/actions`, { method: "POST", body });
@@ -97,7 +112,15 @@ export default function TicketReview() {
   if (!ticket) return <PageLoader />;
 
   const can = (action) => ticket.allowed_actions.includes(action);
-  const canRedraft = ticket.status === "manual_triage";
+  const canRedraft =
+    ticket.can_act && ["manual_triage", "reopened"].includes(ticket.status);
+  // For an escalated ticket, only members of its specialist queue can be assigned.
+  const assignable = staff.filter(
+    (person) =>
+      ticket.status !== "escalated" ||
+      ["lead", "admin"].includes(person.role) ||
+      person.queues.includes(ticket.specialist_queue),
+  );
   const editable = can("approve");
   const close = () => setDialog(null);
 
@@ -112,6 +135,48 @@ export default function TicketReview() {
         </div>
       </div>
 
+      <div className="ownership-bar">
+        <span>
+          <UserCheck size={16} aria-hidden="true" /> Assigned to:{" "}
+          <strong>{ticket.assigned_agent_name || "Unassigned"}</strong>
+        </span>
+        {ticket.specialist_queue_label && (
+          <span><Users size={16} aria-hidden="true" /> Team: <strong>{ticket.specialist_queue_label}</strong></span>
+        )}
+        {ticket.reopen_count > 0 && (
+          <span className="pill pill-warning">Reopened {ticket.reopen_count}×</span>
+        )}
+        <span className="action-spacer" />
+        {ticket.can_claim && !manager && (
+          <button className="btn btn-outline btn-small" disabled={busy}
+            onClick={() => assign(user.user_id, "You are now working on this ticket.")}>
+            <UserCheck size={16} /> Take this ticket
+          </button>
+        )}
+        {manager && ticket.status !== "closed" && (
+          <label className="assign-select">
+            <span className="muted small">Assign to</span>
+            <select value={ticket.assigned_agent_code || ""} disabled={busy}
+              onChange={(e) => assign(e.target.value, "Ticket assignment updated.")}>
+              <option value="">Unassigned</option>
+              {assignable.map((person) => (
+                <option key={person.agent_code} value={person.agent_code}>
+                  {person.display_name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+
+      {!ticket.can_act && ticket.status !== "closed" && (
+        <div className="notice notice-info" role="status">
+          View only:{" "}
+          {ticket.assigned_agent_name
+            ? `this ticket is assigned to ${ticket.assigned_agent_name}.`
+            : `only the ${ticket.specialist_queue_label} team can work on this escalated ticket.`}
+        </div>
+      )}
       {notice && <div className="notice" role="status"><Check size={16} /> {notice}</div>}
       <ErrorBanner error={error} />
 
@@ -200,8 +265,9 @@ export default function TicketReview() {
         <RejectDialog onClose={close} onSubmit={(body) => act(body, "Ticket rejected.")} />
       )}
       {dialog === "escalate" && (
-        <EscalateDialog current={ticket.priority} onClose={close}
-          onSubmit={(body) => act(body, "Ticket escalated.")} />
+        <EscalateDialog current={ticket.priority} suggestedQueue={ticket.suggested_queue}
+          onClose={close}
+          onSubmit={(body) => act(body, "Ticket escalated to the specialist team.")} />
       )}
       {dialog === "info" && (
         <RequestInfoDialog onClose={close}

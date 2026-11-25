@@ -192,3 +192,13 @@ button.nav-link { border: 0; background: none; cursor: pointer; font: inherit; }
 .scan-clean { background: #e3f4e8; color: #1e7a3c; }
 .scan-pending { background: #fff3d6; color: #9a6200; }
 .scan-blocked { background: #fbe4e4; color: #b42318; }
+
+/* ---------- Ticket ownership and resolution ---------- */
+.ownership-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 14px; margin: 0 0 14px; background: var(--surface, #fff); border: 1px solid var(--border, #e6e4f2); border-radius: 12px; font-size: 0.92rem; }
+.ownership-bar > span { display: inline-flex; align-items: center; gap: 6px; }
+.assign-select { display: inline-flex; align-items: center; gap: 8px; }
+.assign-select select { padding: 6px 10px; border: 1px solid var(--border, #d9d6ec); border-radius: 8px; background: #fff; }
+.btn-small { padding: 6px 12px; font-size: 0.88rem; }
+.notice-info { background: #eef2ff; color: #3730a3; border-color: #c7d2fe; }
+.scope-row { margin-bottom: 12px; }
+.resolution-actions { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border, #e6e4f2); }

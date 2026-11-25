@@ -24,6 +24,7 @@ export default function QueueTable({ items }) {
             <th>Priority</th>
             <th>AI Confidence</th>
             <th>Status</th>
+            <th>Assigned To</th>
             <th>Last Updated</th>
           </tr>
         </thead>
@@ -40,7 +41,15 @@ export default function QueueTable({ items }) {
               <td>{t.subject}</td>
               <td><PriorityBadge priority={t.priority} /></td>
               <td><ConfidenceBadge level={t.confidence_level} score={t.confidence_score} /></td>
-              <td><StatusPill label={t.status_label} /></td>
+              <td>
+                <StatusPill label={t.status_label} />
+                {t.specialist_queue_label && (
+                  <div className="muted small">{t.specialist_queue_label}</div>
+                )}
+              </td>
+              <td className={t.assigned_agent_name ? "" : "muted"}>
+                {t.assigned_agent_name || "Unassigned"}
+              </td>
               <td className="muted small">{formatDateTime(t.updated_at)}</td>
             </tr>
           ))}

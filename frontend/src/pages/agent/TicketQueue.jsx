@@ -7,6 +7,12 @@ import { PRIORITIES } from "../../constants.js";
 import QueueTable from "./QueueTable.jsx";
 
 const PAGE_SIZE = 10;
+const SCOPES = [
+  ["all", "All tickets"],
+  ["mine", "Assigned to me"],
+  ["unassigned", "Unassigned"],
+  ["my_queues", "My specialist queues"],
+];
 
 /** Ticket Queue: P1 first, filter chips with counts, search and pages. Filters live in the URL. */
 export default function TicketQueue() {
@@ -14,6 +20,7 @@ export default function TicketQueue() {
   const priority = params.get("priority") || "";
   const search = params.get("search") || "";
   const view = params.get("view") || "open";
+  const scope = params.get("scope") || "all";
   const page = Number(params.get("page") || 1);
 
   const [data, setData] = useState(null);
@@ -21,7 +28,7 @@ export default function TicketQueue() {
   const [searchText, setSearchText] = useState(search);
 
   useEffect(() => {
-    const query = new URLSearchParams({ view, page, page_size: PAGE_SIZE });
+    const query = new URLSearchParams({ view, scope, page, page_size: PAGE_SIZE });
     if (priority) query.set("priority", priority);
     if (search) query.set("search", search);
     api(`/agent/tickets?${query}`)
@@ -30,7 +37,7 @@ export default function TicketQueue() {
         setError(null);
       })
       .catch(setError);
-  }, [priority, search, view, page]);
+  }, [priority, search, view, scope, page]);
 
   function update(changes) {
     const next = new URLSearchParams(params);
@@ -53,6 +60,14 @@ export default function TicketQueue() {
       </div>
 
       <div className="card">
+        <div className="chip-row scope-row" role="group" aria-label="Whose tickets">
+          {SCOPES.map(([key, label]) => (
+            <button key={key} className={`filter-chip${scope === key ? " active" : ""}`}
+              onClick={() => update({ scope: key === "all" ? "" : key })}>
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="queue-toolbar">
           <div className="chip-row" role="group" aria-label="Priority filter">
             <button className={`filter-chip${!priority ? " active" : ""}`}

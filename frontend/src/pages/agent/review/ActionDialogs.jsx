@@ -2,7 +2,7 @@ import { ArrowUpRight, CircleX, Lightbulb, MessageSquarePlus, Upload } from "luc
 import { useState } from "react";
 import Modal from "../../../components/Modal.jsx";
 import { ErrorBanner, Spinner } from "../../../components/ui.jsx";
-import { PRIORITIES } from "../../../constants.js";
+import { PRIORITIES, SPECIALIST_QUEUES } from "../../../constants.js";
 
 /** A dialog with one text box (and optional extras) that submits to the API. */
 function TextDialog({ title, subtitle, icon, label, initial = "", minLength = 3, maxLength = 1000,
@@ -60,19 +60,34 @@ export function RejectDialog({ onSubmit, onClose }) {
   );
 }
 
-export function EscalateDialog({ current, onSubmit, onClose }) {
+export function EscalateDialog({ current, suggestedQueue, onSubmit, onClose }) {
   const [priority, setPriority] = useState(current);
+  const [queue, setQueue] = useState(suggestedQueue || SPECIALIST_QUEUES[0][0]);
   return (
-    <TextDialog title="Escalate ticket" subtitle="Send this ticket to the specialist team."
+    <TextDialog title="Escalate ticket"
+      subtitle="Send this ticket to a specialist team. Its members pick it up from their queue."
       icon={ArrowUpRight} label="Reason for escalating *" submitLabel="Escalate"
-      maxLength={500} onClose={onClose} extra={priority}
-      onSubmit={(reason, newPriority) =>
+      maxLength={500} onClose={onClose} extra={{ priority, queue }}
+      onSubmit={(reason, choice) =>
         onSubmit({
           action: "escalate",
           reason,
-          new_priority: newPriority !== current ? newPriority : undefined,
+          queue: choice.queue,
+          new_priority: choice.priority !== current ? choice.priority : undefined,
         })
       }>
+      <label className="field">
+        <span className="field-label">Specialist team</span>
+        <span className="field-box">
+          <select value={queue} onChange={(e) => setQueue(e.target.value)}>
+            {SPECIALIST_QUEUES.map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}{key === suggestedQueue ? " (suggested)" : ""}
+              </option>
+            ))}
+          </select>
+        </span>
+      </label>
       <label className="field">
         <span className="field-label">Priority</span>
         <span className="field-box">

@@ -43,12 +43,25 @@ export const AUDIT_LABEL = {
   REJECTED: "Ticket rejected",
   ESCALATED: "Escalated",
   CLOSED: "Ticket closed",
+  ASSIGNED: "Ticket assigned",
+  REOPENED: "Reopened by the customer",
+  RESOLUTION_CONFIRMED: "Customer confirmed it was solved",
   KB_SUGGESTION_CREATED: "Suggested for the knowledge base",
   KB_SUGGESTION_PROMOTED: "KB suggestion promoted",
   KB_SUGGESTION_DISCARDED: "KB suggestion discarded",
 };
 
 export const PRIORITIES = ["P1", "P2", "P3", "P4"];
+
+// Specialist queues for escalated tickets (kept in step with SpecialistQueue in the backend).
+export const SPECIALIST_QUEUES = [
+  ["fraud_disputes", "Fraud & Disputes"],
+  ["cards_payments", "Cards & Payments"],
+  ["lending", "Loans & Mortgages"],
+  ["accounts_investments", "Accounts & Investments"],
+];
+export const queueLabel = (value) =>
+  SPECIALIST_QUEUES.find(([key]) => key === value)?.[1] || value;
 
 export const humanize = (value) =>
   value ? value.replaceAll("_", " ").replace(/^\w/, (c) => c.toUpperCase()) : "—";CDATASection.apply

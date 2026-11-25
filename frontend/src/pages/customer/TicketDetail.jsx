@@ -6,7 +6,9 @@ import {
   FileText,
   MessageSquareText,
   Paperclip,
+  RotateCcw,
   Tag,
+  ThumbsUp,
   Upload,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -15,6 +17,7 @@ import { api, openProtectedFile } from "../../api/client.js";
 import { ErrorBanner, PageLoader, StatusPill, formatDateTime } from "../../components/ui.jsx";
 import { productLabel, sizeLabel } from "../../constants.js";
 import ProvideInfoModal from "./ProvideInfoModal.jsx";
+import ReopenModal from "./ReopenModal.jsx";
 import { ScanBadge } from "../agent/review/OtherTabs.jsx";
 
 /** One ticket, as the customer sees it: details, any request from the agent, and the reply. */
@@ -25,6 +28,21 @@ export default function TicketDetail() {
   const [tab, setTab] = useState("details");
   const [showUpload, setShowUpload] = useState(false);
   const [fileError, setFileError] = useState(null);
+  const [showReopen, setShowReopen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState(null);
+
+  async function confirmSolved() {
+    setBusy(true);
+    setActionError(null);
+    try {
+      setTicket(await api(`/tickets/${ticketId}/confirm`, { method: "POST" }));
+    } catch (err) {
+      setActionError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     api(`/tickets/${ticketId}`)
@@ -137,6 +155,34 @@ export default function TicketDetail() {
             <div className="response-box">
               <h2><CircleCheck size={20} aria-hidden="true" /> Response from Vaultify</h2>
               <p className="pre-wrap">{ticket.response}</p>
+              {ticket.status_label === "Reopened" && (
+                <p className="notice notice-info">
+                  You reopened this ticket. Our team is looking at it again.
+                </p>
+              )}
+              {(ticket.can_confirm || ticket.can_reopen) && (
+                <div className="resolution-actions">
+                  <ErrorBanner error={actionError} />
+                  <p className="muted small">
+                    Did this solve your issue?
+                    {ticket.reopen_until &&
+                      ` You can reopen this ticket until ${formatDateTime(ticket.reopen_until)}.`}
+                  </p>
+                  <div className="button-row">
+                    {ticket.can_confirm && (
+                      <button className="btn btn-success" onClick={confirmSolved} disabled={busy}>
+                        <ThumbsUp size={18} /> Yes, this solved my issue
+                      </button>
+                    )}
+                    {ticket.can_reopen && (
+                      <button className="btn btn-outline" onClick={() => setShowReopen(true)}
+                        disabled={busy}>
+                        <RotateCcw size={18} /> No, reopen ticket
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <p className="muted">
@@ -147,6 +193,13 @@ export default function TicketDetail() {
         </div>
       )}
 
+      {showReopen && (
+        <ReopenModal ticketId={ticket.ticket_id} onClose={() => setShowReopen(false)}
+          onReopened={(updated) => {
+            setTicket(updated);
+            setShowReopen(false);
+          }} />
+      )}
       {showUpload && (
         <ProvideInfoModal
           ticketId={ticket.ticket_id}
