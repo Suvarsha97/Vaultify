@@ -85,6 +85,9 @@ class Customer(Base):
     verification_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     verification_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     verification_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    # Brute-force protection: wrong passwords in a row, and the lock that follows.
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     tickets: Mapped[list["Ticket"]] = relationship(back_populates="customer")
 
@@ -113,6 +116,9 @@ class Agent(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[AgentRole] = mapped_column(db_enum(AgentRole), default=AgentRole.AGENT)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Brute-force protection: wrong passwords in a row, and the lock that follows.
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = utc_now_column()
 
 

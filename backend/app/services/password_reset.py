@@ -95,6 +95,7 @@ def reset_password(db: Session, token: str, new_password: str) -> Customer:
 
     customer.password_hash = hash_password(new_password)
     customer.email_verified = True  # opening the emailed link proves they own the address
+    customer.failed_logins, customer.locked_until = 0, None  # a reset also unlocks the account
     record.used_at = _now()
     _cancel_open_tokens(db, customer.customer_id)
     db.commit()

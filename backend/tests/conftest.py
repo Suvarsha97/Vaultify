@@ -33,6 +33,16 @@ def stand_in_ai():
     get_retriever.cache_clear()
 
 
+@pytest.fixture(scope="session", autouse=True)
+def no_rate_limits():
+    """Tests sign in hundreds of times from one address: rate limits are tested separately."""
+    settings = get_settings()
+    saved = settings.rate_limit_enabled
+    settings.rate_limit_enabled = False
+    yield
+    settings.rate_limit_enabled = saved
+
+
 @pytest.fixture
 def db_session():
     """A database session whose changes are all undone when the test ends."""

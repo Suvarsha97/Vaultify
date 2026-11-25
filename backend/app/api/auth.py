@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 
 from app.api.deps import AnyUser, DbSession
 from app.core.logging import get_logger
+from app.core.rate_limit import rate_limit
 from app.core.security import TokenData, create_access_token, hash_password, verify_password
 from app.db.models import Agent, Customer
 from app.schemas.auth import (
@@ -26,7 +27,7 @@ from app.schemas.auth import (
     VerificationStarted,
     VerifyEmailRequest,
 )
-from app.services import password_reset, verification
+from app.services import login_guard, password_reset, verification
 from app.services.email import EmailError, send_email, send_quietly
 from app.services.notifications import (
     password_changed_email,
@@ -78,7 +79,12 @@ def _send_code(db, customer: Customer) -> VerificationStarted:
     )
 
 
-@router.post("/signup", response_model=VerificationStarted, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/signup",
+    response_model=VerificationStarted,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[rate_limit("signup", 5, 600)],
+)
 def sign_up(body: SignUpRequest, db: DbSession) -> VerificationStarted:
     """Create Account, step 1: save the account (inactive) and email a verification code."""
     email = body.email.lower()
@@ -101,7 +107,9 @@ def sign_up(body: SignUpRequest, db: DbSession) -> VerificationStarted:
     return started
 
 
-@router.post("/verify-email", response_model=TokenResponse)
+@router.post(
+    "/verify-email", response_model=TokenResponse, dependencies=[rate_limit("verify", 10, 600)]
+)
 def verify_email(
     body: VerifyEmailRequest, db: DbSession, background: BackgroundTasks
 ) -> TokenResponse:
@@ -129,7 +137,10 @@ def verify_email(
 
 
 @router.post(
-    "/resend-code", response_model=VerificationStarted, status_code=status.HTTP_202_ACCEPTED
+    "/resend-code",
+    response_model=VerificationStarted,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[rate_limit("resend", 5, 600)],
 )
 def resend_code(body: ResendCodeRequest, db: DbSession) -> VerificationStarted:
     """Send a new verification code (at most once a minute)."""
@@ -157,7 +168,10 @@ RESET_SENT = (
 
 
 @router.post(
-    "/forgot-password", response_model=MessageResponse, status_code=status.HTTP_202_ACCEPTED
+    "/forgot-password",
+    response_model=MessageResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[rate_limit("forgot", 5, 600)],
 )
 def forgot_password(
     body: ForgotPasswordRequest, db: DbSession, background: BackgroundTasks
@@ -179,7 +193,11 @@ def forgot_password(
     return MessageResponse(message=RESET_SENT)
 
 
-@router.post("/reset-password/check", response_model=MessageResponse)
+@router.post(
+    "/reset-password/check",
+    response_model=MessageResponse,
+    dependencies=[rate_limit("reset", 20, 600)],
+)
 def check_reset_link(body: ResetTokenRequest, db: DbSession) -> MessageResponse:
     """Lets the reset page say straight away if a link is invalid, used or expired."""
     try:
@@ -189,7 +207,9 @@ def check_reset_link(body: ResetTokenRequest, db: DbSession) -> MessageResponse:
     return MessageResponse(message="This link is valid.")
 
 
-@router.post("/reset-password", response_model=MessageResponse)
+@router.post(
+    "/reset-password", response_model=MessageResponse, dependencies=[rate_limit("reset", 20, 600)]
+)
 def reset_password(
     body: ResetPasswordRequest, db: DbSession, background: BackgroundTasks
 ) -> MessageResponse:
@@ -203,13 +223,19 @@ def reset_password(
     return MessageResponse(message="Your password has been changed. You can now sign in.")
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse, dependencies=[rate_limit("login", 20, 300)])
 def customer_login(body: LoginRequest, db: DbSession) -> TokenResponse:
-    """The customer Sign In screen."""
+    """The customer Sign In screen. Locked for a while after repeated wrong passwords."""
     customer = _find_customer(db, body.email)
+    login_guard.ensure_not_locked(customer, body.email)
     if not verify_password(body.password, customer.password_hash if customer else None):
-        logger.warning("login failed", extra={"event": "auth_login", "status": "failed"})
+        locked = login_guard.record_failure(db, customer, body.email)
+        logger.warning(
+            "login failed",
+            extra={"event": "auth_login", "status": "locked" if locked else "failed"},
+        )
         raise BAD_LOGIN
+    login_guard.record_success(db, customer)
     if not customer.email_verified:  # only said after the right password was given
         raise NOT_VERIFIED
     return _token_response(
@@ -217,14 +243,23 @@ def customer_login(body: LoginRequest, db: DbSession) -> TokenResponse:
     )
 
 
-@router.post("/agent/login", response_model=TokenResponse)
+@router.post(
+    "/agent/login", response_model=TokenResponse, dependencies=[rate_limit("login", 20, 300)]
+)
 def agent_login(body: LoginRequest, db: DbSession) -> TokenResponse:
-    """The Support Agent Portal sign-in screen."""
+    """The Support Agent Portal sign-in screen. Locked after repeated wrong passwords."""
     agent = db.scalar(select(Agent).where(func.lower(Agent.email) == body.email.lower()))
-    valid = verify_password(body.password, agent.password_hash if agent else None)
-    if not valid or not agent.is_active:
-        logger.warning("agent login failed", extra={"event": "auth_login", "status": "failed"})
+    login_guard.ensure_not_locked(agent, body.email)
+    if not verify_password(body.password, agent.password_hash if agent else None):
+        locked = login_guard.record_failure(db, agent, body.email)
+        logger.warning(
+            "agent login failed",
+            extra={"event": "auth_login", "status": "locked" if locked else "failed"},
+        )
         raise BAD_LOGIN
+    if not agent.is_active:
+        raise BAD_LOGIN
+    login_guard.record_success(db, agent)
     return _token_response(
         TokenData("agent", agent.agent_code, agent.role.value, agent.display_name)
     )

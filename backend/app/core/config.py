@@ -25,6 +25,11 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 120
     agent_api_key: str = "change-me"
 
+    # ---------- Sign-in protection ----------
+    rate_limit_enabled: bool = True  # tests switch this off; see app/core/rate_limit.py
+    login_max_failures: int = 5  # wrong passwords in a row before the account is locked
+    login_lock_minutes: int = 15
+
     # ---------- AI ----------
     ai_provider: str = "fake"  # "fake" now; "azure" once credentials arrive
     fake_ai_mode: str = "normal"  # normal | slow | timeout | quota | invalid_output
