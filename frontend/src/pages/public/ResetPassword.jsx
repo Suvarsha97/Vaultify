@@ -10,7 +10,7 @@ import { passwordChecks } from "../../passwordPolicy.js";
 /** Opened from the emailed link: choose a new password (the link works once, for 30 minutes).
  * Customers and staff share this page; `staff` only changes where the links lead. */
 export default function ResetPassword({ staff = false }) {
-  const signIn = staff ? "/agent/signin" : "/signin";
+  const signIn = staff ? "/staff/signin" : "/signin";
   const forgot = staff ? "/agent/forgot-password" : "/forgot-password";
   const [params] = useSearchParams();
   const token = params.get("token") || "";

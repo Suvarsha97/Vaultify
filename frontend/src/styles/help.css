@@ -202,3 +202,17 @@ button.nav-link { border: 0; background: none; cursor: pointer; font: inherit; }
 .notice-info { background: #eef2ff; color: #3730a3; border-color: #c7d2fe; }
 .scope-row { margin-bottom: 12px; }
 .resolution-actions { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border, #e6e4f2); }
+
+/* ---------- Customer vs staff sign-in ---------- */
+.staff-switch { margin: 14px 0 0; text-align: center; font-size: 0.92rem; color: var(--ink-600, #5a5a70); }
+.staff-switch a { font-weight: 600; }
+/* The staff page uses the same layout as the customer page, marked with a dark icon and a
+   "Staff Portal" tag so nobody mistakes one for the other. */
+.staff-auth .agent-signin-art { background: linear-gradient(135deg, #1f1d3d, #3b2f8f); box-shadow: 0 12px 30px rgba(31, 29, 61, 0.35); }
+.staff-tag { display: inline-flex; align-items: center; gap: 6px; background: #ffe9a8; color: #5c4400; font-weight: 700; }
+.staff-card { border-top: 4px solid var(--violet-600, #5b3fe4); }
+.staff-note { margin: 12px 0 0; text-align: center; }
+.admin-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.admin-tile { display: flex; flex-direction: column; gap: 8px; padding: 20px; color: inherit; text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
+.admin-tile:hover { border-color: var(--violet-500, #7357f0); transform: translateY(-2px); }
+.admin-tile svg { color: var(--violet-600, #5b3fe4); }

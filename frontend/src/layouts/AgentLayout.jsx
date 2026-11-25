@@ -2,6 +2,7 @@ import {
   Activity,
   BarChart3,
   Bell,
+  LayoutGrid,
   LayoutDashboard,
   Lightbulb,
   ListChecks,
@@ -28,6 +29,7 @@ const sections = [
 
 // Shown to admins only (the server also refuses these pages to everyone else).
 const adminSections = [
+  { to: "/agent/admin", label: "Overview", icon: LayoutGrid, end: true },
   { to: "/agent/admin/staff", label: "Staff", icon: Users },
   { to: "/agent/admin/audit", label: "Audit Log", icon: ScrollText },
   { to: "/agent/admin/security", label: "Security Events", icon: ShieldCheck },
@@ -52,10 +54,13 @@ export default function AgentLayout() {
           <Logo size={34} />
           <div>
             <div className="agent-brand-name">Vaultify</div>
-            <div className="agent-brand-sub">Support Agent Portal</div>
+            <div className="agent-brand-sub">
+              {user?.role === "admin" ? "Admin Portal" : "Agent Console"}
+            </div>
           </div>
         </div>
-        <nav className="agent-nav" aria-label="Agent">
+        <nav className="agent-nav" aria-label="Staff">
+          {user?.role === "admin" && <div className="agent-nav-heading">Agent Console</div>}
           {sections.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -69,11 +74,12 @@ export default function AgentLayout() {
           ))}
           {user?.role === "admin" && (
             <>
-              <div className="agent-nav-heading">Admin</div>
-              {adminSections.map(({ to, label, icon: Icon }) => (
+              <div className="agent-nav-heading">Admin Portal</div>
+              {adminSections.map(({ to, label, icon: Icon, end }) => (
                 <NavLink
                   key={to}
                   to={to}
+                  end={end}
                   className={({ isActive }) => `agent-nav-link${isActive ? " active" : ""}`}
                 >
                   <Icon size={18} aria-hidden="true" />

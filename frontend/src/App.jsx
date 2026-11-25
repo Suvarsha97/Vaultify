@@ -12,6 +12,7 @@ import Observability from "./pages/agent/Observability.jsx";
 import TicketQueue from "./pages/agent/TicketQueue.jsx";
 import TicketReview from "./pages/agent/TicketReview.jsx";
 import TraceExplorer from "./pages/agent/TraceExplorer.jsx";
+import AdminHome from "./pages/admin/AdminHome.jsx";
 import AdminOnly from "./pages/admin/AdminOnly.jsx";
 import Analytics from "./pages/admin/Analytics.jsx";
 import AuditLog from "./pages/admin/AuditLog.jsx";
@@ -23,7 +24,7 @@ import RaiseTicket from "./pages/customer/RaiseTicket.jsx";
 import TicketDetail from "./pages/customer/TicketDetail.jsx";
 import HelpCategory from "./pages/help/HelpCategory.jsx";
 import HelpCentre from "./pages/help/HelpCentre.jsx";
-import AgentSignIn from "./pages/public/AgentSignIn.jsx";
+import StaffSignIn from "./pages/public/StaffSignIn.jsx";
 import Landing from "./pages/public/Landing.jsx";
 import SignIn from "./pages/public/SignIn.jsx";
 import SignUp from "./pages/public/SignUp.jsx";
@@ -43,7 +44,9 @@ export default function App() {
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/agent/signin" element={<AgentSignIn />} />
+          <Route path="/staff/signin" element={<StaffSignIn />} />
+          {/* The old address still works (bookmarks, earlier emails). */}
+          <Route path="/agent/signin" element={<Navigate to="/staff/signin" replace />} />
           <Route path="/agent/forgot-password" element={<ForgotPassword staff />} />
           <Route path="/agent/reset-password" element={<ResetPassword staff />} />
         </Route>
@@ -84,6 +87,7 @@ export default function App() {
           <Route path="kb" element={<KbSuggestions />} />
           <Route path="observability" element={<Observability />} />
           <Route path="traces" element={<TraceExplorer />} />
+          <Route path="admin" element={<AdminOnly><AdminHome /></AdminOnly>} />
           <Route path="admin/staff" element={<AdminOnly><StaffAdmin /></AdminOnly>} />
           <Route path="admin/audit" element={<AdminOnly><AuditLog /></AdminOnly>} />
           <Route path="admin/security" element={<AdminOnly><SecurityEvents /></AdminOnly>} />

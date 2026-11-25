@@ -138,7 +138,7 @@ def staff_invite_email(to: str, name: str, link: str, hours: int) -> Email:
         text=(
             f"Hi {first},\n\nAn administrator created a Vaultify Support Portal account for you.\n"
             f"Open this link to choose your password (it works once, for {hours} hours):\n"
-            f"{link}\n\nThen sign in at {_link('/agent/signin')}."
+            f"{link}\n\nThen sign in at {_link('/staff/signin')}."
         ),
         html=_layout(
             "Welcome to the Vaultify Support Portal",

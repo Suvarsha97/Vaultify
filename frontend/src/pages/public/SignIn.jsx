@@ -97,6 +97,9 @@ export default function SignIn() {
         <button className="btn btn-primary btn-block" disabled={busy}>
           {busy ? "Signing in…" : "Sign In"}
         </button>
+        <p className="staff-switch">
+          Not a customer? <Link to="/staff/signin">Sign in to Staff Portal</Link>
+        </p>
       </form>
       <p className="auth-switch">
         Don&apos;t have an account? <Link to="/signup">Create Account</Link>

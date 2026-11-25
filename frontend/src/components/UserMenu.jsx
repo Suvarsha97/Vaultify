@@ -19,7 +19,7 @@ export default function UserMenu({ dark = false }) {
   }, []);
 
   // After signing out, the page's sign-in guard sends customers to /signin
-  // and staff to /agent/signin.
+  // and staff to /staff/signin.
   function handleSignOut() {
     setOpen(false);
     signOut();

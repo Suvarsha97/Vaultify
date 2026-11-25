@@ -10,7 +10,7 @@ import { isAllowedEmail, isDomainError } from "../../constants.js";
 /** "Forgot Password?": ask for a reset link by email (customers, or staff with `staff`). */
 export default function ForgotPassword({ staff = false }) {
   const endpoint = staff ? "/auth/agent/forgot-password" : "/auth/forgot-password";
-  const signIn = staff ? "/agent/signin" : "/signin";
+  const signIn = staff ? "/staff/signin" : "/signin";
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState("");
   const [error, setError] = useState(null);

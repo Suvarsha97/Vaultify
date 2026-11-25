@@ -244,7 +244,7 @@ def reset_password(
             password_changed_email(
                 account.email,
                 account.display_name if staff else account.full_name,
-                "/agent/signin" if staff else "/signin",
+                "/staff/signin" if staff else "/signin",
             )
         ],
     )

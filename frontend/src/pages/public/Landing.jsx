@@ -134,7 +134,7 @@ export default function Landing() {
       </section>
 
       <section id="help" className="landing-help">
-        Vaultify staff? <Link to="/agent/signin">Sign in to the Support Agent Portal</Link>
+        Vaultify staff? <Link to="/staff/signin">Sign in to Staff Portal</Link>
       </section>
     </div>
   );

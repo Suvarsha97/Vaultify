@@ -1,6 +1,7 @@
 """The admin portal: staff management, the audit log and analytics, all admin-only."""
 
 import re
+import uuid
 
 import pytest
 
@@ -23,7 +24,8 @@ def agent_headers(client, agent):
 
 NEW = {
     "display_name": "Meera Iyer",
-    "email": "meera.iyer.staff@gmail.com",
+    # A fresh address each run, so the test never clashes with real data in the database.
+    "email": f"meera.test.{uuid.uuid4().hex[:8]}@gmail.com",
     "role": "agent",
     "queues": ["fraud_disputes"],
 }
@@ -62,8 +64,8 @@ def test_admin_adds_staff_who_set_their_own_password(
     done = client.post("/auth/reset-password", json={"token": token, "password": "Green#Valley58"})
     assert done.status_code == 200
     login(client, "/auth/agent/login", NEW["email"], "Green#Valley58")
-    event = db_session.query(SecurityEvent).filter_by(event_type="staff_created").one()
-    assert event.details["target"] == created["agent_code"]
+    events = db_session.query(SecurityEvent).filter_by(event_type="staff_created").all()
+    assert created["agent_code"] in [e.details["target"] for e in events]
 
 
 def test_duplicate_and_non_gmail_staff_are_refused(client, admin_headers, agent):
@@ -114,8 +116,9 @@ def test_deactivating_staff_ends_sessions_and_releases_tickets(
     assert response.status_code == 200 and response.json()["is_active"] is False
     assert client.get("/agent/dashboard", headers=headers).status_code == 401
     assert db_session.get(Ticket, ticket.ticket_id).assigned_agent_code is None
-    event = db_session.query(SecurityEvent).filter_by(event_type="staff_deactivated").one()
-    assert event.details["changes"]["tickets_released"] == 1
+    events = db_session.query(SecurityEvent).filter_by(event_type="staff_deactivated").all()
+    mine = [e for e in events if e.details["target"] == agent.agent_code]
+    assert mine and mine[-1].details["changes"]["tickets_released"] == 1
 
 
 def test_admins_cannot_lock_themselves_out(client, admin_headers, admin):
