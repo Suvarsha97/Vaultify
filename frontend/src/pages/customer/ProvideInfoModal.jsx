@@ -30,7 +30,7 @@ export default function ProvideInfoModal({ ticketId, onClose, onSubmitted }) {
     for (const file of list) {
       const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
       if (!UPLOAD_TYPES.includes(extension)) {
-        setProblem(`"${file.name}" is not accepted. Use PNG, JPG, PDF or MP4.`);
+        setProblem(`"${file.name}" is not accepted. Use PNG, JPG, PDF, DOC, DOCX, MP3 or MP4.`);
       } else if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
         setProblem(`"${file.name}" is larger than ${MAX_UPLOAD_MB} MB.`);
       } else if (next.length >= MAX_FILES) {
@@ -101,7 +101,7 @@ export default function ProvideInfoModal({ ticketId, onClose, onSubmitted }) {
           <CloudUpload size={30} aria-hidden="true" />
           <span>Drag and drop files here, or click to browse</span>
           <span className="muted small">
-            PNG, JPG, MP4 (video) and PDF · max {MAX_UPLOAD_MB} MB per file · up to {MAX_FILES} files
+            PNG, JPG, PDF, DOC, DOCX, MP3 (audio) and MP4 (video) · max {MAX_UPLOAD_MB} MB per file · up to {MAX_FILES} files
           </span>
         </button>
         <input

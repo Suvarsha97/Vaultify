@@ -15,6 +15,7 @@ services:
       LOG_LEVEL: INFO
       # host.docker.internal = "the computer Docker runs on", i.e. your Windows PostgreSQL
       DATABASE_URL: ${DATABASE_URL}
+      AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-}
       FRONTEND_ORIGIN: http://localhost:8080
       # Values below come from the .env file next to this one, with safe defaults.
       JWT_SECRET: ${JWT_SECRET:-docker-demo-secret-change-me-for-anything-real}

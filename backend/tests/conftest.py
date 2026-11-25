@@ -34,6 +34,16 @@ def stand_in_ai():
 
 
 @pytest.fixture(scope="session", autouse=True)
+def local_file_storage():
+    """Tests never touch Azure Blob Storage, even if .env has a connection string."""
+    settings = get_settings()
+    saved = settings.storage_backend
+    settings.storage_backend = "local"
+    yield
+    settings.storage_backend = saved
+
+
+@pytest.fixture(scope="session", autouse=True)
 def no_rate_limits():
     """Tests sign in hundreds of times from one address: rate limits are tested separately."""
     settings = get_settings()

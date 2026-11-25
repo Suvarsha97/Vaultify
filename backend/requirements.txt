@@ -41,3 +41,6 @@ numpy>=1.26
 
 # ---------- Database migrations ----------
 alembic>=1.13
+
+# ---------- File storage ----------
+azure-storage-blob>=12.19

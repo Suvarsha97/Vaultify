@@ -13,7 +13,7 @@ export const productLabel = (value) =>
   PRODUCTS.find((product) => product.value === value)?.label || value;
 
 // Upload rules, kept in step with backend/app/services/storage.py.
-export const UPLOAD_TYPES = [".png", ".jpg", ".jpeg", ".pdf", ".mp4"];
+export const UPLOAD_TYPES = [".png", ".jpg", ".jpeg", ".pdf", ".doc", ".docx", ".mp3", ".mp4"];
 export const MAX_UPLOAD_MB = 50;
 export const MAX_FILES = 5;
 

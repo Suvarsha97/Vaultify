@@ -58,6 +58,12 @@ class Settings(BaseSettings):
 
     upload_dir: str = "data/uploads"
     max_upload_mb: int = 50
+    # Shared file storage: Azure Blob Storage when a connection string is set ("auto"),
+    # or "local" to force data/uploads on this computer. Never commit the connection string.
+    storage_backend: str = "auto"
+    azure_storage_connection_string: str = ""
+    blob_container_attachments: str = "attachments"
+    blob_container_quarantine: str = "quarantine"
 
     # ---- Accounts ----
     # Email domains allowed for every account (comma-separated), e.g. "gmail.com".
