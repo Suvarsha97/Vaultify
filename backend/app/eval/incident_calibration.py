@@ -1,8 +1,9 @@
 """Calibrate the incident similarity threshold for the embedding model in use.
 
 A small labelled set: groups of complaints about the SAME problem (paraphrased the way
-customers write: short, informal, Hinglish) plus unrelated ones. For each threshold it
-measures, over all pairs of tickets:
+customers write: short, informal, Hinglish) plus unrelated ones, each with the product the
+customer would pick. For each threshold it measures, over all pairs of tickets (and, when
+INCIDENT_SAME_PRODUCT is on, only pairs about the same product can match):
   precision  of the pairs scored as "same problem", how many really are
   recall     of the pairs that really are, how many are scored as "same problem"
 and whether each group of 5 would be detected as an incident. A good threshold detects
@@ -19,6 +20,14 @@ import numpy as np
 from app.core.config import get_settings
 from app.services.incident_engine import get_embedder
 
+# The product a customer would choose for each group (the Raise a Ticket form asks for it).
+GROUP_PRODUCT = {
+    "debit_declined": "cards",
+    "upi_failed": "payments",
+    "atm_no_cash": "accounts",
+    "app_login": "accounts",
+    "otp_missing": "payments",
+}
 GROUPS = {
     "debit_declined": [
         "My debit card is getting declined at every shop since morning",
@@ -57,14 +66,14 @@ GROUPS = {
     ],
 }
 UNRELATED = [
-    "What is the interest rate on a home loan?",
-    "I want to update my address in my account",
-    "How do I download my account statement for last year?",
-    "Please increase my credit card limit",
-    "My loan EMI was charged twice this month",
-    "I lost my debit card yesterday, please block it",
-    "How can I open a fixed deposit?",
-    "Charged an annual fee on my credit card, want a waiver",
+    ("What is the interest rate on a home loan?", "mortgages"),
+    ("I want to update my address in my account", "accounts"),
+    ("How do I download my account statement for last year?", "accounts"),
+    ("Please increase my credit card limit", "cards"),
+    ("My loan EMI was charged twice this month", "loans"),
+    ("I lost my debit card yesterday, please block it", "cards"),
+    ("How can I open a fixed deposit?", "investments"),
+    ("Charged an annual fee on my credit card, want a waiver", "cards"),
 ]
 THRESHOLDS = [round(0.30 + 0.05 * i, 2) for i in range(13)]  # 0.30 ... 0.90
 
@@ -72,21 +81,33 @@ THRESHOLDS = [round(0.30 + 0.05 * i, 2) for i in range(13)]  # 0.30 ... 0.90
 def main() -> None:
     settings = get_settings()
     embedder = get_embedder()
-    texts, labels = [], []
+    texts, labels, products = [], [], []
     for group, items in GROUPS.items():
         texts += items
         labels += [group] * len(items)
-    texts += UNRELATED
+        products += [GROUP_PRODUCT[group]] * len(items)
+    texts += [text for text, _ in UNRELATED]
     labels += [f"single-{i}" for i in range(len(UNRELATED))]
+    products += [product for _, product in UNRELATED]
     vectors = embedder.embed(texts)
     sims = vectors @ vectors.T
+    if settings.incident_same_product:  # different products can never match
+        mismatch = np.array([[a != b for b in products] for a in products])
+        sims = np.where(mismatch, -1.0, sims)
 
     pairs = list(itertools.combinations(range(len(texts)), 2))
     same = np.array([labels[i] == labels[j] for i, j in pairs])
     scores = np.array([sims[i, j] for i, j in pairs])
-    print(f"Embedding model: {embedder.model_id}")
+    rule = "on" if settings.incident_same_product else "off"
+    print(f"Embedding model: {embedder.model_id} · same-product rule: {rule}")
     print(f"Same-problem pairs: mean {scores[same].mean():.2f}, lowest {scores[same].min():.2f}")
-    print(f"Unrelated pairs:    mean {scores[~same].mean():.2f}, highest {scores[~same].max():.2f}")
+    comparable = (~same) & (scores > -1)  # unrelated pairs that the rules could match at all
+    if comparable.any():
+        print(
+            f"Unrelated pairs:    mean {scores[comparable].mean():.2f}, "
+            f"highest {scores[comparable].max():.2f}"
+            + (" (same product only)" if settings.incident_same_product else "")
+        )
     print()
     print("threshold  precision  recall  groups detected (5 similar tickets)")
     best = None

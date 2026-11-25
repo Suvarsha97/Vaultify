@@ -26,6 +26,13 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=500)
 
 
+class ServiceUpdate(BaseModel):
+    """A confirmed incident's update, approved by a person (never a suspected incident)."""
+
+    incident_id: str
+    message: str
+
+
 class ChatResponse(BaseModel):
     reply: str
     kind: ChatKind
@@ -33,5 +40,6 @@ class ChatResponse(BaseModel):
     sources: list[SourceOut] = []  # the policy pages Penny's answer was based on
     help_topic: HelpCategorySummary | None = None  # "Read more" link to a Help Centre page
     needs_sign_in: bool = False  # an account question from a visitor: show "Sign in"
+    service_update: ServiceUpdate | None = None  # shown above Penny's reply
     run_id: str | None = None
     trace_id: str | None = None

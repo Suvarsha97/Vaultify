@@ -21,7 +21,16 @@ from app.db.enums import (
     RunStatus,
     TicketStatus,
 )
-from app.db.models import Agent, AiFeedback, AuditEvent, KbSuggestion, SecurityEvent, Ticket
+from app.db.models import (
+    Agent,
+    AiFeedback,
+    AuditEvent,
+    Incident,
+    IncidentTicket,
+    KbSuggestion,
+    SecurityEvent,
+    Ticket,
+)
 from app.schemas.agent import (
     AgentTicketDetail,
     AssignRequest,
@@ -39,9 +48,10 @@ from app.schemas.agent import (
     SecurityEventOut,
     SourceOut,
     StaffMember,
+    TicketIncident,
 )
 from app.schemas.ticket import AgentAction, AgentActionType, AttachmentOut, FeedbackCreate
-from app.services import card_admin, lifecycle
+from app.services import card_admin, incident_admin, lifecycle
 from app.services.email import send_quietly
 from app.services.notifications import ticket_update_email
 from app.services.ticket_pipeline import reanalyse_ticket
@@ -169,6 +179,19 @@ def _detail(ticket: Ticket, db=None, user=None) -> AgentTicketDetail:
         can_act=can_act,
         can_claim=can_claim,
         customer_cards=card_admin.card_summaries(db, ticket.customer_id) if db else [],
+        incident=_ticket_incident(db, ticket.ticket_id) if db else None,
+    )
+
+
+def _ticket_incident(db, ticket_id: str) -> TicketIncident | None:
+    incident = incident_admin.incident_for_ticket(db, ticket_id)
+    if incident is None:
+        return None
+    return TicketIncident(
+        incident_id=incident.incident_id,
+        status=incident.status.value,
+        title=incident.title,
+        approved_response=incident.approved_response,
     )
 
 
@@ -252,6 +275,20 @@ def ticket_queue(
         .order_by(PRIORITY_ORDER, Ticket.created_at)
         .offset((page - 1) * page_size)
         .limit(page_size)
+    ).all()
+    links = dict(
+        db.execute(
+            select(IncidentTicket.ticket_id, Incident.incident_id)
+            .join(Incident, Incident.incident_id == IncidentTicket.incident_id)
+            .where(IncidentTicket.ticket_id.in_([t.ticket_id for t in tickets]))
+        ).all()
+    )
+    statuses = dict(
+        db.execute(
+            select(Incident.incident_id, Incident.status).where(
+                Incident.incident_id.in_(list(links.values()))
+            )
+        ).all()
     )
     items = [
         QueueItem(
@@ -266,6 +303,8 @@ def ticket_queue(
             updated_at=t.updated_at,
             assigned_agent_name=t.assigned_agent.display_name if t.assigned_agent else None,
             specialist_queue_label=lifecycle.queue_label(t.specialist_queue),
+            incident_id=links.get(t.ticket_id),
+            incident_status=statuses[links[t.ticket_id]].value if t.ticket_id in links else None,
         )
         for t in tickets
     ]

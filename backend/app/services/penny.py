@@ -28,9 +28,9 @@ from app.ai.fake_provider import guess_intent
 from app.ai.provider import CUSTOMER_PLACEHOLDER, AIError, AIProvider, ChatTurn, PolicyPassage
 from app.ai.retrieval import get_retriever
 from app.db.enums import ErrorCategory, Priority, RunStatus, RunType
-from app.schemas.chat import ChatKind, ChatResponse
+from app.schemas.chat import ChatKind, ChatResponse, ServiceUpdate
 from app.schemas.help import SourceOut
-from app.services import penny_profile
+from app.services import incident_admin, penny_profile
 from app.services.help_center import topic_for_intent
 from app.services.pii import contains_secret, redact
 from app.services.run_recorder import RunRecorder
@@ -80,6 +80,13 @@ UNAVAILABLE_REPLY = (
     "I'm having a little trouble answering right now. Please try again in a moment, or raise a "
     "support ticket and our team will help you."
 )
+# Messages that may be about a known outage (not greetings, insults or shared secrets).
+INCIDENT_AWARE = {
+    ChatKind.COMPLAINT,
+    ChatKind.ANSWERED,
+    ChatKind.FALLBACK,
+    ChatKind.ACCOUNT_QUERY,
+}
 CITATION = re.compile(r"\s*\[KB-POL-[A-Z]+-\d{2}\]")
 
 
@@ -235,6 +242,21 @@ def reply(
             error, kind = ErrorCategory.UNKNOWN, ChatKind.FALLBACK
             text, passages = UNAVAILABLE_REPLY, []
 
+    service_update = None
+    if kind in INCIDENT_AWARE:
+        try:
+            with recorder.span("incident_check"):
+                # Only a CONFIRMED incident with an update a person APPROVED is ever shown.
+                incident = incident_admin.update_for_message(
+                    db, result.search or clean, customer_id
+                )
+            if incident is not None:
+                service_update = ServiceUpdate(
+                    incident_id=incident.incident_id, message=incident.approved_response
+                )
+        except Exception:  # never let this stop Penny's normal answer
+            service_update = None
+
     run = recorder.build_run(
         ticket_id=None,
         status=RunStatus.FAILED if error else RunStatus.SUCCESS,
@@ -258,6 +280,7 @@ def reply(
         or suggest_from_profile,
         sources=sources,
         needs_sign_in=needs_sign_in,
+        service_update=service_update,
         help_topic=topic_for_intent(result.intent) if answered_from_policy else None,
         run_id=str(run.run_id),
         trace_id=run.trace_id,

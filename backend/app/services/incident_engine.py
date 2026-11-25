@@ -205,11 +205,17 @@ def process_ticket(
     if db.scalar(select(IncidentTicket.incident_id).where(IncidentTicket.ticket_id == ticket_id)):
         return None  # already linked (e.g. processed twice)
 
-    # 1. Part of an incident that is already open?
+    product = str(ticket.product)
+    same_product = settings.incident_same_product
+
+    # 1. Part of an incident that is already open (about the same product)?
     best, best_score = None, -1.0
-    for incident in db.scalars(
-        select(Incident).where(Incident.status.in_(ACTIVE), Incident.embedding_model == mine.model)
-    ):
+    open_incidents = select(Incident).where(
+        Incident.status.in_(ACTIVE), Incident.embedding_model == mine.model
+    )
+    if same_product:
+        open_incidents = open_incidents.where(Incident.category == product)
+    for incident in db.scalars(open_incidents):
         score = float(vector @ _unit(incident.centroid))
         if score > best_score:
             best, best_score = incident, score
@@ -233,7 +239,7 @@ def process_ticket(
     # 2. Enough similar recent tickets (not yet in any incident) to suspect a new one?
     since = _now() - timedelta(minutes=settings.incident_window_minutes)
     in_an_incident = select(IncidentTicket.ticket_id)
-    rows = db.execute(
+    recent = (
         select(TicketEmbedding.ticket_id, TicketEmbedding.vector, Ticket.customer_id)
         .join(Ticket, Ticket.ticket_id == TicketEmbedding.ticket_id)
         .where(
@@ -241,7 +247,10 @@ def process_ticket(
             TicketEmbedding.model == mine.model,
             TicketEmbedding.ticket_id.notin_(in_an_incident),
         )
-    ).all()
+    )
+    if same_product:
+        recent = recent.where(Ticket.product == ticket.product)
+    rows = db.execute(recent).all()
     similar = [
         (tid, float(vector @ _unit(vec)), customer)
         for tid, vec, customer in rows

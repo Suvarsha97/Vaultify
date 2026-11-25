@@ -288,3 +288,75 @@ class BulkAssignRequest(BaseModel):
 class BulkAssignResult(BaseModel):
     updated: list[str]
     skipped: dict[str, str]  # ticket ID -> why it was not changed
+
+
+# ---------- Incidents (leads and admins) ----------
+class IncidentRow(BaseModel):
+    incident_id: str
+    status: str
+    title: str
+    category: str
+    ticket_count: int
+    customers: int
+    detected_at: datetime
+    has_approved_response: bool
+
+
+class IncidentTicketRow(BaseModel):
+    ticket_id: str
+    customer_name: str
+    subject: str
+    status_label: str
+    similarity: float | None
+    linked_by: str
+    linked_at: datetime
+
+
+class IncidentHistoryRow(BaseModel):
+    action: str
+    actor_code: str | None
+    details: dict
+    created_at: datetime
+
+
+class IncidentDetail(BaseModel):
+    incident_id: str
+    status: str
+    title: str
+    description: str
+    common_complaints: str
+    category: str
+    ticket_count: int
+    customers: int
+    suggested_response: str  # the AI's draft
+    approved_response: str | None  # what customers and Penny see (once confirmed)
+    response_approved_by: str | None
+    response_approved_at: datetime | None
+    detected_at: datetime
+    confirmed_by: str | None
+    confirmed_at: datetime | None
+    resolved_by: str | None
+    resolved_at: datetime | None
+    dismissed_by: str | None
+    dismissed_at: datetime | None
+    ai_run_id: str | None
+    tickets: list[IncidentTicketRow]
+    history: list[IncidentHistoryRow]
+
+
+class IncidentActionRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    note: str | None = Field(default=None, max_length=500)
+
+
+class IncidentResponseUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    approved_response: str = Field(min_length=20, max_length=1000)
+
+
+class LinkTicketRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    ticket_id: str = Field(min_length=3, max_length=20)

@@ -34,6 +34,8 @@ from app.db.models import (
     CardAction,
     Customer,
     CustomerProfile,
+    Incident,
+    IncidentTicket,
     SecurityEvent,
     Ticket,
 )
@@ -55,6 +57,13 @@ from app.schemas.admin import (
     CustomerPage,
     CustomerRow,
     CustomerTicketRow,
+    IncidentActionRequest,
+    IncidentDetail,
+    IncidentHistoryRow,
+    IncidentResponseUpdate,
+    IncidentRow,
+    IncidentTicketRow,
+    LinkTicketRequest,
     PaymentCaseRow,
     PaymentOutcomeRequest,
     StaffCreate,
@@ -63,7 +72,7 @@ from app.schemas.admin import (
     UnblockCardRequest,
     WorkloadRow,
 )
-from app.services import card_admin, lifecycle, password_reset, security_log
+from app.services import card_admin, incident_admin, lifecycle, password_reset, security_log
 from app.services.email import send_quietly
 from app.services.notifications import card_status_email, staff_invite_email
 
@@ -807,3 +816,185 @@ def bulk_assign(body: BulkAssignRequest, user: Assigner, db: DbSession) -> BulkA
         updated.append(ticket_id)
     db.commit()
     return BulkAssignResult(updated=updated, skipped=skipped)
+
+
+# ---------------------------------------------------------------------------
+# Incidents (leads and admins): review, confirm, dismiss, resolve, approve the update
+# ---------------------------------------------------------------------------
+IncidentManager = Annotated[CurrentUser, require("incidents.manage")]
+
+
+def _get_incident(db, incident_id: str) -> Incident:
+    incident = db.get(Incident, incident_id, with_for_update=True)
+    if incident is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Incident not found")
+    return incident
+
+
+def _incident_detail(db, incident: Incident) -> IncidentDetail:
+    links = db.execute(
+        select(IncidentTicket, Ticket)
+        .join(Ticket, Ticket.ticket_id == IncidentTicket.ticket_id)
+        .where(IncidentTicket.incident_id == incident.incident_id)
+        .order_by(IncidentTicket.linked_at)
+    ).all()
+    history = db.scalars(
+        select(AuditEvent)
+        .where(AuditEvent.entity_type == "incident", AuditEvent.entity_id == incident.incident_id)
+        .order_by(AuditEvent.created_at, AuditEvent.audit_id)
+    ).all()
+    return IncidentDetail(
+        incident_id=incident.incident_id,
+        status=incident.status.value,
+        title=incident.title,
+        description=incident.description,
+        common_complaints=incident.common_complaints,
+        category=incident.category,
+        ticket_count=incident.ticket_count,
+        customers=len(incident_admin.affected_customers(db, incident)),
+        suggested_response=incident.suggested_response,
+        approved_response=incident.approved_response,
+        response_approved_by=incident.response_approved_by,
+        response_approved_at=incident.response_approved_at,
+        detected_at=incident.detected_at,
+        confirmed_by=incident.confirmed_by,
+        confirmed_at=incident.confirmed_at,
+        resolved_by=incident.resolved_by,
+        resolved_at=incident.resolved_at,
+        dismissed_by=incident.dismissed_by,
+        dismissed_at=incident.dismissed_at,
+        ai_run_id=str(incident.ai_run_id) if incident.ai_run_id else None,
+        tickets=[
+            IncidentTicketRow(
+                ticket_id=t.ticket_id,
+                customer_name=t.customer_name,
+                subject=t.subject,
+                status_label=AGENT_STATUS_LABEL[t.status],
+                similarity=link.similarity,
+                linked_by=link.linked_by,
+                linked_at=link.linked_at,
+            )
+            for link, t in links
+        ],
+        history=[
+            IncidentHistoryRow(
+                action=h.action.value if hasattr(h.action, "value") else str(h.action),
+                actor_code=h.actor_code,
+                details=h.details or {},
+                created_at=h.created_at,
+            )
+            for h in history
+        ],
+    )
+
+
+@router.get("/incidents", response_model=list[IncidentRow])
+def list_incidents(
+    user: IncidentManager,
+    db: DbSession,
+    status_filter: Annotated[
+        str | None, Query(alias="status", pattern="^(suspected|confirmed|resolved|dismissed)$")
+    ] = None,
+) -> list[IncidentRow]:
+    """Incidents, newest first (suspected ones are waiting for a person's review)."""
+    query = select(Incident).order_by(Incident.detected_at.desc())
+    if status_filter:
+        query = query.where(Incident.status == status_filter)
+    return [
+        IncidentRow(
+            incident_id=i.incident_id,
+            status=i.status.value,
+            title=i.title,
+            category=i.category,
+            ticket_count=i.ticket_count,
+            customers=len(incident_admin.affected_customers(db, i)),
+            detected_at=i.detected_at,
+            has_approved_response=bool(i.approved_response),
+        )
+        for i in db.scalars(query.limit(200))
+    ]
+
+
+@router.get("/incidents/{incident_id}", response_model=IncidentDetail)
+def incident_detail(incident_id: str, user: IncidentManager, db: DbSession) -> IncidentDetail:
+    incident = db.get(Incident, incident_id)
+    if incident is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Incident not found")
+    return _incident_detail(db, incident)
+
+
+def _move(db, user, incident_id: str, action: str, note: str | None) -> IncidentDetail:
+    incident = _get_incident(db, incident_id)
+    try:
+        incident_admin.change_status(db, user, incident, action, note)
+    except incident_admin.IncidentRuleError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
+    db.commit()
+    return _incident_detail(db, incident)
+
+
+@router.post("/incidents/{incident_id}/confirm", response_model=IncidentDetail)
+def confirm_incident(
+    incident_id: str, body: IncidentActionRequest, user: IncidentManager, db: DbSession
+) -> IncidentDetail:
+    """A person confirms the outage (the AI never does). Affected customers are told only
+    once an update has been approved."""
+    return _move(db, user, incident_id, "confirm", body.note)
+
+
+@router.post("/incidents/{incident_id}/dismiss", response_model=IncidentDetail)
+def dismiss_incident(
+    incident_id: str, body: IncidentActionRequest, user: IncidentManager, db: DbSession
+) -> IncidentDetail:
+    return _move(db, user, incident_id, "dismiss", body.note)
+
+
+@router.post("/incidents/{incident_id}/resolve", response_model=IncidentDetail)
+def resolve_incident(
+    incident_id: str, body: IncidentActionRequest, user: IncidentManager, db: DbSession
+) -> IncidentDetail:
+    """The outage is over. Linked tickets stay open: each is still answered on its own."""
+    return _move(db, user, incident_id, "resolve", body.note)
+
+
+@router.put("/incidents/{incident_id}/response", response_model=IncidentDetail)
+def approve_incident_response(
+    incident_id: str, body: IncidentResponseUpdate, user: IncidentManager, db: DbSession
+) -> IncidentDetail:
+    """Approve (and possibly edit) the customer-facing update drafted by the AI."""
+    incident = _get_incident(db, incident_id)
+    try:
+        incident_admin.approve_response(db, user, incident, body.approved_response)
+    except incident_admin.IncidentRuleError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
+    db.commit()
+    return _incident_detail(db, incident)
+
+
+@router.post("/incidents/{incident_id}/tickets", response_model=IncidentDetail)
+def link_incident_ticket(
+    incident_id: str, body: LinkTicketRequest, user: IncidentManager, db: DbSession
+) -> IncidentDetail:
+    incident = _get_incident(db, incident_id)
+    ticket = db.get(Ticket, body.ticket_id.strip().upper())
+    if ticket is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Ticket not found")
+    try:
+        incident_admin.link_ticket(db, user, incident, ticket)
+    except incident_admin.IncidentRuleError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
+    db.commit()
+    return _incident_detail(db, incident)
+
+
+@router.delete("/incidents/{incident_id}/tickets/{ticket_id}", response_model=IncidentDetail)
+def unlink_incident_ticket(
+    incident_id: str, ticket_id: str, user: IncidentManager, db: DbSession
+) -> IncidentDetail:
+    incident = _get_incident(db, incident_id)
+    try:
+        incident_admin.unlink_ticket(db, user, incident, ticket_id)
+    except incident_admin.IncidentRuleError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
+    db.commit()
+    return _incident_detail(db, incident)

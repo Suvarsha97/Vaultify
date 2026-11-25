@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     incident_similarity: float = 0.80
     incident_min_tickets: int = 5
     incident_min_customers: int = 5
+    # Only tickets about the same product (cards, payments...) can belong together.
+    incident_same_product: bool = True
 
     # ---------- AI ----------
     # Ask the AI for a persona when a demo banking profile is created (only with Azure).

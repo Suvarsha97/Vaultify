@@ -52,6 +52,8 @@ class QueueItem(BaseModel):
     updated_at: datetime
     assigned_agent_name: str | None = None
     specialist_queue_label: str | None = None
+    incident_id: str | None = None  # part of a (suspected or confirmed) incident
+    incident_status: str | None = None
 
 
 class QueuePage(BaseModel):
@@ -149,6 +151,7 @@ class AgentTicketDetail(BaseModel):
     # The customer's simulated cards: names and statuses only (no numbers), so agents can
     # answer card questions. Only admins can block or unblock a card.
     customer_cards: list["TicketCard"] = []
+    incident: "TicketIncident | None" = None  # the incident this ticket is part of
 
 
 class TicketCard(BaseModel):
@@ -157,7 +160,14 @@ class TicketCard(BaseModel):
     status: str
 
 
-AgentTicketDetail.model_rebuild()  # TicketCard is defined after it
+class TicketIncident(BaseModel):
+    incident_id: str
+    status: str
+    title: str
+    approved_response: str | None
+
+
+AgentTicketDetail.model_rebuild()  # TicketCard and TicketIncident are defined after it
 
 
 class StaffMember(BaseModel):
