@@ -63,11 +63,14 @@ export default function AgentSignIn() {
         <TextField label="Password" icon={Lock} name="password" type="password" required
           autoComplete="current-password" value={form.password}
           onChange={(e) => setForm({ ...form, password: e.target.value })} />
-        <label className="checkbox">
-          <input type="checkbox" checked={form.remember}
-            onChange={(e) => setForm({ ...form, remember: e.target.checked })} />
-          Remember me
-        </label>
+        <div className="auth-row">
+          <label className="checkbox">
+            <input type="checkbox" checked={form.remember}
+              onChange={(e) => setForm({ ...form, remember: e.target.checked })} />
+            Remember me
+          </label>
+          <Link to="/agent/forgot-password" className="small">Forgot Password?</Link>
+        </div>
         <button className="btn btn-primary btn-block" disabled={busy}>
           {busy ? "Signing in…" : "Sign In"}
         </button>

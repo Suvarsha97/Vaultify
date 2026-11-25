@@ -7,8 +7,11 @@ import { ErrorBanner, TextField } from "../../components/ui.jsx";
 import { api } from "../../api/client.js";
 import { passwordChecks } from "../../passwordPolicy.js";
 
-/** Opened from the emailed link: choose a new password (the link works once, for 30 minutes). */
-export default function ResetPassword() {
+/** Opened from the emailed link: choose a new password (the link works once, for 30 minutes).
+ * Customers and staff share this page; `staff` only changes where the links lead. */
+export default function ResetPassword({ staff = false }) {
+  const signIn = staff ? "/agent/signin" : "/signin";
+  const forgot = staff ? "/agent/forgot-password" : "/forgot-password";
   const [params] = useSearchParams();
   const token = params.get("token") || "";
   const [state, setState] = useState("checking"); // checking | ready | invalid | done
@@ -99,9 +102,9 @@ export default function ResetPassword() {
         <div className="card auth-card">
           <div className={state === "done" ? "notice" : "error-banner"}>{message}</div>
           {state === "done" ? (
-            <Link className="btn btn-primary btn-block" to="/signin">Sign In</Link>
+            <Link className="btn btn-primary btn-block" to={signIn}>Sign In</Link>
           ) : (
-            <Link className="btn btn-primary btn-block" to="/forgot-password">
+            <Link className="btn btn-primary btn-block" to={forgot}>
               Request a new link
             </Link>
           )}

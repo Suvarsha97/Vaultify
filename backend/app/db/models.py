@@ -100,8 +100,12 @@ class PasswordResetToken(Base):
     __tablename__ = "password_reset_tokens"
 
     token_id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    customer_id: Mapped[int] = mapped_column(
+    # Exactly one of these is set: a customer's link, or a staff member's link.
+    customer_id: Mapped[int | None] = mapped_column(
         ForeignKey("customers.customer_id", ondelete="CASCADE"), index=True
+    )
+    agent_code: Mapped[str | None] = mapped_column(
+        ForeignKey("agents.agent_code", ondelete="CASCADE"), index=True
     )
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)  # never the token itself
     created_at: Mapped[datetime] = utc_now_column()

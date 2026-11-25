@@ -128,7 +128,7 @@ def password_reset_email(to: str, name: str, link: str, minutes: int) -> Email:
     )
 
 
-def password_changed_email(to: str, name: str) -> Email:
+def password_changed_email(to: str, name: str, signin_path: str = "/signin") -> Email:
     first = _first(name)
     return Email(
         to=to,
@@ -146,7 +146,7 @@ def password_changed_email(to: str, name: str) -> Email:
                 "<strong>If this was not you</strong>, call our 24x7 helpline on "
                 "1800-000-1000 straight away.",
             ],
-            ("Sign in", _link("/signin")),
+            ("Sign in", _link(signin_path)),
         ),
     )
 

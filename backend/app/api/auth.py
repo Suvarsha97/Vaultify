@@ -221,10 +221,20 @@ def reset_password(
 ) -> MessageResponse:
     """Set a new password with a valid link; the link can never be used again."""
     try:
-        customer = password_reset.reset_password(db, body.token, body.password)
+        account = password_reset.reset_password(db, body.token, body.password)
     except password_reset.ResetError as error:  # raised before anything is changed
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
-    background.add_task(send_quietly, [password_changed_email(customer.email, customer.full_name)])
+    staff = isinstance(account, Agent)
+    background.add_task(
+        send_quietly,
+        [
+            password_changed_email(
+                account.email,
+                account.display_name if staff else account.full_name,
+                "/agent/signin" if staff else "/signin",
+            )
+        ],
+    )
     logger.info("password reset completed", extra={"event": "auth_reset", "status": "success"})
     return MessageResponse(message="Your password has been changed. You can now sign in.")
 
@@ -307,3 +317,31 @@ def sign_out_everywhere(user: AnyUser, db: DbSession) -> MessageResponse:
     db.commit()
     logger.info("signed out everywhere", extra={"event": "auth_logout_all", "status": "success"})
     return MessageResponse(message="You have been signed out on every device.")
+
+
+@router.post(
+    "/agent/forgot-password",
+    response_model=MessageResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[rate_limit("forgot", 5, 600)],
+)
+def agent_forgot_password(
+    body: ForgotPasswordRequest, db: DbSession, background: BackgroundTasks
+) -> MessageResponse:
+    """Forgot password for agents and admins: the same rules and the same generic answer."""
+    created = password_reset.create_token(db, body.email, kind="agent")
+    if created:
+        agent, token = created
+        link = password_reset.reset_link(token, kind="agent")
+        background.add_task(
+            send_quietly,
+            [
+                password_reset_email(
+                    agent.email, agent.display_name, link, password_reset.LINK_MINUTES
+                )
+            ],
+        )
+    logger.info(
+        "staff password reset requested", extra={"event": "auth_reset", "status": "requested"}
+    )
+    return MessageResponse(message=RESET_SENT)

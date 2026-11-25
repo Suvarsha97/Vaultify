@@ -39,6 +39,8 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/agent/signin" element={<AgentSignIn />} />
+          <Route path="/agent/forgot-password" element={<ForgotPassword staff />} />
+          <Route path="/agent/reset-password" element={<ResetPassword staff />} />
         </Route>
 
         {/* Anyone: the customer menu when signed in, the public one otherwise */}

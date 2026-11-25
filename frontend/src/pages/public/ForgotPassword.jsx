@@ -7,8 +7,10 @@ import { ErrorBanner, TextField } from "../../components/ui.jsx";
 import { api } from "../../api/client.js";
 import { isAllowedEmail, isDomainError } from "../../constants.js";
 
-/** "Forgot Password?": ask for a reset link by email. */
-export default function ForgotPassword() {
+/** "Forgot Password?": ask for a reset link by email (customers, or staff with `staff`). */
+export default function ForgotPassword({ staff = false }) {
+  const endpoint = staff ? "/auth/agent/forgot-password" : "/auth/forgot-password";
+  const signIn = staff ? "/agent/signin" : "/signin";
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState("");
   const [error, setError] = useState(null);
@@ -25,7 +27,7 @@ export default function ForgotPassword() {
     setBusy(true);
     setError(null);
     try {
-      const result = await api("/auth/forgot-password", { method: "POST", body: { email: value } });
+      const result = await api(endpoint, { method: "POST", body: { email: value } });
       setSent(result.message); // the same message whether or not the account exists
     } catch (err) {
       if (isDomainError(err)) setInvalidEmail(true);
@@ -48,7 +50,9 @@ export default function ForgotPassword() {
         <p>
           {sent
             ? "Follow the link in the email to choose a new password."
-            : "Enter your registered email address and we will send you a link to reset it."}
+            : staff
+              ? "Enter your Vaultify staff email and we will send you a link to reset your password."
+              : "Enter your registered email address and we will send you a link to reset it."}
         </p>
       </div>
       {sent ? (
@@ -57,7 +61,7 @@ export default function ForgotPassword() {
           <p className="muted small">
             No email after a few minutes? Check your spam folder, or try again in a minute.
           </p>
-          <Link className="btn btn-primary btn-block" to="/signin">Back to Sign In</Link>
+          <Link className="btn btn-primary btn-block" to={signIn}>Back to Sign In</Link>
         </div>
       ) : (
         <form className="card auth-card" onSubmit={handleSubmit}>
@@ -71,7 +75,7 @@ export default function ForgotPassword() {
         </form>
       )}
       <p className="auth-switch">
-        Remembered it? <Link to="/signin">Sign In</Link>
+        Remembered it? <Link to={signIn}>Sign In</Link>
       </p>
       {invalidEmail && <InvalidEmailDialog onClose={() => setInvalidEmail(false)} />}
     </div>
