@@ -160,6 +160,8 @@ class FakeProvider:
             reply = random.choice(_small_talk_replies(turn.message.lower(), name))
         elif turn.kind == "off_topic":
             reply = random.choice(OFF_TOPIC_REPLIES).format(name=name)
+        elif turn.kind == "account_query" and turn.policy:
+            reply = " ".join(f"{p.title}: {p.text}" for p in turn.policy)
         elif turn.kind == "answered" and facts:
             opener = random.choice(["Here's what I can tell you", "Good question", "Sure"])
             reply = f"{opener}{name}! {' '.join(facts[:2])} Is there anything else I can help with?"

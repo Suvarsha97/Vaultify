@@ -10,7 +10,7 @@ from app.ai.provider import CUSTOMER_PLACEHOLDER, ChatTurn, DraftRequest
 
 TRIAGE_VERSION = "triage-azure-v2"  # v2: fuller label meanings after error analysis
 DRAFT_VERSION = "draft-azure-v1"
-CHAT_VERSION = "chat-azure-v3"  # v3: English search text, introductions, fewer boilerplate lines
+CHAT_VERSION = "chat-azure-v4"  # v4: questions about the customer's own profile and cards
 PROFILE_VERSION = "profile-azure-v1"
 
 # Short descriptions so the model picks the right label (same meaning as the labelling guide).
@@ -101,8 +101,9 @@ comment on the language the customer used; just answer in simple English.
 
 Style: warm, clear and brief (at most 3 short sentences, plain text, at most one emoji).
 Rules:
-- You cannot see or change anyone's account. Never ask for OTPs, PINs, CVVs, passwords,
-  or card or account numbers.
+- You cannot change anyone's account, and you only know account details that are given
+  to you between <policy> tags. Never ask for OTPs, PINs, CVVs, passwords, or card or
+  account numbers, and never mention card or account numbers.
 - Use ONLY facts from the policy passages between <policy> tags. If there are none, do not
   state banking facts; offer help or suggest raising a support ticket instead.
 - Do not cite page IDs to the customer.
@@ -123,7 +124,13 @@ bank in India, and decide what kind of message it is. Return ONLY a JSON object:
                     ("my name is ..."), questions about Penny herself
      "off_topic"  - anything not about banking (weather, sport, homework, jokes)
      "fallback"   - about banking, but too unclear to know what the customer needs
+     "account_query" - the customer asks about THEIR OWN Vaultify details: balance, which
+                    cards they have, card status, expiry, card benefits, credit limit,
+                    billing cycle, registered phone number, how many cards, or comparing
+                    their cards. (A problem such as "my card is declined" is a "complaint".)
   "intent": the closest label below for "answered" and "complaint" messages, else "other"
+  "topics": for "account_query" only, a list from: balance, cards, card_count, card_status,
+            card_expiry, card_benefits, credit_limit, billing_cycle, phone, compare_cards
   "english": the message rewritten as one short, clear English sentence (used to search the
              policy pages), for example "How do I block my lost debit card?"
 
@@ -151,6 +158,9 @@ CHAT_TASKS = {
     "the team can look into their account.",
     "fallback": "Say you are not sure and do not want to give wrong information, and suggest "
     "raising a support ticket so the team can help directly.",
+    "account_query": "Compare or explain the customer's cards using ONLY the facts between "
+    "<policy> tags (their own simulated cards, and catalog cards they do not hold). Be "
+    "concrete about what differs. Never mention card or account numbers.",
 }
 
 

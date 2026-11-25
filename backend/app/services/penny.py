@@ -6,6 +6,7 @@ and Penny answers in English; with the stand-in AI, or if that call fails, fixed
 decide instead:
 
     sensitive  OTP, PIN, card or account number shared  -> fixed safety warning (no AI)
+    account_query "my balance", "my cards"...            -> the customer's OWN saved data
     abusive    insult aimed at Penny                    -> calm fixed reply (no AI)
     complaint  a banking problem                        -> empathy + policy steps + ticket button
     answered   a banking question the policy pages cover -> answer from the policy pages
@@ -29,6 +30,7 @@ from app.ai.retrieval import get_retriever
 from app.db.enums import ErrorCategory, Priority, RunStatus, RunType
 from app.schemas.chat import ChatKind, ChatResponse
 from app.schemas.help import SourceOut
+from app.services import penny_profile
 from app.services.help_center import topic_for_intent
 from app.services.pii import contains_secret, redact
 from app.services.run_recorder import RunRecorder
@@ -86,6 +88,7 @@ class Classification:
     kind: ChatKind
     intent: str | None = None
     search: str | None = None  # the AI's short English version of the message, for search
+    topics: tuple[str, ...] = ()  # for account_query: balance, cards, credit_limit...
 
 
 def classify(text: str) -> Classification:
@@ -95,6 +98,10 @@ def classify(text: str) -> Classification:
         return Classification(ChatKind.SENSITIVE)
     if INSULTS.search(lowered) and AT_PENNY.search(lowered):
         return Classification(ChatKind.ABUSIVE)
+
+    topics = penny_profile.account_topics(text)
+    if topics:  # about the customer's own balance, cards, limits...
+        return Classification(ChatKind.ACCOUNT_QUERY, topics=tuple(topics))
 
     intent = guess_intent(text)
     if intent != "other":
@@ -109,6 +116,7 @@ def classify(text: str) -> Classification:
 
 # Kinds the AI may choose; the safety kinds (sensitive, abusive) only ever come from rules.
 AI_KINDS = {
+    ChatKind.ACCOUNT_QUERY,
     ChatKind.ANSWERED,
     ChatKind.COMPLAINT,
     ChatKind.SMALL_TALK,
@@ -141,11 +149,22 @@ def understand(
     intent = intent if intent in ALLOWED_INTENTS and intent != "other" else None
     search = data.get("english")
     search = search.strip()[:300] if isinstance(search, str) and search.strip() else None
-    return Classification(kind, intent, search), (response.tokens_in, response.tokens_out)
+    topics: tuple[str, ...] = ()
+    if kind == ChatKind.ACCOUNT_QUERY:
+        listed = data.get("topics") if isinstance(data.get("topics"), list) else []
+        topics = tuple(t for t in listed if t in penny_profile.TOPICS) or rules.topics
+    elif rules.kind == ChatKind.ACCOUNT_QUERY and kind != ChatKind.COMPLAINT:
+        kind, topics = ChatKind.ACCOUNT_QUERY, rules.topics  # "my balance" is never a policy page
+    tokens = (response.tokens_in, response.tokens_out)
+    return Classification(kind, intent, search, topics), tokens
 
 
 def reply(
-    db: Session, message: str, first_name: str | None, provider: AIProvider | None = None
+    db: Session,
+    message: str,
+    first_name: str | None,
+    provider: AIProvider | None = None,
+    customer_id: int | None = None,
 ) -> ChatResponse:
     """Classify, answer and record one chat message as a traced AI run."""
     provider = provider or get_provider()
@@ -167,11 +186,28 @@ def reply(
         recorder.add_tokens(*tokens)
     kind = result.kind
     passages: list[PolicyPassage] = []
+    needs_sign_in = suggest_from_profile = False
 
     if kind == ChatKind.SENSITIVE:
         text = SENSITIVE_REPLY
     elif kind == ChatKind.ABUSIVE:
         text = ABUSIVE_REPLY
+    elif kind == ChatKind.ACCOUNT_QUERY:
+        if customer_id is None:  # a visitor (or staff): nobody's data to look at
+            text, needs_sign_in = penny_profile.SIGN_IN_REPLY, True
+        else:
+            with recorder.span("profile_lookup"):  # the token's customer, never another
+                answer = penny_profile.answer_for(db, customer_id, list(result.topics), message)
+            text, suggest_from_profile = answer.text, answer.suggest_ticket
+            if answer.explain:  # comparisons: worded by the AI from these facts only
+                try:
+                    with recorder.span("answer_generation"):
+                        turn = ChatTurn(clean, kind.value, first_name, answer.explain)
+                        response = provider.chat_reply(turn)
+                        recorder.add_tokens(response.tokens_in, response.tokens_out)
+                        text = response.content.replace(CUSTOMER_PLACEHOLDER, first_name or "there")
+                except Exception:  # the exact facts from the templates are still correct
+                    text = answer.text
     else:
         if kind in (ChatKind.ANSWERED, ChatKind.COMPLAINT):
             with recorder.span("retrieval"):
@@ -208,13 +244,20 @@ def reply(
     db.commit()
 
     answered_from_policy = kind in (ChatKind.ANSWERED, ChatKind.COMPLAINT)
+    from_profile = kind == ChatKind.ACCOUNT_QUERY and not needs_sign_in
+    if from_profile:
+        sources = [SourceOut(id=penny_profile.PROFILE_SOURCE_ID, title="your saved profile")]
+    elif answered_from_policy:
+        sources = [SourceOut(id=p.doc_id, title=p.title) for p in passages]
+    else:
+        sources = []
     return ChatResponse(
         reply=text,
         kind=kind,
-        suggest_ticket=kind in (ChatKind.COMPLAINT, ChatKind.FALLBACK, ChatKind.SENSITIVE),
-        sources=[SourceOut(id=p.doc_id, title=p.title) for p in passages]
-        if answered_from_policy
-        else [],
+        suggest_ticket=kind in (ChatKind.COMPLAINT, ChatKind.FALLBACK, ChatKind.SENSITIVE)
+        or suggest_from_profile,
+        sources=sources,
+        needs_sign_in=needs_sign_in,
         help_topic=topic_for_intent(result.intent) if answered_from_policy else None,
         run_id=str(run.run_id),
         trace_id=run.trace_id,

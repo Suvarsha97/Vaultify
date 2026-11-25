@@ -17,6 +17,7 @@ class ChatKind(StrEnum):
     FALLBACK = "fallback"  # banking question Penny cannot answer confidently
     COMPLAINT = "complaint"  # a problem: suggest raising a ticket
     SENSITIVE = "sensitive"  # OTP, PIN or card number shared: warn the customer
+    ACCOUNT_QUERY = "account_query"  # about the customer's own profile, accounts or cards
 
 
 class ChatRequest(BaseModel):
@@ -31,5 +32,6 @@ class ChatResponse(BaseModel):
     suggest_ticket: bool = False  # show the "Raise a Ticket" button under the reply
     sources: list[SourceOut] = []  # the policy pages Penny's answer was based on
     help_topic: HelpCategorySummary | None = None  # "Read more" link to a Help Centre page
+    needs_sign_in: bool = False  # an account question from a visitor: show "Sign in"
     run_id: str | None = None
     trace_id: str | None = None

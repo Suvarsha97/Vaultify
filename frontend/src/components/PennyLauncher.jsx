@@ -1,4 +1,4 @@
-import { BookOpen, FileText, SendHorizontal, Ticket, X } from "lucide-react";
+import { BookOpen, FileText, LogIn, SendHorizontal, Ticket, UserRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client.js";
@@ -10,6 +10,13 @@ const STARTERS = [
   "My UPI payment failed but money was deducted",
   "What are the home loan interest rates?",
   "How do I open a savings account?",
+];
+// Signed-in customers can also ask about their own (simulated) account and cards.
+const ACCOUNT_STARTERS = [
+  "What is my account balance?",
+  "Is my debit card active?",
+  "What are the benefits of my cards?",
+  "How do I activate my new card?",
 ];
 
 /** Penny, bottom-right on customer and public pages.
@@ -83,7 +90,7 @@ export default function PennyLauncher() {
             </div>
             {messages.length === 0 && (
               <div className="penny-starters">
-                {STARTERS.map((starter) => (
+                {(user?.kind === "customer" ? ACCOUNT_STARTERS : STARTERS).map((starter) => (
                   <button key={starter} className="chip" onClick={() => send(starter)}>
                     {starter}
                   </button>
@@ -96,11 +103,23 @@ export default function PennyLauncher() {
                   m.kind === "sensitive" || m.error ? " bubble-warning" : ""}`}>
                   {m.text}
                 </div>
-                {m.sources?.length > 0 && (
+                {m.sources?.length > 0 && m.kind === "account_query" && (
+                  <p className="penny-source">
+                    <UserRound size={13} aria-hidden="true" />
+                    From your saved profile (simulated demo data)
+                  </p>
+                )}
+                {m.sources?.length > 0 && m.kind !== "account_query" && (
                   <p className="penny-source">
                     <FileText size={13} aria-hidden="true" />
                     Based on: {m.sources.map((s) => s.title).join(", ")} policy
                   </p>
+                )}
+                {m.needs_sign_in && (
+                  <Link to="/signin" className="btn btn-primary bubble-action"
+                    onClick={() => setOpen(false)}>
+                    <LogIn size={16} aria-hidden="true" /> Sign in
+                  </Link>
                 )}
                 {m.help_topic && (
                   <Link to={`/help/${m.help_topic.id}`} className="penny-help-link"
@@ -137,7 +156,7 @@ export default function PennyLauncher() {
             </button>
           </form>
           <p className="penny-footnote">
-            Penny can&apos;t see your account. Never share your OTP, PIN or card number.
+            Penny can read your own saved profile, never anyone else&apos;s. Never share your OTP, PIN or card number.
           </p>
         </section>
       )}
