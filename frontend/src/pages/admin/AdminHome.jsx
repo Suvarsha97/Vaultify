@@ -4,6 +4,7 @@ import {
   ScrollText,
   ShieldCheck,
   Shuffle,
+  Siren,
   Users,
   UsersRound,
   Wallet,
@@ -14,6 +15,7 @@ import { useAuth } from "../../auth/AuthContext.jsx";
 const TILES = [
   { to: "/agent/admin/staff", icon: Users, title: "Staff", text: "Add people, set roles and specialist teams, deactivate or unlock accounts." },
   { to: "/agent/admin/assignments", icon: Shuffle, title: "Ticket Assignment", text: "Who works on which ticket, workloads, and reassigning tickets in bulk." },
+  { to: "/agent/admin/incidents", icon: Siren, title: "Incidents", text: "Many customers with the same problem: review, confirm, dismiss or resolve, and approve the update." },
   { to: "/agent/admin/customers", icon: UsersRound, title: "Customers", text: "Customer profiles, simulated accounts and cards; block or unblock cards." },
   { to: "/agent/admin/payment-cases", icon: Wallet, title: "Payment Cases", text: "Card and payment tickets, and recording how each case ended." },
   { to: "/agent/admin/analytics", icon: BarChart3, title: "Analytics", text: "Workload, outcomes, reopen and escalation rates, AI quality." },

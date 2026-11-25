@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../api/client.js";
+import IncidentBadge from "../../components/IncidentBadge.jsx";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import {
   ErrorBanner,
@@ -175,6 +176,19 @@ export default function TicketReview() {
           {ticket.assigned_agent_name
             ? `this ticket is assigned to ${ticket.assigned_agent_name}.`
             : `only the ${ticket.specialist_queue_label} team can work on this escalated ticket.`}
+        </div>
+      )}
+      {ticket.incident && (
+        <div className={`incident-notice incident-notice-${ticket.incident.status}`} role="note">
+          <IncidentBadge incidentId={ticket.incident.incident_id} status={ticket.incident.status} />
+          <div>
+            <strong>Part of an incident: {ticket.incident.title}</strong>
+            {ticket.incident.status === "confirmed" && ticket.incident.approved_response ? (
+              <p className="small">Approved update you can share: “{ticket.incident.approved_response}”</p>
+            ) : ticket.incident.status === "suspected" ? (
+              <p className="small muted">Suspected only: not confirmed yet, so do not tell the customer it is an outage.</p>
+            ) : null}
+          </div>
         </div>
       )}
       {notice && <div className="notice" role="status"><Check size={16} /> {notice}</div>}

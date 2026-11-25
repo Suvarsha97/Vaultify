@@ -275,3 +275,8 @@ button.nav-link { border: 0; background: none; cursor: pointer; font: inherit; }
 .notification-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .unread-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--violet-600, #5b3fe4); flex-shrink: 0; }
 .payments-table .amount { text-align: right; font-weight: 600; white-space: nowrap; }
+
+/* ---------- Penny: service updates (confirmed incidents only) ---------- */
+.service-update { margin: 0 0 6px; padding: 10px 12px; border-radius: 12px; background: #fff4d6; border: 1px solid #f3d999; color: #5c4400; font-size: 0.9rem; }
+.service-update strong { display: inline-flex; align-items: center; gap: 6px; }
+.service-update p { margin: 4px 0 0; }

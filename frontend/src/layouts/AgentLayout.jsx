@@ -3,6 +3,7 @@ import {
   BarChart3,
   Bell,
   Shuffle,
+  Siren,
   UsersRound,
   Wallet,
   LayoutGrid,
@@ -35,6 +36,7 @@ const adminSections = [
   { to: "/agent/admin", label: "Overview", icon: LayoutGrid, end: true },
   { to: "/agent/admin/staff", label: "Staff", icon: Users },
   { to: "/agent/admin/assignments", label: "Ticket Assignment", icon: Shuffle },
+  { to: "/agent/admin/incidents", label: "Incidents", icon: Siren },
   { to: "/agent/admin/customers", label: "Customers", icon: UsersRound },
   { to: "/agent/admin/payment-cases", label: "Payment Cases", icon: Wallet },
   { to: "/agent/admin/audit", label: "Audit Log", icon: ScrollText },
@@ -82,6 +84,12 @@ export default function AgentLayout() {
             <NavLink to="/agent/admin/assignments"
               className={({ isActive }) => `agent-nav-link${isActive ? " active" : ""}`}>
               <Shuffle size={18} aria-hidden="true" /> Ticket Assignment
+            </NavLink>
+          )}
+          {user?.role === "lead" && (
+            <NavLink to="/agent/admin/incidents"
+              className={({ isActive }) => `agent-nav-link${isActive ? " active" : ""}`}>
+              <Siren size={18} aria-hidden="true" /> Incidents
             </NavLink>
           )}
           {user?.role === "admin" && (

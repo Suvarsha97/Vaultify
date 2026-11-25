@@ -1,4 +1,4 @@
-import { BookOpen, FileText, LogIn, SendHorizontal, Ticket, UserRound, X } from "lucide-react";
+import { BookOpen, FileText, LogIn, Megaphone, SendHorizontal, Ticket, UserRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client.js";
@@ -111,6 +111,12 @@ export default function PennyLauncher() {
             )}
             {messages.map((m, index) => (
               <div key={index} className={m.from === "me" ? "bubble-row-me" : undefined}>
+                {m.service_update && (
+                  <div className="service-update" role="status">
+                    <strong><Megaphone size={14} aria-hidden="true" /> Service update</strong>
+                    <p>{m.service_update.message}</p>
+                  </div>
+                )}
                 <div className={`bubble ${m.from === "me" ? "bubble-me" : "bubble-penny"}${
                   m.kind === "sensitive" || m.error ? " bubble-warning" : ""}`}>
                   {m.text}

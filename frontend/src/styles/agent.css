@@ -186,3 +186,21 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 .card-panel { margin-top: 16px; }
 .card-panel ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
 .card-panel li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+/* ---------- Incidents ---------- */
+.incident-badge { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.incident-badge-suspected { background: #fff4d6; color: #8a5a00; }
+.incident-badge-confirmed { background: #fde3e1; color: #a5281b; }
+.incident-badge-resolved { background: #e3f6ea; color: #1d6b3b; }
+.incident-badge-dismissed { background: #eef0f4; color: #5a6070; }
+.incident-notice { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; margin-bottom: 12px; border-radius: 10px; background: #fff8e8; border: 1px solid #f3d999; }
+.incident-notice-confirmed { background: #fff1ef; border-color: #f3b8b0; }
+.incident-notice p { margin: 4px 0 0; }
+.incident-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.incident-update { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; resize: vertical; }
+.incident-update-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.link-ticket { display: flex; gap: 8px; }
+.link-ticket input { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; width: 160px; }
+.incident-history { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.incident-history li { display: grid; grid-template-columns: 150px 240px 80px 1fr; gap: 10px; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+@media (max-width: 900px) { .incident-history li { grid-template-columns: 1fr; gap: 2px; } }

@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import IncidentBadge from "../../components/IncidentBadge.jsx";
 import {
   ConfidenceBadge,
   EmptyState,
@@ -46,6 +47,7 @@ export default function QueueTable({ items }) {
                 {t.specialist_queue_label && (
                   <div className="muted small">{t.specialist_queue_label}</div>
                 )}
+                <IncidentBadge incidentId={t.incident_id} status={t.incident_status} />
               </td>
               <td className={t.assigned_agent_name ? "" : "muted"}>
                 {t.assigned_agent_name || "Unassigned"}

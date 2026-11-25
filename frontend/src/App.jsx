@@ -17,6 +17,8 @@ import AdminOnly from "./pages/admin/AdminOnly.jsx";
 import AssignmentBoard from "./pages/admin/AssignmentBoard.jsx";
 import CustomerDetail from "./pages/admin/CustomerDetail.jsx";
 import Customers from "./pages/admin/Customers.jsx";
+import IncidentDetail from "./pages/admin/IncidentDetail.jsx";
+import Incidents from "./pages/admin/Incidents.jsx";
 import PaymentCases from "./pages/admin/PaymentCases.jsx";
 import Analytics from "./pages/admin/Analytics.jsx";
 import AuditLog from "./pages/admin/AuditLog.jsx";
@@ -100,6 +102,10 @@ export default function App() {
           <Route path="admin/customers" element={<AdminOnly><Customers /></AdminOnly>} />
           <Route path="admin/customers/:customerId" element={<AdminOnly><CustomerDetail /></AdminOnly>} />
           <Route path="admin/payment-cases" element={<AdminOnly><PaymentCases /></AdminOnly>} />
+          <Route path="admin/incidents"
+            element={<AdminOnly roles={["admin", "lead"]}><Incidents /></AdminOnly>} />
+          <Route path="admin/incidents/:incidentId"
+            element={<AdminOnly roles={["admin", "lead"]}><IncidentDetail /></AdminOnly>} />
           <Route path="admin/assignments"
             element={<AdminOnly roles={["admin", "lead"]}><AssignmentBoard /></AdminOnly>} />
           <Route path="admin/audit" element={<AdminOnly><AuditLog /></AdminOnly>} />
