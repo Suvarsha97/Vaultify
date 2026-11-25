@@ -17,6 +17,7 @@ EXPECTED_TABLES = {
     "kb_suggestions",
     "password_reset_tokens",
     "security_events",
+    "notifications",
 }
 
 

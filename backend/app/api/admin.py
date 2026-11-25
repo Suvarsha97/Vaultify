@@ -233,11 +233,12 @@ def audit_log(
     action: Annotated[str | None, Query(max_length=40)] = None,
     actor: Annotated[str | None, Query(max_length=40)] = None,
     ticket_id: Annotated[str | None, Query(max_length=20)] = None,
+    entity_type: Annotated[str | None, Query(max_length=20)] = None,
     days: Annotated[int, Query(ge=1, le=365)] = 30,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 25,
 ) -> AuditPage:
-    """Every AI and human action on every ticket, newest first."""
+    """Every AI and human action (tickets, cards, customers, incidents, staff), newest first."""
     filters = [AuditEvent.created_at >= _now() - timedelta(days=days)]
     if action:
         filters.append(AuditEvent.action == action)
@@ -245,6 +246,8 @@ def audit_log(
         filters.append(AuditEvent.actor_code == actor)
     if ticket_id:
         filters.append(AuditEvent.ticket_id == ticket_id.strip().upper())
+    if entity_type:
+        filters.append(AuditEvent.entity_type == entity_type)
     total = db.scalar(select(func.count(AuditEvent.audit_id)).where(*filters))
     rows = db.scalars(
         select(AuditEvent)

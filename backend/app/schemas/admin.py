@@ -55,6 +55,8 @@ class AuditRow(BaseModel):
 
     audit_id: int
     ticket_id: str | None
+    entity_type: str = "ticket"
+    entity_id: str | None = None
     actor_type: str
     actor_code: str | None
     action: str

@@ -78,15 +78,17 @@ export default function AuditLog() {
         ) : (
           <table className="queue-table admin-table">
             <thead>
-              <tr><th>When</th><th>Ticket</th><th>Who</th><th>Action</th><th>Details</th></tr>
+              <tr><th>When</th><th>About</th><th>Who</th><th>Action</th><th>Details</th></tr>
             </thead>
             <tbody>
               {data.items.map((row) => (
                 <tr key={row.audit_id}>
                   <td className="small nowrap">{formatDateTime(row.created_at)}</td>
                   <td>
-                    {row.ticket_id && (
+                    {row.ticket_id ? (
                       <Link className="ticket-link" to={`/agent/tickets/${row.ticket_id}`}>{row.ticket_id}</Link>
+                    ) : (
+                      <span className="small">{row.entity_type} {row.entity_id}</span>
                     )}
                   </td>
                   <td className="small">{row.actor_type}{row.actor_code ? ` · ${row.actor_code}` : ""}</td>

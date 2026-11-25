@@ -155,6 +155,23 @@ class ActorType(StrEnum):
     ADMIN = "admin"
 
 
+class EntityType(StrEnum):
+    """What an audit entry is about (most entries are about a ticket)."""
+
+    TICKET = "ticket"
+    CUSTOMER = "customer"
+    ACCOUNT = "account"
+    CARD = "card"
+    INCIDENT = "incident"
+    STAFF = "staff"
+
+
+class NotificationSeverity(StrEnum):
+    INFO = "info"
+    WARNING = "warning"
+    CRITICAL = "critical"
+
+
 class AuditAction(StrEnum):
     TICKET_CREATED = "TICKET_CREATED"
     PII_REDACTED = "PII_REDACTED"

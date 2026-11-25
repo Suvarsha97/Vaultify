@@ -18,6 +18,7 @@ from sqlalchemy import (
     Sequence,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
     func,
 )
@@ -32,9 +33,11 @@ from app.db.enums import (
     ConfidenceLevel,
     DraftType,
     EditLevel,
+    EntityType,
     ErrorCategory,
     KbIndex,
     KbSuggestionStatus,
+    NotificationSeverity,
     Priority,
     Product,
     RunStatus,
@@ -309,19 +312,25 @@ class AiFeedback(Base):
 # Audit trail and knowledge loop
 # ---------------------------------------------------------------------------
 class AuditEvent(Base):
-    """Append-only history of everything that happened to a ticket."""
+    """Append-only history of everything that happened: to tickets, and (since migration
+    0008) to cards, customers, incidents and staff. entity_type/entity_id say what it is
+    about; ticket_id is also set whenever the entry concerns a ticket."""
 
     __tablename__ = "audit_events"
 
     audit_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    ticket_id: Mapped[str] = mapped_column(ForeignKey("tickets.ticket_id"), index=True)
+    ticket_id: Mapped[str | None] = mapped_column(ForeignKey("tickets.ticket_id"), index=True)
+    entity_type: Mapped[EntityType] = mapped_column(
+        db_enum(EntityType), default=EntityType.TICKET, server_default="ticket", index=True
+    )
+    entity_id: Mapped[str | None] = mapped_column(String(40), index=True)
     actor_type: Mapped[ActorType] = mapped_column(db_enum(ActorType))
     actor_code: Mapped[str | None] = mapped_column(String(40))  # agent code or customer id
     action: Mapped[AuditAction] = mapped_column(db_enum(AuditAction))
     details: Mapped[dict] = mapped_column(JSONB, default=dict)
     created_at: Mapped[datetime] = utc_now_column()
 
-    ticket: Mapped[Ticket] = relationship(back_populates="audit_events")
+    ticket: Mapped[Ticket | None] = relationship(back_populates="audit_events")
 
 
 class KbSuggestion(Base):
@@ -359,3 +368,30 @@ class SecurityEvent(Base):
     ip_address: Mapped[str | None] = mapped_column(String(64))
     trace_id: Mapped[str | None] = mapped_column(String(32))
     details: Mapped[dict] = mapped_column(JSONB, default=dict)
+
+
+class Notification(Base):
+    """A message in a customer's portal: financial alerts, card changes, service updates.
+
+    dedupe_key makes each alert unique per customer, so a check that runs twice never
+    creates the same alert twice (e.g. "shortfall:payment-41:2026-12-01").
+    """
+
+    __tablename__ = "notifications"
+    __table_args__ = (UniqueConstraint("customer_id", "dedupe_key"),)
+
+    notification_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.customer_id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(30))  # e.g. shortfall, card_status, incident_update
+    severity: Mapped[NotificationSeverity] = mapped_column(
+        db_enum(NotificationSeverity), default=NotificationSeverity.INFO
+    )
+    title: Mapped[str] = mapped_column(String(160))
+    message: Mapped[str] = mapped_column(Text)
+    related_type: Mapped[str | None] = mapped_column(String(20))
+    related_id: Mapped[str | None] = mapped_column(String(40))
+    dedupe_key: Mapped[str] = mapped_column(String(120))
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = utc_now_column(index=True)
