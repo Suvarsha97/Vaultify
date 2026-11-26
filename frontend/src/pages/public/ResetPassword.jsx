@@ -14,18 +14,17 @@ export default function ResetPassword({ staff = false }) {
   const forgot = staff ? "/agent/forgot-password" : "/forgot-password";
   const [params] = useSearchParams();
   const token = params.get("token") || "";
-  const [state, setState] = useState("checking"); // checking | ready | invalid | done
-  const [message, setMessage] = useState("");
+  // checking | ready | invalid | done (a link without a token is invalid straight away)
+  const [state, setState] = useState(token ? "checking" : "invalid");
+  const [message, setMessage] = useState(
+    token ? "" : "This reset link is incomplete. Please request a new one.",
+  );
   const [form, setForm] = useState({ password: "", confirm: "" });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!token) {
-      setState("invalid");
-      setMessage("This reset link is incomplete. Please request a new one.");
-      return;
-    }
+    if (!token) return;
     api("/auth/reset-password/check", { method: "POST", body: { token } })
       .then(() => setState("ready"))
       .catch((err) => {

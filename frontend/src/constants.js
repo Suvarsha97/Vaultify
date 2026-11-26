@@ -86,5 +86,14 @@ export const ALLOWED_EMAIL_DOMAINS = ["gmail.com"];
 export const isDomainError = (err) =>
   err?.status === 422 && /address ending in/i.test(err?.message || "");
 
+// Why an admin blocks a card (the server checks the same list).
+export const BLOCK_REASONS = [
+  ["lost", "Lost"],
+  ["stolen", "Stolen"],
+  ["fraud_suspected", "Fraud suspected"],
+  ["customer_request", "Customer request"],
+  ["other", "Other"],
+];
+
 export const isAllowedEmail = (email) =>
   ALLOWED_EMAIL_DOMAINS.includes(email.trim().split("@").pop().toLowerCase());

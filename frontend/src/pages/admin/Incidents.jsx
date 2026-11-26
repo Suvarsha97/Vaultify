@@ -5,7 +5,7 @@ import { api } from "../../api/client.js";
 import { EmptyState, ErrorBanner, Spinner, formatDateTime } from "../../components/ui.jsx";
 import { productLabel } from "../../constants.js";
 
-export const INCIDENT_STATUS = {
+const INCIDENT_STATUS = {
   suspected: { label: "Suspected", tone: "warning" },
   confirmed: { label: "Confirmed", tone: "danger" },
   resolved: { label: "Resolved", tone: "success" },
@@ -25,7 +25,6 @@ export default function Incidents() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    setRows(null);
     api(`/admin/incidents${filter ? `?status=${filter}` : ""}`).then(setRows).catch(setError);
   }, [filter]);
 
@@ -42,7 +41,7 @@ export default function Incidents() {
       </div>
       <div className="chip-row scope-row">
         {FILTERS.map(([key, label]) => (
-          <button key={label} className={`filter-chip${filter === key ? " active" : ""}`} onClick={() => setFilter(key)}>
+          <button key={label} className={`filter-chip${filter === key ? " active" : ""}`} onClick={() => { setRows(null); setFilter(key); }}>
             {label}
           </button>
         ))}

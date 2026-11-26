@@ -17,7 +17,6 @@ export default function Customers() {
   useEffect(() => {
     const query = new URLSearchParams({ page, page_size: PAGE_SIZE });
     if (applied) query.set("search", applied);
-    setData(null);
     api(`/admin/customers?${query}`).then(setData).catch(setError);
   }, [applied, page]);
 

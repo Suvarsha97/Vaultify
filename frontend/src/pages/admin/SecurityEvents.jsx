@@ -24,7 +24,6 @@ export default function SecurityEvents() {
     const query = new URLSearchParams({ limit: 100 });
     if (eventType) query.set("event_type", eventType);
     if (outcome) query.set("outcome", outcome);
-    setEvents(null);
     api(`/agent/security-events?${query}`).then(setEvents).catch(setError);
   }, [eventType, outcome]);
 

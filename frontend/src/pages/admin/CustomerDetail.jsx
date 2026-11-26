@@ -3,9 +3,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../api/client.js";
 import { ErrorBanner, PageLoader, PriorityBadge, StatusPill, formatDateTime } from "../../components/ui.jsx";
-import { productLabel } from "../../constants.js";
+import { BLOCK_REASONS, productLabel } from "../../constants.js";
 import { inr } from "../../money.js";
-import { BLOCK_REASONS, BlockCardDialog, UnblockCardDialog } from "./CardDialogs.jsx";
+import { BlockCardDialog, UnblockCardDialog } from "./CardDialogs.jsx";
 
 const STATUS = { active: "Active", blocked: "Blocked", expired: "Expired" };
 const reasonLabel = (value) => BLOCK_REASONS.find(([key]) => key === value)?.[1] || value;

@@ -21,7 +21,6 @@ export default function AssignmentBoard() {
     const query = new URLSearchParams({ view: filter.view, page, page_size: PAGE_SIZE });
     if (filter.who === "unassigned") query.set("unassigned", "true");
     else if (filter.who !== "all") query.set("agent", filter.who);
-    setBoard(null);
     api(`/admin/assignments?${query}`).then(setBoard).catch(setError);
   }, [filter, page]);
   useEffect(() => { load(); }, [load]);

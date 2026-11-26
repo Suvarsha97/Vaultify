@@ -26,7 +26,6 @@ export default function AuditLog() {
   useEffect(() => {
     const query = new URLSearchParams({ page, page_size: PAGE_SIZE, days: applied.days });
     ["action", "actor", "ticket_id"].forEach((key) => applied[key] && query.set(key, applied[key].trim()));
-    setData(null);
     api(`/admin/audit?${query}`).then(setData).catch(setError);
   }, [applied, page]);
 

@@ -10,16 +10,22 @@ import StillNeedHelp from "./StillNeedHelp.jsx";
 /** One category (Cards, Payments, ...): services, FAQs, and the way to raise a ticket. */
 export default function HelpCategory() {
   const { categoryId } = useParams();
-  const [category, setCategory] = useState(null);
-  const [error, setError] = useState(null);
-  const [filter, setFilter] = useState("");
+  const [loaded, setLoaded] = useState({ id: null, category: null, error: null });
+  const [search, setSearch] = useState({ id: null, text: "" });
 
   useEffect(() => {
-    setCategory(null);
-    setError(null);
-    setFilter("");
-    api(`/help/categories/${categoryId}`).then(setCategory).catch(setError);
+    let current = true; // ignore a slow answer for a category we already left
+    api(`/help/categories/${categoryId}`)
+      .then((data) => current && setLoaded({ id: categoryId, category: data, error: null }))
+      .catch((err) => current && setLoaded({ id: categoryId, category: null, error: err }));
+    return () => { current = false; };
   }, [categoryId]);
+
+  // Another category in the address bar: show it loading, with an empty search box.
+  const category = loaded.id === categoryId ? loaded.category : null;
+  const error = loaded.id === categoryId ? loaded.error : null;
+  const filter = search.id === categoryId ? search.text : "";
+  const setFilter = (text) => setSearch({ id: categoryId, text });
 
   const faqs = useMemo(() => {
     const words = filter.toLowerCase().split(/\s+/).filter(Boolean);

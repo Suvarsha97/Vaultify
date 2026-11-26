@@ -72,7 +72,6 @@ export default function PaymentCases() {
   const [notice, setNotice] = useState("");
 
   const load = useCallback(() => {
-    setCases(null);
     api(`/admin/payment-cases?view=${view}`).then(setCases).catch(setError);
   }, [view]);
   useEffect(() => { load(); }, [load]);

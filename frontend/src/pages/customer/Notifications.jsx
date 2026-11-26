@@ -11,7 +11,7 @@ const SEVERITY = {
 };
 
 /** Ask Penny about one alert: she explains it from the customer's own saved data. */
-export function askPenny(message) {
+function askPenny(message) {
   window.dispatchEvent(new CustomEvent("vaultify:ask-penny", { detail: message }));
 }
 

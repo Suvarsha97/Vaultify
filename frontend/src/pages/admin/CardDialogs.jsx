@@ -3,14 +3,7 @@ import { useState } from "react";
 import { api } from "../../api/client.js";
 import Modal from "../../components/Modal.jsx";
 import { ErrorBanner, Spinner } from "../../components/ui.jsx";
-
-export const BLOCK_REASONS = [
-  ["lost", "Lost"],
-  ["stolen", "Stolen"],
-  ["fraud_suspected", "Fraud suspected"],
-  ["customer_request", "Customer request"],
-  ["other", "Other"],
-];
+import { BLOCK_REASONS } from "../../constants.js";
 const SERIOUS = ["lost", "stolen", "fraud_suspected"];
 
 function TicketSelect({ tickets, value, onChange, required }) {

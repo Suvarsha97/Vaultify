@@ -9,7 +9,7 @@ import { isAllowedEmail, isDomainError } from "../../constants.js";
 
 /** Where a staff member lands after signing in. The role comes from the server's /auth/me
  * (read from the signed token and the staff record), never from anything chosen on this page. */
-export function staffHome(role) {
+function staffHome(role) {
   return role === "admin" ? "/agent/admin" : "/agent";
 }
 

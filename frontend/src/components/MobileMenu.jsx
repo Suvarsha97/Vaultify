@@ -1,19 +1,18 @@
 import { Menu, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 
 /** The menu button shown on phones, where the top links do not fit. */
 export default function MobileMenu({ links, children }) {
-  const [open, setOpen] = useState(false);
   const location = useLocation();
-
-  useEffect(() => setOpen(false), [location.pathname]); // close after navigating
+  const [openOn, setOpenOn] = useState(null); // the page the menu was opened on
+  const open = openOn === location.pathname; // so it closes by itself after navigating
 
   return (
     <div className="mobile-menu">
       <button type="button" className="icon-button mobile-menu-button"
         aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}>
+        onClick={() => setOpenOn(open ? null : location.pathname)}>
         {open ? <X size={22} /> : <Menu size={22} />}
       </button>
       {open && (
