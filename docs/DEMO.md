@@ -136,4 +136,4 @@ Never run `python -m app.db.seed --reset` on the shared database.
 | Prompt injection? | Customer text is marked as data, the output must match a strict schema, priority is decided by rules, and Azure's content filter is a second layer |
 | How is an incident decided? | Fixed rules on embedding similarity, a time window and minimum ticket and customer counts. A person confirms it |
 | What if two agents click send at once? | The incident row is locked; the second one finds nothing waiting. A ticket never gets the group reply twice |
-| How do you know it works? | 594 automated tests, including two end-to-end journeys, plus a 130-row gold-set evaluation |
+| How do you know it works? | 596 automated tests, including two end-to-end journeys, plus a 130-row gold-set evaluation |

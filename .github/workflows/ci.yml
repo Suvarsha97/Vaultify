@@ -50,6 +50,9 @@ jobs:
       - name: Lint (ruff)
         run: ruff check .
 
+      - name: Format (ruff)
+        run: ruff format --check .
+
       - name: Create tables and seed demo data
         run: python -m app.db.seed
 
@@ -57,7 +60,7 @@ jobs:
         run: pytest -q
 
   frontend:
-    name: Frontend (build)
+    name: Frontend (lint + build)
     runs-on: ubuntu-latest
 
     defaults:
@@ -78,9 +81,12 @@ jobs:
       - name: Install packages
         run: npm ci
 
+      - name: Lint (ESLint)
+        run: npx eslint .
+
       - name: Build
         run: npm run build
-        
+
   docker:
     name: Docker images (build)
     runs-on: ubuntu-latest
