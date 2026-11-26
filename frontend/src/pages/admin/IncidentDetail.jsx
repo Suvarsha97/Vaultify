@@ -13,7 +13,7 @@ const ACTIONS = {
   dismiss: { label: "Dismiss", icon: CircleSlash, className: "btn-outline",
     text: "Not a real incident (e.g. a coincidence). It stays in the history and takes no new tickets." },
   resolve: { label: "Mark resolved", icon: Wrench, className: "btn-primary",
-    text: "The problem is fixed. Affected customers are told; their tickets stay open and are answered one by one." },
+    text: "The problem is fixed. Affected customers are told. Tickets still waiting for an answer can be answered all at once from Incident Groups, with one reply." },
 };
 
 function ActionDialog({ action, onClose, onConfirm, busy }) {
@@ -204,7 +204,10 @@ export default function IncidentDetail() {
             ))}
           </tbody>
         </table>
-        <p className="muted small">Linking never changes or closes a customer&apos;s ticket.</p>
+        <p className="muted small">
+          Linking does not change a customer&apos;s ticket. To answer every linked ticket with one
+          reply, open the <Link to={`/agent/incident-groups/${incident.incident_id}`}>incident group</Link>.
+        </p>
       </section>
 
       <section className="card">

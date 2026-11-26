@@ -6,7 +6,8 @@
 Fixed rules, all audited. The AI's suggested reply is only a draft: customers (and Penny)
 only ever see the text a person approved, and only once the incident is confirmed.
 Customers whose tickets are linked get a notification with that approved text, and one
-more when the incident is resolved. Their tickets are never changed or closed here.
+more when the incident is resolved. Their tickets are not changed here: they are answered
+together from Incident Groups (app/services/incident_bulk.py) or one by one.
 """
 
 import hashlib

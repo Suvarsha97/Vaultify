@@ -58,7 +58,7 @@ export default function IncidentGroups() {
               <div className="group-card-stats">
                 <span><Users size={15} aria-hidden="true" /> {g.customers} customers</span>
                 <span>{g.tickets} tickets</span>
-                {g.awaiting_reply > 0 && g.status === "confirmed" && (
+                {g.awaiting_reply > 0 && ["confirmed", "resolved"].includes(g.status) && (
                   <span className="group-awaiting">{g.awaiting_reply} waiting for the group reply</span>
                 )}
                 {g.status === "suspected" && <span className="flag-warning">Needs a supervisor to confirm</span>}

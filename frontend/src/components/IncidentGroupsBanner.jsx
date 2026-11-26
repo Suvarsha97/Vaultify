@@ -11,7 +11,7 @@ export default function IncidentGroupsBanner() {
     api("/agent/incident-groups").then(setGroups).catch(() => setGroups([]));
   }, []);
 
-  const ready = groups.filter((g) => g.status === "confirmed" && g.awaiting_reply > 0);
+  const ready = groups.filter((g) => ["confirmed", "resolved"].includes(g.status) && g.awaiting_reply > 0);
   const suspected = groups.filter((g) => g.status === "suspected");
   if (ready.length === 0 && suspected.length === 0) return null;
   const tickets = ready.reduce((sum, g) => sum + g.awaiting_reply, 0);

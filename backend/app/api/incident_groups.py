@@ -1,12 +1,13 @@
 """Incident Groups in the Agent Console: every ticket of an incident in one place, and one
 reply, approved once, sent to all of them.
 
-    GET  /agent/incident-groups              open groups (suspected and confirmed)
+    GET  /agent/incident-groups              open groups (suspected, confirmed, and resolved
+                                             ones with tickets still waiting for the reply)
     GET  /agent/incident-groups/{id}         the group, its tickets and the draft reply
     POST /agent/incident-groups/{id}/reply   approve the reply once: every waiting ticket
                                              in the group is answered with it
 
-Any support staff can answer a confirmed group; confirming an incident stays with
+Any support staff can answer a confirmed (or resolved) group; confirming an incident stays with
 supervisors and admins (see app/api/admin.py). Individual tickets keep their own workflow.
 """
 
@@ -35,7 +36,7 @@ router = APIRouter(prefix="/agent/incident-groups", tags=["incident groups"])
 
 Viewer = Annotated[CurrentUser, require("incidents.view")]
 Responder = Annotated[CurrentUser, require("incidents.respond")]
-OPEN = (IncidentStatus.SUSPECTED, IncidentStatus.CONFIRMED)
+OPEN = (IncidentStatus.SUSPECTED, IncidentStatus.CONFIRMED, IncidentStatus.RESOLVED)
 
 
 def _get(db, incident_id: str, lock: bool = False) -> Incident:
@@ -91,13 +92,17 @@ def list_groups(
     db: DbSession,
     view: Annotated[str, Query(pattern="^(open|all)$")] = "open",
 ) -> list[IncidentGroupRow]:
-    """Incident groups, newest first: open ones (suspected and confirmed) by default."""
+    """Incident groups, newest first. "open": suspected and confirmed ones, plus resolved
+    ones whose tickets are still waiting for the group reply."""
     query = select(Incident).order_by(Incident.detected_at.desc())
     if view == "open":
         query = query.where(Incident.status.in_(OPEN))
     rows = []
     for incident in db.scalars(query.limit(200)):
         members = incident_bulk.group_tickets(db, incident)
+        waiting = sum(m.can_reply for m in members)
+        if view == "open" and incident.status == IncidentStatus.RESOLVED and not waiting:
+            continue  # resolved and everyone answered: only under "All"
         rows.append(
             IncidentGroupRow(
                 incident_id=incident.incident_id,
@@ -107,7 +112,7 @@ def list_groups(
                 category=incident.category,
                 customers=len({m.ticket.customer_id for m in members}),
                 tickets=len(members),
-                awaiting_reply=sum(m.can_reply for m in members),
+                awaiting_reply=waiting,
                 replied=sum(m.link.replied_at is not None for m in members),
                 detected_at=incident.detected_at,
                 bulk_reply_at=incident.bulk_reply_at,

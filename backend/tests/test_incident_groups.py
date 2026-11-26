@@ -50,6 +50,13 @@ def _ids(tickets):
     return [t.ticket_id for t in tickets]
 
 
+def _replies(db, tickets):
+    """The group-reply notifications for these tickets (ignores any other data)."""
+    return db.query(Notification).filter(
+        Notification.kind == "ticket_reply", Notification.related_id.in_(_ids(tickets))
+    )
+
+
 # ---------- Seeing the group ----------
 
 
@@ -105,7 +112,7 @@ def test_one_approval_answers_every_ticket_in_the_group(
         entity_id=incident.incident_id, action=AuditAction.INCIDENT_BULK_REPLY_SENT
     )
     assert sent.one().details["tickets"] == 5
-    replies = db_session.query(Notification).filter_by(kind="ticket_reply").all()
+    replies = _replies(db_session, tickets).all()
     assert sorted(n.related_id for n in replies) == sorted(_ids(tickets))
     assert len(read_outbox(email_outbox, "ticket_approved")) == 5
 
@@ -132,7 +139,7 @@ def test_sending_twice_never_duplicates_anything(
     assert _send(client, incident, agent_headers, _ids(tickets)).status_code == 200
     again = _send(client, incident, admin_headers, _ids(tickets))
     assert again.status_code == 409
-    assert db_session.query(Notification).filter_by(kind="ticket_reply").count() == 5
+    assert _replies(db_session, tickets).count() == 5
     approvals = db_session.query(AuditEvent).filter(
         AuditEvent.ticket_id.in_(_ids(tickets)), AuditEvent.action == AuditAction.APPROVED
     )
@@ -218,3 +225,32 @@ def test_individual_tickets_keep_their_own_workflow(
     assert result["sent"] == 4
     db_session.refresh(one)
     assert one.final_reply == answer  # the individual answer is kept
+
+
+# ---------- After the incident is resolved ----------
+
+
+def test_a_resolved_incident_can_still_send_its_one_reply(
+    client, group, agent_headers, admin_headers, db_session
+):
+    incident, tickets = group
+    _confirm(client, incident, admin_headers)
+    url = f"/admin/incidents/{incident.incident_id}/resolve"
+    assert client.post(url, json={}, headers=admin_headers).status_code == 200
+    rows = client.get("/agent/incident-groups", headers=agent_headers).json()
+    assert incident.incident_id in [r["incident_id"] for r in rows]  # still waiting: listed
+    assert _send(client, incident, agent_headers, _ids(tickets)).json()["sent"] == 5
+    rows = client.get("/agent/incident-groups", headers=agent_headers).json()
+    assert incident.incident_id not in [r["incident_id"] for r in rows]  # all answered
+    everything = client.get("/agent/incident-groups?view=all", headers=agent_headers).json()
+    assert incident.incident_id in [r["incident_id"] for r in everything]
+
+
+def test_a_dismissed_incident_is_never_answered_as_a_group(
+    client, group, agent_headers, admin_headers
+):
+    incident, tickets = group
+    url = f"/admin/incidents/{incident.incident_id}/dismiss"
+    assert client.post(url, json={}, headers=admin_headers).status_code == 200
+    response = _send(client, incident, agent_headers, _ids(tickets))
+    assert response.status_code == 409 and "dismissed" in response.json()["detail"]

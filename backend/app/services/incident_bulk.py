@@ -7,8 +7,9 @@
                           a notification for its customer
 
 Rules (fixed Python, no AI decides anything here):
-  - Only a CONFIRMED incident can be answered as a group: a suspected one may be a
-    coincidence, so a supervisor confirms it first.
+  - Only a CONFIRMED or RESOLVED incident can be answered as a group: a suspected one may
+    be a coincidence, so a supervisor confirms it first. Resolving does not stop it, so
+    "it is fixed now" can be sent to everyone after the fix; a dismissed one never can.
   - Only tickets that are linked to this incident AND were on the agent's screen get the
     reply, so a ticket linked a moment later is never answered unseen.
   - Each ticket gets the group reply at most once (incident_tickets.replied_at), and only if
@@ -94,8 +95,8 @@ def blocked_reason(incident: Incident) -> str | None:
     """Why this incident cannot be answered as a group right now (None if it can)."""
     if incident.status == IncidentStatus.SUSPECTED:
         return "A supervisor must confirm this incident before one reply can be sent."
-    if incident.status != IncidentStatus.CONFIRMED:
-        return f"This incident is {incident.status.value}: its tickets are answered one by one."
+    if incident.status == IncidentStatus.DISMISSED:
+        return "This incident was dismissed: its tickets are answered one by one."
     return None
 
 

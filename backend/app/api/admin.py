@@ -953,7 +953,8 @@ def dismiss_incident(
 def resolve_incident(
     incident_id: str, body: IncidentActionRequest, user: IncidentManager, db: DbSession
 ) -> IncidentDetail:
-    """The outage is over. Linked tickets stay open: each is still answered on its own."""
+    """The outage is over. Customers are told; tickets still waiting can be answered all at
+    once from Incident Groups (the group reply also works after resolving)."""
     return _move(db, user, incident_id, "resolve", body.note)
 
 
