@@ -1,0 +1,82 @@
+/* Customer home: "Your cards" as a fanned stack, and the hidden-until-asked balance. */
+
+.cards-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cards-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.15rem; }
+.cards-count { color: var(--violet-600); font-size: 0.85rem; font-weight: 700; }
+.cards-arrows { display: flex; gap: 6px; }
+.cards-arrow {
+  width: 30px; height: 30px; border-radius: 999px; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--violet-50); color: var(--ink-900); transition: background 0.15s ease;
+}
+.cards-arrow:hover:not(:disabled) { background: var(--violet-100); color: var(--violet-700); }
+.cards-arrow:disabled { opacity: 0.4; cursor: default; }
+
+.card-stack { position: relative; height: 296px; max-width: 330px; width: 100%; margin: 14px auto 8px; }
+.card-stack-1 { height: 252px; }
+.card-stack-2 { height: 276px; }
+.stack-card {
+  position: absolute; left: 0; right: 0; aspect-ratio: 1.6; border-radius: 18px; padding: 16px 18px;
+  color: #fff; overflow: visible; box-shadow: 0 14px 30px rgba(31, 29, 61, 0.22);
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.45s ease, opacity 0.3s ease;
+}
+.stack-pos-2 { top: 0; transform: scale(0.88); opacity: 0.85; z-index: 1; }
+.stack-pos-1 { top: 26px; transform: translateX(-10px) rotate(-9deg) scale(0.94); z-index: 2; }
+.stack-pos-0 { top: 64px; transform: none; z-index: 3; }
+.card-stack-1 .stack-pos-0 { top: 24px; }
+.card-stack-2 .stack-pos-0 { top: 48px; }
+.card-stack-2 .stack-pos-1 { top: 6px; }
+
+.stack-tier-classic { background: linear-gradient(135deg, #c7b6ff 0%, #9b82f0 55%, #7b60e6 100%); }
+.stack-tier-gold { background: linear-gradient(135deg, #f3d98a 0%, #d6a940 55%, #a8792a 100%); }
+.stack-tier-platinum { background: linear-gradient(135deg, #f1f2f6 0%, #c9ccd6 55%, #a3a8b6 100%); color: #3c4152; }
+.stack-tier-premium { background: linear-gradient(135deg, #3a3a40 0%, #1d1d22 60%, #0e0e12 100%); }
+
+.stack-card-top { display: flex; justify-content: space-between; align-items: center; }
+.stack-network { font-weight: 900; font-style: italic; letter-spacing: 0.04em; font-size: 1.05rem; }
+.stack-bank { font-weight: 600; font-size: 1rem; opacity: 0.9; letter-spacing: -0.01em; }
+.stack-mc { display: inline-flex; }
+.stack-mc span { width: 20px; height: 20px; border-radius: 50%; background: #eb001b; }
+.stack-mc span + span { margin-left: -8px; background: #f79e1b; opacity: 0.95; }
+
+/* The frosted glass slab over the lower half of the front card. */
+.stack-glass {
+  position: absolute; left: -8px; right: -8px; bottom: -14px; padding: 16px 22px 14px;
+  border-radius: 16px; color: #fff;
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.12));
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 24px rgba(76, 47, 209, 0.18);
+}
+.stack-tier-platinum .stack-glass { color: #2e3240; }
+.stack-number { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 1.12rem; letter-spacing: 0.1em; }
+.stack-glass-foot { display: flex; justify-content: space-between; margin-top: 4px; font-size: 0.8rem; opacity: 0.9; }
+.stack-kind { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.7rem; }
+
+.cards-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.cards-dots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+.cards-dots button {
+  width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--violet-200); transition: width 0.2s ease;
+}
+.cards-dots button.active { width: 22px; background: var(--violet-600); }
+.cards-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+
+/* Available balance: hidden until the customer chooses to view it. */
+.balance-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.balance-value { letter-spacing: 0.02em; }
+.balance-masked { letter-spacing: 0.18em; }
+.balance-toggle {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid var(--violet-200); background: #fff; color: var(--violet-700);
+  font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.balance-toggle:hover { background: var(--violet-100); }
+
+@media (prefers-reduced-motion: reduce) {
+  .stack-card { transition: none; }
+}
+@media (max-width: 420px) {
+  .card-stack { height: 262px; }
+  .stack-number { font-size: 0.95rem; }
+}

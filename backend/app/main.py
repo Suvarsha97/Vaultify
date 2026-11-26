@@ -9,7 +9,18 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, agent, auth, chat, health, help, me, observability, tickets
+from app.api import (
+    admin,
+    agent,
+    auth,
+    chat,
+    health,
+    help,
+    incident_groups,
+    me,
+    observability,
+    tickets,
+)
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.core.security_headers import SecurityHeadersMiddleware
@@ -67,3 +78,4 @@ app.include_router(chat.router)
 app.include_router(help.router)
 app.include_router(admin.router)
 app.include_router(me.router)
+app.include_router(incident_groups.router)

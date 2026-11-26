@@ -7,6 +7,8 @@ import CustomerLayout from "./layouts/CustomerLayout.jsx";
 import PublicLayout from "./layouts/PublicLayout.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import AgentDashboard from "./pages/agent/AgentDashboard.jsx";
+import IncidentGroup from "./pages/agent/IncidentGroup.jsx";
+import IncidentGroups from "./pages/agent/IncidentGroups.jsx";
 import KbSuggestions from "./pages/agent/KbSuggestions.jsx";
 import Observability from "./pages/agent/Observability.jsx";
 import TicketQueue from "./pages/agent/TicketQueue.jsx";
@@ -93,6 +95,8 @@ export default function App() {
         >
           <Route index element={<AgentDashboard />} />
           <Route path="queue" element={<TicketQueue />} />
+          <Route path="incident-groups" element={<IncidentGroups />} />
+          <Route path="incident-groups/:incidentId" element={<IncidentGroup />} />
           <Route path="tickets/:ticketId" element={<TicketReview />} />
           <Route path="kb" element={<KbSuggestions />} />
           <Route path="observability" element={<Observability />} />

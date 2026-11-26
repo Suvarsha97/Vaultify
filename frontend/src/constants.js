@@ -57,6 +57,7 @@ export const AUDIT_LABEL = {
   INCIDENT_DISMISSED: "Incident dismissed",
   INCIDENT_RESOLVED: "Incident resolved",
   INCIDENT_RESPONSE_APPROVED: "Incident update approved",
+  INCIDENT_BULK_REPLY_SENT: "One reply sent to the incident group",
   KB_SUGGESTION_CREATED: "Suggested for the knowledge base",
   KB_SUGGESTION_PROMOTED: "KB suggestion promoted",
   KB_SUGGESTION_DISCARDED: "KB suggestion discarded",

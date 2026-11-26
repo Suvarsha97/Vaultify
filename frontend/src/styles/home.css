@@ -1,0 +1,140 @@
+/* Customer home (tickets and cards), the vault illustration and the site footer. */
+
+/* ---------- Welcome banner ---------- */
+.welcome-banner {
+  position: relative; overflow: hidden; padding: 26px 30px; border-radius: var(--radius-lg);
+  background: linear-gradient(120deg, var(--violet-50) 0%, #fff 55%, var(--violet-100) 100%);
+  border: 1px solid var(--line); box-shadow: var(--shadow-card);
+}
+.welcome-kicker {
+  display: inline-block; margin-bottom: 6px; padding: 4px 10px; border-radius: 999px;
+  background: var(--violet-100); color: var(--violet-700); font-weight: 600; font-size: 0.8rem;
+}
+.welcome-text h1 { margin: 0 0 4px; }
+.welcome-text p { margin: 0; }
+
+/* ---------- Vault illustration (a small copy of the front page art) ---------- */
+.vault-art { position: relative; width: 230px; height: 150px; flex-shrink: 0; }
+.vault-art-glow {
+  position: absolute; inset: 10px 20px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(115, 87, 240, 0.28), transparent 70%);
+}
+.vault-art-phone {
+  position: absolute; left: 70px; top: 0; width: 92px; height: 146px; border-radius: 18px;
+  padding: 18px 13px; background: linear-gradient(160deg, var(--violet-200), var(--violet-500));
+  box-shadow: var(--shadow-float); transform: rotate(-8deg);
+  animation: vault-float 5s ease-in-out infinite;
+}
+.vault-art-bank { font-size: 1.7rem; text-align: center; padding: 4px 0; border-radius: 10px; background: rgba(255, 255, 255, 0.35); }
+.vault-art-line { height: 7px; margin-top: 10px; border-radius: 4px; background: rgba(255, 255, 255, 0.6); }
+.vault-art-line.short { width: 60%; }
+.vault-art-card {
+  position: absolute; left: 14px; top: 70px; width: 86px; height: 54px; border-radius: 9px;
+  background: linear-gradient(135deg, var(--violet-500), var(--violet-700)); opacity: 0.9;
+  transform: rotate(-14deg); box-shadow: 0 8px 18px rgba(76, 47, 209, 0.25);
+}
+.vault-art-shield {
+  position: absolute; right: 14px; top: 26px; width: 54px; height: 54px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center; color: #fff;
+  background: linear-gradient(160deg, var(--violet-500), var(--violet-700)); box-shadow: var(--shadow-float);
+  animation: vault-float 5s ease-in-out infinite reverse;
+}
+.vault-art-spark { position: absolute; color: var(--coin); font-size: 0.9rem; }
+.vault-art-spark.one { left: 52px; top: 8px; }
+.vault-art-spark.two { right: 6px; bottom: 22px; font-size: 1.1rem; }
+@keyframes vault-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) {
+  .vault-art-phone, .vault-art-shield { animation: none; }
+}
+
+/* ---------- Tickets | My cards ---------- */
+.home-split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 22px; align-items: stretch; }
+.home-panel { display: flex; flex-direction: column; gap: 4px; }
+.home-panel .home-panel-head h2 { display: flex; align-items: center; gap: 8px; }
+.home-panel .home-panel-head h2 svg { color: var(--violet-600); }
+.home-empty {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
+  padding: 18px 12px; margin-top: 6px; border: 1px dashed var(--violet-200);
+  border-radius: var(--radius-md); background: var(--violet-50);
+}
+.home-empty p { margin: 0 0 8px; }
+.home-empty-icon {
+  display: inline-flex; padding: 10px; margin-bottom: 4px; border-radius: 14px;
+  background: #fff; color: var(--violet-600); box-shadow: var(--shadow-card);
+}
+.home-empty-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+.home-card-stage { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.home-card-visual { max-width: 340px; width: 100%; margin: 0 auto; }
+.home-card-visual .bank-card { animation: card-in 0.35s ease; }
+@keyframes card-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.home-card-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.home-card-nav { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.home-card-dots { display: flex; gap: 6px; }
+.home-card-dots button {
+  width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px;
+  background: var(--violet-200); cursor: pointer; transition: width 0.2s ease;
+}
+.home-card-dots button.active { width: 22px; background: var(--violet-600); }
+
+.home-money { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.home-money > div {
+  display: grid; gap: 2px; padding: 12px; border-radius: var(--radius-md); background: var(--violet-50);
+}
+.home-money svg { color: var(--violet-600); }
+.home-money strong { font-size: 1.05rem; }
+.home-money-payee { font-size: 0.8rem; color: var(--ink-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-demo-note { margin: 10px 0 0; text-align: right; }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-card-visual .bank-card { animation: none; }
+}
+@media (max-width: 900px) {
+  .home-split { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .welcome-banner { padding: 20px; }
+  .vault-art { display: none; }
+}
+
+/* ---------- Footer ---------- */
+.vf-footer { margin-top: 24px; background: var(--sidebar); color: var(--sidebar-text); }
+.vf-footer-inner {
+  max-width: 1120px; margin: 0 auto; padding: 44px 24px 28px;
+  display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.3fr; gap: 32px;
+}
+.vf-footer-logo {
+  display: inline-flex; align-items: center; gap: 8px; color: #fff; font-weight: 800;
+  font-size: 1.25rem; text-decoration: none !important;
+}
+.vf-footer-tagline { color: #fff !important; font-style: italic; margin: 8px 0 10px !important; }
+.vf-footer p { margin: 0 0 8px; font-size: 0.9rem; line-height: 1.55; display: flex; gap: 8px; align-items: flex-start; }
+.vf-footer p svg { flex-shrink: 0; margin-top: 3px; color: #b9acff; }
+.vf-footer strong { color: #fff; }
+.vf-footer-safety {
+  margin-top: 14px !important; padding: 10px 12px; border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.07); color: #fff;
+}
+.vf-footer-col { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.vf-footer-col h2 {
+  margin: 0 0 6px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: #fff;
+}
+.vf-footer-col a, .vf-footer-link {
+  background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-align: left;
+  color: var(--sidebar-text); font-size: 0.92rem; text-decoration: none;
+}
+.vf-footer-col a:hover, .vf-footer-link:hover { color: #fff; text-decoration: underline; }
+.vf-footer-muted { color: #9a93c7 !important; font-size: 0.82rem !important; }
+.vf-footer-bottom {
+  max-width: 1120px; margin: 0 auto; padding: 16px 24px 26px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  font-size: 0.82rem; color: #9a93c7;
+}
+.vf-footer-bottom a { color: var(--sidebar-text); }
+@media (max-width: 900px) {
+  .vf-footer-inner { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .vf-footer-inner { grid-template-columns: 1fr; }
+}

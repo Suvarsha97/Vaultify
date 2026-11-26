@@ -16,6 +16,7 @@ Rules for every answer:
 
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
@@ -56,6 +57,17 @@ _TOPIC_RULES = [
         r"\b(upcoming|next|scheduled|pending) (payments?|bills?|emis?)\b"
         r"|\b(payments?|bills?)\b.*\b(due|coming up)\b|\bemi\b",
     ),
+    # Counts as "payments" only when the message is about the customer's own money:
+    # "How many dues do I have in December?", "What do I have to pay next month?"
+    (
+        "payments_personal",
+        r"\bdues?\b|\b(have to|need to|got to) pay\b"
+        r"|\b(payments?|bills?|emis?)\b.*\b(this|next|coming) (month|week)\b"
+        r"|\b(payments?|bills?|emis?)\b.*\b(next|coming|upcoming) \d+ "
+        r"(days?|weeks?|months?)\b"
+        r"|\b(payments?|bills?|emis?)\b.*\b(in|for|of|during|till|until|by) "
+        r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b",
+    ),
     ("compare_cards", r"\b(difference between|compare|comparison|versus|vs)\b"),
     ("card_count", r"\bhow many cards?\b"),
     ("balance", r"\bbalance\b|how much (money )?(do i have|is (there )?in my)|kitna paisa"),
@@ -83,7 +95,12 @@ def account_topics(text: str) -> list[str]:
     details). Fixed rules: used when the AI is unavailable, and as a cross-check."""
     lowered = " ".join(text.lower().split())
     found = [topic for topic, pattern in _TOPIC_RULES if re.search(pattern, lowered)]
-    if not _PERSONAL.search(lowered):
+    personal = _PERSONAL.search(lowered) is not None
+    if "payments_personal" in found:
+        found.remove("payments_personal")
+        if personal and "payments" not in found:
+            found.append("payments")
+    if not personal:
         # "What payments are due this week?" is personal even without "my": nothing else is.
         found = [t for t in found if t in ("payments", "alerts")]
     if "compare_cards" in found and not re.search(r"\bcards?\b|" + "|".join(_TIERS), lowered):
@@ -231,7 +248,7 @@ def build_answer(
             for c in chosen:
                 parts.append(f"Benefits of your {_name(c)}: {'; '.join(c.product.benefits)}.")
         elif topic == "payments" and db is not None:
-            parts.append(_payments_text(db, profile.customer_id))
+            parts.append(_payments_text(db, profile.customer_id, message))
         elif topic == "alerts" and db is not None:
             parts.append(_alerts_text(db, profile.customer_id, message))
         elif topic == "compare_cards":
@@ -247,26 +264,56 @@ def build_answer(
     return AccountAnswer(" ".join(seen), explain, suggest_ticket)
 
 
-def _payments_text(db: Session, customer_id: int) -> str:
-    """Upcoming payments in the next 7 days, compared with the available balance."""
+def _payments_text(
+    db: Session, customer_id: int, message: str = "", today: date | None = None
+) -> str:
+    """The payments due in the period the customer asked about ("in December", "this
+    month", "next 30 days"; the next 7 days by default), compared with the available
+    balance. Monthly payments are counted once for every month they fall in."""
     from app.services import financial_monitor
+    from app.services.payment_period import due_in, period_for
 
-    view = financial_monitor.outlook(db, customer_id)
-    if not view.due:
-        return "You have no scheduled payments in the next 7 days."
-    items = "; ".join(
-        f"{p.payee} {inr(p.amount)} on {p.due_date.strftime('%d %b').lstrip('0')}" for p in view.due
-    )
+    today = today or date.today()
+    period = period_for(message, today)
+    if period.past:
+        return (
+            f"I can only see your upcoming payments, so I can't list what was due {period.label}."
+        )
+    found = due_in(db, customer_id, period, today)
+    if not found:
+        return f"You have no scheduled payments {period.label}."
+
+    # The same payee more than once (rent every month): one entry, with every date.
+    grouped: dict[int, list] = {}
+    for day, payment in found:
+        grouped.setdefault(payment.payment_id, [payment, []])[1].append(day)
+    items = []
+    for payment, days in grouped.values():
+        dates = ", ".join(_day_month(d) for d in days)
+        times = f" \u00d7 {len(days)}" if len(days) > 1 else ""
+        items.append(f"{payment.payee} {inr(payment.amount)}{times} ({dates})")
+
+    count = len(found)
+    total = sum((payment.amount for _, payment in found), Decimal(0))
+    available = financial_monitor.outlook(db, customer_id, today).available
+    lead = period.label[0].upper() + period.label[1:]
+    noun = "payment" if count == 1 else "payments"
     text = (
-        f"In the next 7 days you have {inr(view.total_due)} of payments due: {items}. "
-        f"Your available balance is {inr(view.available)}."
+        f"{lead} you have {count} {noun} due, totalling {inr(total)}: {'; '.join(items)}. "
+        f"Your available balance today is {inr(available)}."
     )
-    if view.shortfall > 0:
+    shortfall = total - available
+    if shortfall > 0:
+        first = _day_month(found[0][0])
         text += (
-            f" That is {inr(view.shortfall)} short, so please add funds before the first "
-            "payment to avoid a failed payment."
+            f" That is {inr(shortfall)} short, so please add funds before {first} to avoid "
+            "a failed payment."
         )
     return text
+
+
+def _day_month(value: date) -> str:
+    return f"{value.day} {value:%b}"
 
 
 def _alerts_text(db: Session, customer_id: int, message: str = "") -> str:

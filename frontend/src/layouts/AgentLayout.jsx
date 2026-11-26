@@ -2,6 +2,7 @@ import {
   Activity,
   BarChart3,
   Bell,
+  Layers,
   Shuffle,
   Siren,
   UsersRound,
@@ -26,6 +27,7 @@ import { useAuth } from "../auth/AuthContext.jsx";
 const sections = [
   { to: "/agent", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/agent/queue", label: "Ticket Queue", icon: ListChecks },
+  { to: "/agent/incident-groups", label: "Incident Groups", icon: Layers },
   { to: "/agent/observability", label: "Observability", icon: Activity },
   { to: "/agent/traces", label: "Trace Explorer", icon: Waypoints },
   { to: "/agent/kb", label: "KB Suggestions", icon: Lightbulb },

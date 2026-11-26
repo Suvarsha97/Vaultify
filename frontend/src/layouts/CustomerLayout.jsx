@@ -5,6 +5,7 @@ import { api } from "../api/client.js";
 import Logo from "../components/Logo.jsx";
 import MobileMenu from "../components/MobileMenu.jsx";
 import PennyLauncher from "../components/PennyLauncher.jsx";
+import SiteFooter from "../components/SiteFooter.jsx";
 import UserMenu from "../components/UserMenu.jsx";
 import { openPenny } from "../helpCategories.js";
 
@@ -87,6 +88,7 @@ export default function CustomerLayout() {
       <main className="app-main">
         <Outlet />
       </main>
+      <SiteFooter />
       <PennyLauncher />
     </div>
   );

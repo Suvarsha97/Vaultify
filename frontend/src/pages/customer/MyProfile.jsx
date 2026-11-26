@@ -14,6 +14,7 @@ import {
 import { useEffect, useState } from "react";
 import { api } from "../../api/client.js";
 import { Avatar, ErrorBanner, PageLoader, StatusPill } from "../../components/ui.jsx";
+import BankCard from "../../components/BankCard.jsx";
 import EditProfileModal from "./EditProfileModal.jsx";
 
 const money = (value) =>
@@ -32,30 +33,6 @@ function Detail({ icon: Icon, label, children }) {
       <div>
         <span className="muted small">{label}</span>
         <div>{children}</div>
-      </div>
-    </div>
-  );
-}
-
-/** A card drawn like a real one, but with only the last 4 digits (nothing else exists). */
-function CardVisual({ card }) {
-  return (
-    <div className={`bank-card bank-card-${card.tier}`}>
-      <div className="bank-card-top">
-        <span className="bank-card-bank">Vaultify</span>
-        <span className="bank-card-kind">{card.kind === "credit" ? "Credit" : "Debit"}</span>
-      </div>
-      <div className="bank-card-number">{card.masked_number}</div>
-      <div className="bank-card-bottom">
-        <div>
-          <span className="bank-card-label">Card holder</span>
-          <span>{card.cardholder_name}</span>
-        </div>
-        <div>
-          <span className="bank-card-label">Valid thru</span>
-          <span>{card.expiry}</span>
-        </div>
-        <span className="bank-card-network">{card.network.toUpperCase()}</span>
       </div>
     </div>
   );
@@ -132,7 +109,7 @@ export default function MyProfile() {
         <div className="cards-grid">
           {profile.cards.map((c) => (
             <article key={c.card_id} className="card card-item">
-              <CardVisual card={c} />
+              <BankCard card={c} />
               <div className="card-item-head">
                 <strong>{c.name}</strong>
                 <StatusPill label={STATUS[c.status]} />

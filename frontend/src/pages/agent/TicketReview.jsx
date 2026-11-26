@@ -183,6 +183,11 @@ export default function TicketReview() {
           <IncidentBadge incidentId={ticket.incident.incident_id} status={ticket.incident.status} />
           <div>
             <strong>Part of an incident: {ticket.incident.title}</strong>
+            <p className="small">
+              <Link to={`/agent/incident-groups/${ticket.incident.incident_id}`}>
+                Answer every ticket in this incident with one reply
+              </Link>
+            </p>
             {ticket.incident.status === "confirmed" && ticket.incident.approved_response ? (
               <p className="small">Approved update you can share: “{ticket.incident.approved_response}”</p>
             ) : ticket.incident.status === "suspected" ? (

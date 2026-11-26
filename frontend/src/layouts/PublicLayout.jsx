@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import Logo from "../components/Logo.jsx";
 import MobileMenu from "../components/MobileMenu.jsx";
 import PennyLauncher from "../components/PennyLauncher.jsx";
+import SiteFooter from "../components/SiteFooter.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
 
 const links = [
@@ -48,6 +49,7 @@ export default function PublicLayout() {
       <main className="app-main">
         <Outlet />
       </main>
+      <SiteFooter />
       <PennyLauncher />
     </div>
   );

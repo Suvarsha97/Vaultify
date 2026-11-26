@@ -32,6 +32,8 @@ PERMISSIONS: dict[str, set[str]] = {
     # Incidents: agents see the badge on tickets; Supervisors (leads) and admins decide.
     "incidents.view": STAFF,
     "incidents.manage": {LEAD, ADMIN},
+    # Incident Groups: any staff member answers a confirmed incident's tickets with one reply.
+    "incidents.respond": STAFF,
     # Administration.
     "staff.manage": {ADMIN},
     "logs.view": {ADMIN},

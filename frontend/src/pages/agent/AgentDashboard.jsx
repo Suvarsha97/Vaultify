@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/client.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
+import IncidentGroupsBanner from "../../components/IncidentGroupsBanner.jsx";
 import { ErrorBanner, PageLoader } from "../../components/ui.jsx";
 import QueueTable from "./QueueTable.jsx";
 
@@ -73,6 +74,8 @@ export default function AgentDashboard() {
           <span>{alert.message}</span>
         </Link>
       ))}
+
+      <IncidentGroupsBanner />
 
       <div className="stat-grid">
         {cards.map(({ label, value, note, icon: Icon, tone }) => (

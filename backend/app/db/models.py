@@ -619,10 +619,15 @@ class Incident(Base):
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     dismissed_by: Mapped[str | None] = mapped_column(ForeignKey("agents.agent_code"))
     dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # One reply for the whole group: approved once, sent to every linked ticket.
+    bulk_reply: Mapped[str | None] = mapped_column(Text)
+    bulk_reply_by: Mapped[str | None] = mapped_column(ForeignKey("agents.agent_code"))
+    bulk_reply_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class IncidentTicket(Base):
-    """A ticket linked to an incident. The ticket itself is never changed or closed."""
+    """A ticket linked to an incident. Only the group reply (approved once by a person)
+    changes the ticket: it answers it like an individual approval would."""
 
     __tablename__ = "incident_tickets"
 
@@ -635,3 +640,6 @@ class IncidentTicket(Base):
     similarity: Mapped[float | None] = mapped_column(Float)
     linked_by: Mapped[str] = mapped_column(String(20))  # "system" or a staff code
     linked_at: Mapped[datetime] = utc_now_column()
+    # Set when this ticket received the group reply (never sent to it twice).
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    replied_by: Mapped[str | None] = mapped_column(String(20))

@@ -98,13 +98,16 @@ export default function Landing() {
         </div>
       </section>
 
-      <section aria-labelledby="services-title">
-        <h2 id="services-title" className="landing-title">Banking services we support</h2>
-        <p className="landing-subtitle">
-          Choose a topic to see what we offer and the answers to common questions.
-        </p>
-        <ServiceGrid compact />
-      </section>
+      {/* Only for signed-in customers: visitors see the features and how it works. */}
+      {user?.kind === "customer" && (
+        <section aria-labelledby="services-title">
+          <h2 id="services-title" className="landing-title">Banking services we support</h2>
+          <p className="landing-subtitle">
+            Choose a topic to see what we offer and the answers to common questions.
+          </p>
+          <ServiceGrid compact />
+        </section>
+      )}
 
       <section aria-labelledby="steps-title">
         <h2 id="steps-title" className="landing-title">How it works</h2>

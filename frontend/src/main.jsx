@@ -10,6 +10,9 @@ import "./styles/customer.css";
 import "./styles/customer.css";
 import "./styles/agent.css";
 import "./styles/help.css";
+import "./styles/home.css";
+import "./styles/card-stack.css";
+import "./styles/incident-groups.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
