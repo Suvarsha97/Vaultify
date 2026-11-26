@@ -14,5 +14,8 @@ RUN npm run build
 # ---- Stage 2: serve ----
 FROM nginx:1.27-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+# The browser may only call the API it was built for (Content-Security-Policy connect-src).
+ARG VITE_API_BASE_URL=http://localhost:8000
+RUN sed -i "s#http://localhost:8000#${VITE_API_BASE_URL}#" /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80

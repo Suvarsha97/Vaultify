@@ -51,6 +51,10 @@ app = FastAPI(
     description="AI-powered banking support ticket triage",
     version=settings.app_version,
     lifespan=lifespan,
+    # The interactive API docs are for development; production does not advertise the API.
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None if settings.is_production else "/redoc",
+    openapi_url=None if settings.is_production else "/openapi.json",
 )
 
 # Every request gets a trace ID (added first, so it wraps everything else).

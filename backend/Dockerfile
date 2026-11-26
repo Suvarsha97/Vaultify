@@ -18,6 +18,8 @@ COPY backend/ /srv/backend/
 COPY data/policy_kb/ /srv/data/policy_kb/
 COPY data/gold/ /srv/data/gold/
 COPY data/help_center/ /srv/data/help_center/
+# The policy search index built on your computer (python -m app.ai.build_index).
+COPY data/indexes/ /srv/data/indexes/
 
 # 3. Run as an ordinary user, not root.
 RUN useradd --create-home vaultify \
@@ -27,4 +29,6 @@ USER vaultify
 
 EXPOSE 8000
 # Load the demo data only on the very first start, then serve the API.
-CMD ["sh", "-c", "python -m app.db.seed --if-empty && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# --proxy-headers: behind a load balancer the client's real IP comes from X-Forwarded-For,
+# so rate limits and security logs see each person, not the proxy.
+CMD ["sh", "-c", "python -m app.db.seed --if-empty && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*'"]

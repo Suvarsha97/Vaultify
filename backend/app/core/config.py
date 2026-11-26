@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[3]
@@ -107,6 +108,27 @@ class Settings(BaseSettings):
     email_reply_to: str = ""
     email_outbox_dir: str = "data/outbox"
     app_base_url: str = "http://localhost:5173"  # links in emails point here
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env == "production"
+
+    @model_validator(mode="after")
+    def production_is_safe(self) -> "Settings":
+        """With APP_ENV=production the API refuses to start on development settings."""
+        if not self.is_production:
+            return self
+        problems = []
+        if self.jwt_secret.startswith("dev-only") or len(self.jwt_secret) < 32:
+            problems.append("JWT_SECRET must be your own random value of 32+ characters")
+        for name in ("frontend_origin", "app_base_url"):
+            if not getattr(self, name).startswith("https://"):
+                problems.append(f"{name.upper()} must be an https:// address")
+        if self.email_mode == "smtp" and not (self.smtp_username and self.smtp_password):
+            problems.append("EMAIL_MODE=smtp needs SMTP_USERNAME and SMTP_PASSWORD")
+        if problems:
+            raise ValueError("Unsafe production settings: " + "; ".join(problems))
+        return self
 
 
 @lru_cache

@@ -1,31 +1,12 @@
+import { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext.jsx";
 import RequireAuth from "./auth/RequireAuth.jsx";
 import AdaptiveLayout from "./layouts/AdaptiveLayout.jsx";
-import AgentLayout from "./layouts/AgentLayout.jsx";
 import CustomerLayout from "./layouts/CustomerLayout.jsx";
 import PublicLayout from "./layouts/PublicLayout.jsx";
 import NotFound from "./pages/NotFound.jsx";
-import AgentDashboard from "./pages/agent/AgentDashboard.jsx";
-import IncidentGroup from "./pages/agent/IncidentGroup.jsx";
-import IncidentGroups from "./pages/agent/IncidentGroups.jsx";
-import KbSuggestions from "./pages/agent/KbSuggestions.jsx";
-import Observability from "./pages/agent/Observability.jsx";
-import TicketQueue from "./pages/agent/TicketQueue.jsx";
-import TicketReview from "./pages/agent/TicketReview.jsx";
-import TraceExplorer from "./pages/agent/TraceExplorer.jsx";
-import AdminHome from "./pages/admin/AdminHome.jsx";
 import AdminOnly from "./pages/admin/AdminOnly.jsx";
-import AssignmentBoard from "./pages/admin/AssignmentBoard.jsx";
-import CustomerDetail from "./pages/admin/CustomerDetail.jsx";
-import Customers from "./pages/admin/Customers.jsx";
-import IncidentDetail from "./pages/admin/IncidentDetail.jsx";
-import Incidents from "./pages/admin/Incidents.jsx";
-import PaymentCases from "./pages/admin/PaymentCases.jsx";
-import Analytics from "./pages/admin/Analytics.jsx";
-import AuditLog from "./pages/admin/AuditLog.jsx";
-import SecurityEvents from "./pages/admin/SecurityEvents.jsx";
-import StaffAdmin from "./pages/admin/StaffAdmin.jsx";
 import CustomerHome from "./pages/customer/CustomerHome.jsx";
 import MyProfile from "./pages/customer/MyProfile.jsx";
 import Notifications from "./pages/customer/Notifications.jsx";
@@ -41,10 +22,34 @@ import SignUp from "./pages/public/SignUp.jsx";
 import VerifyEmail from "./pages/public/VerifyEmail.jsx";
 import ForgotPassword from "./pages/public/ForgotPassword.jsx";
 import ResetPassword from "./pages/public/ResetPassword.jsx";
+import { PageLoader } from "./components/ui.jsx";
+
+// The Staff Portal loads only when a staff member opens it: a much smaller app for customers.
+const AgentLayout = lazy(() => import("./layouts/AgentLayout.jsx"));
+const AgentDashboard = lazy(() => import("./pages/agent/AgentDashboard.jsx"));
+const IncidentGroup = lazy(() => import("./pages/agent/IncidentGroup.jsx"));
+const IncidentGroups = lazy(() => import("./pages/agent/IncidentGroups.jsx"));
+const KbSuggestions = lazy(() => import("./pages/agent/KbSuggestions.jsx"));
+const Observability = lazy(() => import("./pages/agent/Observability.jsx"));
+const TicketQueue = lazy(() => import("./pages/agent/TicketQueue.jsx"));
+const TicketReview = lazy(() => import("./pages/agent/TicketReview.jsx"));
+const TraceExplorer = lazy(() => import("./pages/agent/TraceExplorer.jsx"));
+const AdminHome = lazy(() => import("./pages/admin/AdminHome.jsx"));
+const AssignmentBoard = lazy(() => import("./pages/admin/AssignmentBoard.jsx"));
+const CustomerDetail = lazy(() => import("./pages/admin/CustomerDetail.jsx"));
+const Customers = lazy(() => import("./pages/admin/Customers.jsx"));
+const IncidentDetail = lazy(() => import("./pages/admin/IncidentDetail.jsx"));
+const Incidents = lazy(() => import("./pages/admin/Incidents.jsx"));
+const PaymentCases = lazy(() => import("./pages/admin/PaymentCases.jsx"));
+const Analytics = lazy(() => import("./pages/admin/Analytics.jsx"));
+const AuditLog = lazy(() => import("./pages/admin/AuditLog.jsx"));
+const SecurityEvents = lazy(() => import("./pages/admin/SecurityEvents.jsx"));
+const StaffAdmin = lazy(() => import("./pages/admin/StaffAdmin.jsx"));
 
 export default function App() {
   return (
     <AuthProvider>
+      <Suspense fallback={<PageLoader />}>
       <Routes>
         {/* Anyone */}
         <Route element={<PublicLayout />}>
@@ -120,6 +125,7 @@ export default function App() {
         <Route path="/index.html" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
     </AuthProvider>
   );
 }
