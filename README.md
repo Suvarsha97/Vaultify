@@ -244,12 +244,12 @@ Every verified customer receives a consistent, simulated banking profile: a cust
 ## 4. User Roles
 
 | Capability | Customer | Agent | Admin |
-|---|:---:|:---:|:---:|:---:|
-| Register, verify email, manage own profile | Yes | | | |
-| Raise, track, reopen and confirm own tickets | Yes | | | |
-| Provide additional information and files | Yes | | | |
-| Chat with Penny and use the Help Centre | Yes | | | |
-| Receive notifications and financial alerts | Yes | | | |
+|---|:---:|:---:|:---:|
+| Register, verify email, manage own profile | Yes | | |
+| Raise, track, reopen and confirm own tickets | Yes | | |
+| Provide additional information and files | Yes | | |
+| Chat with Penny and use the Help Centre | Yes | | |
+| Receive notifications and financial alerts | Yes | | |
 | View the ticket queue and review tickets | | Yes | Yes |
 | Approve, reject, escalate, request info, redraft | | Yes | Yes |
 | Claim unassigned tickets | | Yes | Yes |
@@ -258,9 +258,9 @@ Every verified customer receives a consistent, simulated banking profile: a cust
 | View Incident Groups and send group replies | | Yes | Yes |
 | Confirm, dismiss and resolve incidents; approve service updates | | | Yes |
 | AI Observability and Trace Explorer | | Yes | Yes |
-| Manage staff, customers, cards and payment cases | | | | Yes |
-| Promote KB suggestions | | | | Yes |
-| Audit log, security events and analytics | | | | Yes |
+| Manage staff, customers, cards and payment cases | | | Yes |
+| Promote KB suggestions | | | Yes |
+| Audit log, security events and analytics | | | Yes |
 
 **Customer:** a person who banks with Vaultify. Customers can only ever see their own data. Their identity always comes from their sign-in, never from anything they type.
 
