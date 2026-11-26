@@ -1,0 +1,7 @@
+$RG = "tpl-azure-aks--mazeazusrqn9-cch1-sbx"
+$LOC = "southindia"
+$ACR = "vaultifyacr52412"
+$AKS = "vaultify-aks"
+$LABEL = "vaultify-54128"
+$HOSTNAME_ = "$LABEL.southindia.cloudapp.azure.com"
+$env:PYTHONIOENCODING = "utf-8"

@@ -1,0 +1,42 @@
+# Builds Vaultify's three images and pushes them to Azure Container Registry.
+# Run it from GitHub: Actions -> "Build images for Azure" -> Run workflow.
+name: Build images for Azure
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag (v1 the first time, then v2, v3...)
+        required: true
+        default: v1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      REGISTRY: ${{ vars.ACR_NAME }}.azurecr.io
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Sign in to Azure Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ vars.ACR_NAME }}.azurecr.io
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: API image
+        run: |
+          docker build -f backend/Dockerfile -t $REGISTRY/vaultify-api:${{ inputs.tag }} .
+          docker push $REGISTRY/vaultify-api:${{ inputs.tag }}
+
+      - name: ClamAV image
+        run: |
+          docker build -t $REGISTRY/vaultify-clamav:1 deploy/clamav
+          docker push $REGISTRY/vaultify-clamav:1
+
+      - name: Web image (built for https://<APP_HOSTNAME>/api)
+        run: |
+          docker build --build-arg VITE_API_BASE_URL=https://${{ vars.APP_HOSTNAME }}/api -t $REGISTRY/vaultify-web:${{ inputs.tag }} frontend
+          docker push $REGISTRY/vaultify-web:${{ inputs.tag }}
