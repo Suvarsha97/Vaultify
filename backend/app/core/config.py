@@ -108,6 +108,7 @@ class Settings(BaseSettings):
     email_reply_to: str = ""
     email_outbox_dir: str = "data/outbox"
     app_base_url: str = "http://localhost:5173"  # links in emails point here
+    email_links: bool = True  # false: emails name the website instead of linking to it
 
     @property
     def is_production(self) -> bool:

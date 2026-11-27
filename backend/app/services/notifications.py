@@ -21,7 +21,7 @@ BRAND = "#5b3fe4"
 def _layout(heading: str, paragraphs: list[str], button: tuple[str, str] | None = None) -> str:
     """A simple branded HTML email (inline styles, because email apps ignore stylesheets)."""
     body = "".join(f'<p style="margin:0 0 14px;line-height:1.5">{p}</p>' for p in paragraphs)
-    if button:
+    if button and button[1].startswith("http"):  # no button when links are switched off
         label, url = button
         body += (
             f'<p style="margin:22px 0"><a href="{escape(url)}" style="background:{BRAND};'
@@ -47,7 +47,15 @@ def _first(name: str) -> str:
 
 
 def _link(path: str) -> str:
-    return get_settings().app_base_url.rstrip("/") + path
+    """A link into the app, or plain words when EMAIL_LINKS is off.
+
+    Gmail blocks automated mail from new sender accounts that links to raw cloud host names
+    (*.cloudapp.azure.com) as suspicious, so production can send emails without links.
+    """
+    settings = get_settings()
+    if not settings.email_links:
+        return "the Vaultify website"
+    return settings.app_base_url.rstrip("/") + path
 
 
 # ---------------------------------------------------------------------------

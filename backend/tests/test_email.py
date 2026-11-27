@@ -160,3 +160,14 @@ def test_emails_have_a_reply_to_the_support_inbox(monkeypatch):
     mail = _build(Email(to="a@gmail.com", kind="t", subject="s", text="t", html="<p>t</p>"))
     assert mail["Reply-To"] == "vaultify.support.agent@gmail.com"
     assert "Vaultify Support" in mail["From"]
+
+
+def test_emails_without_links_when_switched_off(monkeypatch):
+    """EMAIL_LINKS=false: no URL and no button anywhere in the email (Gmail spam filters)."""
+    from app.core.config import get_settings
+    from app.services import notifications
+
+    monkeypatch.setattr(get_settings(), "email_links", False)
+    mail = notifications.welcome_email("someone@gmail.com", "Riya Sharma")
+    assert "http" not in mail.text and "http" not in mail.html
+    assert "the Vaultify website" in mail.text
